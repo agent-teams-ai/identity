@@ -42,10 +42,10 @@ jobs:
     env:
       SOURCE_REVISION: 788c0f5b64057366abb72f3aad8a8fad7932e48f
       PRODUCER_REVISION: a5cb13ddcf8208aba4aafea4cb5e42aa7fff70e6
-      CANDIDATE_BLOB_SHA: a03bd2414ef1e9f7bae1603a4e8c2062c35dcf82
-      CANDIDATE_SHA256: 2c69a2da2075488638c8cca861fda0132d71dd9bada037101e0d63be2dd18eba
-      REVIEWED_BLOB_SHA: b97e1392debd5b6e6280b00ab341192c59e677b2
-      REVIEWED_SHA256: 29656727ad58975435cf96c313db19433f2a2b9613c0ede887be0727784b4d32
+      CANDIDATE_BLOB_SHA: cb38f47383e3b0146424a1a311feed9f4381638f
+      CANDIDATE_SHA256: c1d0adfb3d710773ec3a5fa40bcd18c32fada0f95c7bd226f19da5d2cf186126
+      REVIEWED_BLOB_SHA: b229f94ec1c87663713bbc092661e82c8ec40e11
+      REVIEWED_SHA256: a365ff697a20966dcd884b5e0743cb1eaff54945ea4141d084a6d7fe260fbc1f
       NEXT_TELEMETRY_DISABLED: "1"
       RR_R0_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5433/review_router_identity_r0_test
       RR_R0_IDENTITY_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/identity_r0_test
@@ -250,7 +250,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, json, os, subprocess, time
+          import hashlib, json, os, re, subprocess, time
           from pathlib import Path
 
           root = Path("review-router").resolve()
@@ -291,7 +291,31 @@ jobs:
                           if isinstance(value, dict) and value.get("identityR0") in {"passed", "failed"}:
                               if value["identityR0"] == "failed":
                                   allowed = {"configuration", "source-provenance", "native-prerequisites", "isolated-schema", "keycloak-start", "identity-start", "next-start", "browser-cases", "native-cleanup", "source-custody"}
-                                  statuses.append({"identityR0": "failed", "stage": value.get("stage") if value.get("stage") in allowed else "unknown"})
+                                  status = {"identityR0": "failed", "stage": value.get("stage") if value.get("stage") in allowed else "unknown"}
+                                  if value.get("primaryStage") in allowed:
+                                      status["primaryStage"] = value["primaryStage"]
+                                  location = value.get("primaryLocation")
+                                  if isinstance(location, str) and re.fullmatch(r"src/(?:adapter|admission|auth-options|browser|config|native|process|realm|source-custody|transaction)\.ts:[0-9]{1,5}:[0-9]{1,4}", location):
+                                      status["primaryLocation"] = location
+                                  shutdown = value.get("shutdown")
+                                  if isinstance(shutdown, list) and len(shutdown) <= 3:
+                                      status["shutdown"] = []
+                                      for child in shutdown:
+                                          if not isinstance(child, dict) or child.get("service") not in {"keycloak", "identity", "next"}:
+                                              continue
+                                          code, signal = child.get("exitCode"), child.get("signalCode")
+                                          if not (code is None or type(code) is int and 0 <= code <= 255):
+                                              continue
+                                          if signal not in {None, "SIGTERM", "SIGKILL", "SIGABRT", "SIGSEGV", "SIGILL", "SIGBUS", "SIGINT", "SIGHUP"}:
+                                              continue
+                                          if type(child.get("runningBeforeStop")) is not bool or child.get("result") not in {"passed", "failed"}:
+                                              continue
+                                          observed = {key: child[key] for key in ["service", "runningBeforeStop", "exitCode", "signalCode", "result"]}
+                                          location = child.get("location")
+                                          if isinstance(location, str) and re.fullmatch(r"src/(?:adapter|admission|auth-options|browser|config|native|process|realm|source-custody|transaction)\.ts:[0-9]{1,5}:[0-9]{1,4}", location):
+                                              observed["location"] = location
+                                          status["shutdown"].append(observed)
+                                  statuses.append(status)
                               else:
                                   statuses.append({"identityR0": "passed"})
                   item["safeNativeStatuses"] = statuses
