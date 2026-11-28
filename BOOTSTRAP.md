@@ -53,26 +53,40 @@ focused tests and native provider/service fixtures have also produced local
 passes. These observations are bounded to their executed source revisions;
 the final aggregate and hosted same-head checks still govern qualification.
 
-The latest checked owner heads remain central
+On 2026-11-28, [central #447](https://github.com/agent-teams-ai/.github/pull/447)
+was accepted as
+[57e3f5b](https://github.com/agent-teams-ai/.github/commit/57e3f5b91a9a0699b50d3553009b13112e0b1823).
+Its bounded configuration adapter recognizes the selected Foundation 4.0.2,
+FMS 0.4.3 and Stack 0.3.1 graph. The inputless local admission caller now pins
+that exact accepted revision. The accepted main's
+[Node 26 check](https://github.com/agent-teams-ai/.github/actions/runs/46194713347)
+and [Node 24 compatibility check](https://github.com/agent-teams-ai/.github/actions/runs/46194713415)
+passed. Identity's same-head hosted admission and required-check enforcement
+remain separate evidence; configuration recognition does not qualify production
+rollout or managed Docs enrollment.
+
+The earlier implementation checkpoint checked central
 [89b5d7c](https://github.com/agent-teams-ai/.github/commit/89b5d7c512d9c4b5ae63709857a0d71cb2e6d178)
 and Foundation
 [8432a97](https://github.com/agent-teams-ai/engineering-foundation/commit/8432a9737486384f894436bfd9242500e422fa5a).
-The central caller still executes its legacy Stack 0.1.1 / coverage adapter.
-Its narrow successor is prepared in [central #447](https://github.com/agent-teams-ai/.github/pull/447),
-at source `050d47ec66717f0f177b586c36520eb09f3ab4e0`. Its 26 focused tests,
-native strict typecheck, complete maintained lint/format, source census and
-Foundation source boundaries passed locally. Its complete hosted
+At that checkpoint, the central caller executed its legacy Stack 0.1.1 / coverage
+adapter. The successor prepared in central #447 at source
+`050d47ec66717f0f177b586c36520eb09f3ab4e0` passed 26 focused tests, native strict
+typecheck, complete maintained lint/format, source census and Foundation source
+boundaries locally. Its complete hosted
 [Node 26 check](https://github.com/agent-teams-ai/.github/actions/runs/45907296442)
 and [Node 24 compatibility check](https://github.com/agent-teams-ai/.github/actions/runs/45907296453)
 also passed, each with 5,810 current tests and nine retained frozen tests.
-The actual Identity configuration returns `configured_not_qualified` without
-issues under that candidate. The existing protected-source publication route
-and an explicit immutable consumer-pin update remain separate requirements.
-Do not add rejected legacy fields to Identity's v5 profile.
-Docs stable33 remains QUALIFIED with Extension Foundation
-as its canary; stable31 remains RECOMMENDED. Central
-[#434](https://github.com/agent-teams-ai/.github/pull/434) is still a separate
-managed-cohort adoption task. Identity has no fabricated managed Docs profile.
+The Identity configuration returned `configured_not_qualified` without issues
+under that candidate. Those observations remain bounded to that earlier source;
+they do not replace the newly selected caller's actual hosted result. Do not add
+rejected legacy fields to Identity's v5 profile.
+
+That earlier checkpoint recorded Docs stable33 as QUALIFIED with Extension
+Foundation as its canary, stable31 as RECOMMENDED, and central
+[#434](https://github.com/agent-teams-ai/.github/pull/434) as a separate
+managed-cohort adoption task. These historical observations do not select the
+current managed cohort or enroll Identity. Identity has no managed Docs profile.
 
 The sections below retain the original source audit and activation decisions.
 Their dated observations are historical context; the current record above and
