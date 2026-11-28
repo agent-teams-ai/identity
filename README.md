@@ -8,6 +8,12 @@ PostgreSQL persistence, Keycloak token boundary, versioned Protobuf/Connect
 contracts with TypeScript and Go bindings, and a Fastify HTTP Host. Products
 retain their local users, permissions, sessions and integration credentials.
 
+The [terminal-purpose TEST contract](docs/contracts/identity-v1-test-candidate.md#terminal-purpose-cleanup-participation)
+adds authenticated recipient-scoped pending/repair pages and exact cleanup
+receipt reporting. Its separate workload clients acquire no ordinary status
+rights. Product fences, physical deletion and retention/recovery decisions stay
+with their owners; a recorded receipt alone does not qualify those operations.
+
 This is an implementation checkpoint under qualification. It does not represent
 a completed service rollout or claim that later recovery, independent-factor,
 durable delivery and operational phases have shipped. The Keycloak ordinary
@@ -42,3 +48,5 @@ Database and provider checks require their actual disposable services.
 Central admission, managed Docs adoption, native qualification and production
 rollout are separate evidence. Their current state is recorded in BOOTSTRAP and
 the owning PR checks; local source or a static profile alone does not prove them.
+
+See the [documentation map](docs/README.md) for task-oriented navigation.

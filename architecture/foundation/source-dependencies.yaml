@@ -37,12 +37,17 @@ boundaries:
     entrypoints:
       - packages/identity/src/features/account/application/ports/account-api.ts
       - packages/identity/src/features/account/application/ports/account-store.ts
+      - packages/identity/src/features/account/application/ports/account-outbox.ts
+      - packages/identity/src/features/account/application/ports/account-closure.ts
       - packages/identity/src/features/account/application/ports/authentication.ts
+      - packages/identity/src/features/account/application/use-cases/deliver-account-events.ts
       - packages/identity/src/features/account/application/use-cases/get-account-status.ts
       - packages/identity/src/features/account/application/use-cases/get-self-status.ts
       - packages/identity/src/features/account/application/use-cases/read-bound-account.ts
       - packages/identity/src/features/account/application/use-cases/resolve-self.ts
       - packages/identity/src/features/account/application/use-cases/transition-account.ts
+      - packages/identity/src/features/account/application/use-cases/list-closure-participants.ts
+      - packages/identity/src/features/account/application/use-cases/report-closure-receipt.ts
     dependencyMode: runtime
     allow:
       boundaries:
@@ -55,6 +60,7 @@ boundaries:
       - packages/identity/src/features/account/contracts
     entrypoints:
       - packages/identity/src/features/account/contracts/account.ts
+      - packages/identity/src/features/account/contracts/closure.ts
     dependencyMode: runtime
     allow:
       boundaries: []
@@ -66,11 +72,14 @@ boundaries:
       - packages/identity/src/features/account/adapters
     entrypoints:
       - packages/identity/src/features/account/adapters/inbound/direct-api.ts
+      - packages/identity/src/features/account/adapters/inbound/direct-closure-api.ts
       - packages/identity/src/features/account/adapters/inbound/keycloak-authentication.ts
       - packages/identity/src/features/account/adapters/inbound/keycloak-jwks.ts
       - packages/identity/src/features/account/adapters/inbound/keycloak-profile.ts
       - packages/identity/src/features/account/adapters/outbound/postgres-codecs.ts
       - packages/identity/src/features/account/adapters/outbound/postgres-store.ts
+      - packages/identity/src/features/account/adapters/outbound/postgres-outbox.ts
+      - packages/identity/src/features/account/adapters/outbound/postgres-closures.ts
     dependencyMode: runtime
     allow:
       boundaries:
@@ -183,6 +192,8 @@ boundaries:
       - apps/server/src/features/http/adapters
     entrypoints:
       - apps/server/src/features/http/adapters/inbound/connect-routes.ts
+      - apps/server/src/features/http/adapters/inbound/closure-routes.ts
+      - apps/server/src/features/http/adapters/inbound/rpc-context.ts
       - apps/server/src/features/http/adapters/inbound/fastify-host.ts
       - apps/server/src/features/http/adapters/inbound/rpc-errors.ts
       - apps/server/src/features/http/adapters/inbound/wire-mapping.ts
@@ -259,6 +270,8 @@ boundaries:
     entrypoints:
       - packages/identity/tests/features/account/keycloak-authentication.test.ts
       - packages/identity/tests/features/account/keycloak-browser-fixture.ts
+      - packages/identity/tests/features/account/keycloak-rotation.native.ts
+      - packages/identity/tests/features/account/postgres-recovery.native.ts
     dependencyMode: development
     allow:
       boundaries:
@@ -277,6 +290,8 @@ boundaries:
         - node:assert/strict
         - node:test
         - node:crypto
+        - node:diagnostics_channel
+        - node:timers/promises
         - node:fs/promises
         - node:path
         - node:url
@@ -327,12 +342,14 @@ boundaries:
         - node:child_process
         - node:test
         - node:http
+        - node:net
         - node:crypto
         - node:fs/promises
         - node:os
         - node:path
         - node:url
         - node:util
+        - node:timers/promises
       runtimeReferences: []
   - id: repository-tools
     roots:
@@ -341,10 +358,14 @@ boundaries:
     entrypoints:
       - tools/build-evidence.ts
       - tools/check-feature-modules.ts
+      - tools/check-postgresql-recovery.ts
       - tools/clean-build.ts
       - tools/project-topology.ts
       - tools/record-build-evidence.ts
       - tools/run-tests.ts
+      - tools/provision-keycloak-brokers.ts
+      - tools/provision-keycloak-brokers.test.ts
+      - tools/provision-keycloak-brokers.native.ts
     dependencyMode: development
     allow:
       boundaries: []
@@ -357,6 +378,8 @@ boundaries:
         - node:assert/strict
         - node:child_process
         - node:crypto
+        - node:http
+        - node:test
         - node:fs
         - node:fs/promises
         - node:module
