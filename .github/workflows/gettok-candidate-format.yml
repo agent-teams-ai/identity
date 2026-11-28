@@ -24,20 +24,18 @@ jobs:
       GOWORK: "off"
       GOFLAGS: -mod=readonly
       GOMAXPROCS: "2"
-      SOURCE_REVISION: de136a7f92d97ef052e2dc8b11e82d03e55e86e2
-      CANDIDATE_BLOB_SHA: 88243cc1cc4b56c2076a6598f17f98b01a6e5772
-      CANDIDATE_SHA256: 76329e24dcf0c8aafe10e7c3c1040d62737c18356007c20fdf650b6584e7e8e3
+      SOURCE_REVISION: b9b3bf5c0bd56d5f5504522890623bcabdc49d44
+      CANDIDATE_BLOB_SHA: 405730b3d24c6819b78aa386f9e5af8934a8acf6
+      CANDIDATE_SHA256: f2ef2cd55292aabbc01cc5f4cd3a52063a3e80f20532879afc4c8fe19ec87049
       PRODUCER_REVISION: a5cb13ddcf8208aba4aafea4cb5e42aa7fff70e6
       CANDIDATE_PATHS: |
-        backend/internal/identity/provider/central_closure.go
-        backend/internal/identity/provider/central_identity.go
-        backend/internal/identity/provider/central_identity_test.go
+        backend/internal/app/identity_central_integration_test.go
     steps:
       - name: Check out the exact consumer baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 777genius/get-tok
-          ref: de136a7f92d97ef052e2dc8b11e82d03e55e86e2
+          ref: b9b3bf5c0bd56d5f5504522890623bcabdc49d44
           path: gettok
           persist-credentials: false
       - name: Read and verify the immutable reviewed candidate
