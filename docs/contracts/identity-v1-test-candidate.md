@@ -28,10 +28,11 @@ not a human with elevated permissions. Unknown, foreign, detached and unowned
 references receive the same permission denial from the machine status API;
 it provides no account directory.
 
-`ResolveSelf.idempotency_key` is bounded to 128 UTF-8 bytes and belongs to the
-authenticated subject and consumer. It identifies one attempted admission,
-not a refresh mechanism. Stable references are opaque, bounded to 256 UTF-8
-bytes, case-sensitive and never derived from email or mutable usernames.
+`ResolveSelf.idempotency_key` contains 16–80 ASCII letters, digits, underscores
+or hyphens and belongs to the authenticated subject and consumer. It identifies
+one attempted admission, not a refresh mechanism. Stable references are opaque,
+bounded to 256 UTF-8 bytes, case-sensitive and never derived from email or
+mutable usernames.
 
 ## Status, fences and observation bounds
 
@@ -119,8 +120,8 @@ policy. Provider-local assurance does not duplicate GetTok authorization.
 Connect transport codes distinguish malformed input (`invalid_argument`),
 invalid credentials (`unauthenticated`), denied scope/reference
 (`permission_denied`), unmet lifecycle/proof conditions
-(`failed_precondition`), conflicting idempotency use (`already_exists`) and
-expected-revision conflict (`aborted`). Infrastructure uncertainty is
+(`failed_precondition`), and conflicting idempotency use or expected-revision
+conflict (`aborted`). Infrastructure uncertainty is
 `unavailable`, never an allow decision. The typed reason detail records
 suspended, closed, reattachment required, authentication after cutoff,
 insufficient proof, recovery/repair required, conflict or expired admission.
