@@ -279,6 +279,7 @@ boundaries:
         - node:assert/strict
         - node:test
         - node:crypto
+        - node:diagnostics_channel
         - node:timers/promises
         - node:fs/promises
         - node:path
