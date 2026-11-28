@@ -154,6 +154,11 @@
       "file": ".test-build/apps/server/tests/features/http/connect-http.test.js",
       "names": ["maximum terminal page fits the existing bounded Connect response"],
       "kind": "test"
+    },
+    {
+      "file": ".test-build/apps/server/tests/features/http/connect-http.test.js",
+      "names": ["incomplete HTTP bodies release sockets through one shared shutdown"],
+      "kind": "test"
     }
   ],
   "exceptions": []

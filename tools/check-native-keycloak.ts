@@ -359,6 +359,9 @@ try {
         ? ["tools/provision-keycloak-brokers.native.js"]
         : []),
       "packages/identity/tests/features/account/keycloak-profile.native.js",
+      ...(!withGetTok
+        ? ["packages/identity/tests/features/account/keycloak-rotation.native.js"]
+        : []),
       "apps/server/tests/features/http/keycloak-service.native.js",
       ...(!withGetTok ? ["apps/server/tests/features/http/replicated-closure.native.js"] : []),
       ...(withGetTok ? ["apps/server/tests/features/http/gettok-consumer.native.js"] : []),
@@ -369,7 +372,11 @@ try {
         entry.endsWith("gettok-consumer.native.js") && gettokBinary !== undefined
           ? { PRIVATE_GETTOK_NATIVE_TEST_BINARY: gettokBinary, GOTOOLCHAIN: "local", GOWORK: "off" }
           : {},
-        entry.endsWith("gettok-consumer.native.js") ? 360_000 : 180_000,
+        entry.endsWith("gettok-consumer.native.js")
+          ? 360_000
+          : entry.endsWith("keycloak-rotation.native.js")
+            ? 60_000
+            : 180_000,
       );
       if (entry.endsWith("/replicated-closure.native.js")) {
         const witness: unknown = JSON.parse(result.stdout);
