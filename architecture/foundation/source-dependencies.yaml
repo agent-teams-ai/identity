@@ -338,12 +338,14 @@ boundaries:
         - node:child_process
         - node:test
         - node:http
+        - node:net
         - node:crypto
         - node:fs/promises
         - node:os
         - node:path
         - node:url
         - node:util
+        - node:timers/promises
       runtimeReferences: []
   - id: repository-tools
     roots:

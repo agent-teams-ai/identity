@@ -355,6 +355,7 @@ try {
     for (const entry of [
       "packages/identity/tests/features/account/keycloak-profile.native.js",
       "apps/server/tests/features/http/keycloak-service.native.js",
+      ...(!withGetTok ? ["apps/server/tests/features/http/replicated-closure.native.js"] : []),
       ...(withGetTok ? ["apps/server/tests/features/http/gettok-consumer.native.js"] : []),
     ]) {
       const result = await run(
@@ -365,6 +366,23 @@ try {
           : {},
         entry.endsWith("gettok-consumer.native.js") ? 360_000 : 180_000,
       );
+      if (entry.endsWith("/replicated-closure.native.js")) {
+        const witness: unknown = JSON.parse(result.stdout);
+        assert.deepEqual(
+          witness,
+          {
+            nativeIdentityProcesses: "passed",
+            processCount: 2,
+            committedTerminalResponseLoss: "passed",
+            restartedExactReceiptReplay: "passed",
+            originalAdmissionDeadline: "preserved",
+            transport: "actual-connect-and-tcp",
+            persistence: "actual-postgresql",
+            consumerFenceRecovery: "not-qualified",
+          },
+          "Both public processes, causal response loss, replay and cleanup are mandatory",
+        );
+      }
       process.stdout.write(result.stdout);
       assert.ok(providerRunning(provider), "Provider exited during native qualification");
     }
