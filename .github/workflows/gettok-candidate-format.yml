@@ -25,8 +25,8 @@ jobs:
       GOFLAGS: -mod=readonly
       GOMAXPROCS: "2"
       SOURCE_REVISION: b9b3bf5c0bd56d5f5504522890623bcabdc49d44
-      CANDIDATE_BLOB_SHA: 405730b3d24c6819b78aa386f9e5af8934a8acf6
-      CANDIDATE_SHA256: f2ef2cd55292aabbc01cc5f4cd3a52063a3e80f20532879afc4c8fe19ec87049
+      CANDIDATE_BLOB_SHA: 0a56e94fb6dfc68c253e4e7628aabb13f4cb22db
+      CANDIDATE_SHA256: 8a92caf0305d342354f3e359dfa52c494d01e9cbd6ec341683403c491cd52a3b
       PRODUCER_REVISION: a5cb13ddcf8208aba4aafea4cb5e42aa7fff70e6
       CANDIDATE_PATHS: |
         backend/internal/app/identity_central_integration_test.go
