@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { resolve } from "node:path";
+import { resolve as resolvePath } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 interface Exit {
@@ -23,7 +23,7 @@ function groupExists(pid: number): boolean {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "ESRCH") {
       return false;
     }
-    throw new Error("Native Identity process group cannot be observed");
+    throw new Error("Native Identity process group cannot be observed", { cause: error });
   }
 }
 
@@ -35,7 +35,7 @@ function signalGroup(pid: number, signal: NodeJS.Signals): boolean {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "ESRCH") {
       return false;
     }
-    throw new Error("Native Identity process group cannot be signalled");
+    throw new Error("Native Identity process group cannot be signalled", { cause: error });
   }
 }
 
@@ -73,21 +73,25 @@ export async function startNativeServer(
   signal: AbortSignal,
 ): Promise<NativeServerProcess> {
   signal.throwIfAborted();
-  const child = spawn(process.execPath, [resolve("apps/server/dist/main.js")], {
+  const child = spawn(process.execPath, [resolvePath("apps/server/dist/main.js")], {
     env: { ...process.env, ...environment },
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],
   });
   const ready = Promise.withResolvers<string>();
-  const interrupted = (): void => ready.reject(new Error("Native Identity startup interrupted"));
+  const interrupted = (): void => {
+    ready.reject(new Error("Native Identity startup interrupted"));
+  };
   signal.addEventListener("abort", interrupted, { once: true });
   let closed = false;
   let invalidOutput = false;
-  const completion = new Promise<Exit>((resolveExit) => {
-    child.once("error", () => ready.reject(new Error("Native Identity failed to launch")));
-    child.once("close", (code, signal) => {
+  const completion = new Promise<Exit>((resolve) => {
+    child.once("error", () => {
+      ready.reject(new Error("Native Identity failed to launch"));
+    });
+    child.once("close", (code, exitSignal) => {
       closed = true;
-      resolveExit({ code, signal });
+      resolve({ code, signal: exitSignal });
       ready.reject(new Error("Native Identity exited before readiness"));
     });
   });

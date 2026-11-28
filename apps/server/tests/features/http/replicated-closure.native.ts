@@ -20,7 +20,9 @@ import { loseCommittedTerminalResponse } from "./terminal-response-loss.js";
 
 const execute = promisify(execFile);
 const interruption = new AbortController();
-const interrupt = (): void => interruption.abort(new Error("Native replica fixture interrupted"));
+const interrupt = (): void => {
+  interruption.abort(new Error("Native replica fixture interrupted"));
+};
 process.once("SIGINT", interrupt);
 process.once("SIGTERM", interrupt);
 const signal = AbortSignal.any([interruption.signal, AbortSignal.timeout(90_000)]);

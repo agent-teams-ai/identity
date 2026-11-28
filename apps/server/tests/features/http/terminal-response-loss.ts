@@ -23,7 +23,7 @@ async function committedResponse(
   original: Buffer,
   own: (socket: Socket) => void,
 ): Promise<void> {
-  const response = await new Promise<IncomingMessage>((resolveResponse, reject) => {
+  const response = await new Promise<IncomingMessage>((resolve, reject) => {
     const forwarded = request(
       new URL(reportPath, upstream),
       {
@@ -32,10 +32,12 @@ async function committedResponse(
         agent: false,
         signal: AbortSignal.timeout(4_500),
       },
-      resolveResponse,
+      resolve,
     );
     forwarded.once("socket", own);
-    forwarded.once("error", () => reject(new Error("Native terminal upstream failed")));
+    forwarded.once("error", () => {
+      reject(new Error("Native terminal upstream failed"));
+    });
     forwarded.end(original);
   });
   try {
@@ -63,7 +65,12 @@ export async function loseCommittedTerminalResponse(
   const completed = Promise.withResolvers<void>();
   const sockets = new Map<Socket, Promise<void>>();
   const own = (socket: Socket): void => {
-    sockets.set(socket, new Promise<void>((resolveClose) => socket.once("close", resolveClose)));
+    sockets.set(
+      socket,
+      new Promise<void>((resolve) => {
+        socket.once("close", resolve);
+      }),
+    );
   };
   let requests = 0;
   let failed = false;
@@ -83,9 +90,9 @@ export async function loseCommittedTerminalResponse(
       !outgoing.headersSent && !outgoing.destroyed && !incoming.socket.destroyed,
       "No response escaped before durable acceptance was observed",
     );
-    const drained = new Promise<void>((resolveClose) =>
-      incoming.socket.once("close", resolveClose),
-    );
+    const drained = new Promise<void>((resolve) => {
+      incoming.socket.once("close", resolve);
+    });
     incoming.socket.destroy();
     await drained;
     completed.resolve();
@@ -107,17 +114,23 @@ export async function loseCommittedTerminalResponse(
   server.requestTimeout = 5_000;
   server.headersTimeout = 5_000;
   server.setTimeout(5_000, (socket) => socket.destroy());
-  await new Promise<void>((resolveListen, reject) => {
+  await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolveListen);
+    server.listen(0, "127.0.0.1", resolve);
   });
   const address = server.address();
   assert.ok(address !== null && typeof address !== "string");
   let closing: Promise<void> | undefined;
   const close = (): Promise<void> =>
     (closing ??= (async () => {
-      const stopped = new Promise<void>((resolveClose, reject) => {
-        server.close((error) => (error === undefined ? resolveClose() : reject(error)));
+      const stopped = new Promise<void>((resolve, reject) => {
+        server.close((error) => {
+          if (error === undefined) {
+            resolve();
+          } else {
+            reject(error);
+          }
+        });
       });
       for (const socket of sockets.keys()) {
         socket.destroy();
