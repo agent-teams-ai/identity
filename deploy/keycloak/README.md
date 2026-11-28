@@ -76,6 +76,22 @@ consumer policies and receipts, denial before attachment, and global
 lifecycle revocation observed by both consumers. This is not a second
 production integration or browser SSO qualification.
 
+The ordinary native-authentication lane also runs `replicated-closure.native.js`.
+It starts two separate public `apps/server/dist/main.js` processes against the
+same PostgreSQL and Keycloak, using the CLI's `keycloak-primary` authority and
+the existing `keycloak-test-v1` TEST incarnation. Concurrent self-resolution
+retains one exact receipt, proof and deadline. A bounded loopback proxy forwards
+one terminal report unchanged, observes the real `accepted=true` response and
+its committed PostgreSQL row, then drops the downstream TCP connection before
+returning any response. The same terminal credential, participant tuple and
+outcome must replay through the surviving and restarted authority processes.
+Pending/repair pages are searched for that account without altering prior
+fixture records; conflicting outcomes and the original closed-account login
+remain denied. The fixture must join its proxy sockets and every owned process
+group before emitting success. This is authority process/transport evidence;
+GetTok local-fence convergence after response loss remains a separate consumer
+scenario. The new exact-head native execution is required before qualification.
+
 The human client also admits the exact GetTok TEST callback
 `http://127.0.0.1:18182/api/v1/auth/central/callback`. Its assigned default
 scopes keep `identity.resolve:self` when the BFF explicitly requests
