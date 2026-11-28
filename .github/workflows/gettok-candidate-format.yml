@@ -24,42 +24,20 @@ jobs:
       GOWORK: "off"
       GOFLAGS: -mod=readonly
       GOMAXPROCS: "2"
-      SOURCE_REVISION: ecc0f349aa0830992cc0b7713e2b3bcd852d1215
-      CANDIDATE_BLOB_SHA: ca4e1de0e8c107d99099573b4b10c6a403c74fd0
-      CANDIDATE_SHA256: d97964784c3969251e15ba87752865d6009393e265db96a9d10d3cd08d22b502
+      SOURCE_REVISION: de136a7f92d97ef052e2dc8b11e82d03e55e86e2
+      CANDIDATE_BLOB_SHA: 88243cc1cc4b56c2076a6598f17f98b01a6e5772
+      CANDIDATE_SHA256: 76329e24dcf0c8aafe10e7c3c1040d62737c18356007c20fdf650b6584e7e8e3
       PRODUCER_REVISION: a5cb13ddcf8208aba4aafea4cb5e42aa7fff70e6
       CANDIDATE_PATHS: |
-        .github/workflows/shared-identity-e2e.yml
-        backend/internal/app/assembly_runtime_wire.go
-        backend/internal/app/identity_central_integration_test.go
-        backend/internal/app/runtime.go
-        backend/internal/app/runtime_identity.go
-        backend/internal/config/config.go
-        backend/internal/identity/authconfig/central.go
-        backend/internal/identity/authconfig/central_test.go
-        backend/internal/identity/central_closure.go
-        backend/internal/identity/central_closure_consumer.go
-        backend/internal/identity/central_closure_consumer_test.go
-        backend/internal/identity/central_closure_test.go
-        backend/internal/identity/central_login.go
-        backend/internal/identity/postgres/central_session.go
-        backend/internal/identity/postgres/central_session_integration_test.go
         backend/internal/identity/provider/central_closure.go
-        backend/internal/identity/provider/central_closure_test.go
         backend/internal/identity/provider/central_identity.go
-        backend/internal/identity/provider/doc.go
-        backend/migrations/309_central_identity_closures.sql
-        docs/architecture/system_architecture.md
-        docs/domains/identity_and_tenancy.md
-        docs/interfaces/configuration.md
-        docs/operations/shared_identity_deployment.md
-        tools/architecture/catalog.go
+        backend/internal/identity/provider/central_identity_test.go
     steps:
       - name: Check out the exact consumer baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 777genius/get-tok
-          ref: ecc0f349aa0830992cc0b7713e2b3bcd852d1215
+          ref: de136a7f92d97ef052e2dc8b11e82d03e55e86e2
           path: gettok
           persist-credentials: false
       - name: Read and verify the immutable reviewed candidate
