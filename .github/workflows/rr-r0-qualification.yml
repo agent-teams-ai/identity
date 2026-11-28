@@ -1,6 +1,6 @@
-# Helper-only qualification of an immutable, reviewed R0 fixture. The eventual
-# consumer workflow must read ordinary checked-in source, without this overlay.
-name: Review Router R0 Native Qualification
+# Helper-only preflight of immutable reviewed R2 persistence and its R0 consumer.
+# Permanent consumer CI must consume committed source and a frozen fixture lock.
+name: Review Router R2 Persistence Native Qualification
 
 on:
   push:
@@ -40,17 +40,37 @@ jobs:
           --health-cmd "pg_isready -U postgres -d identity_r0_test"
           --health-interval 5s --health-timeout 5s --health-retries 12
     env:
-      SOURCE_REVISION: 788c0f5b64057366abb72f3aad8a8fad7932e48f
+      SOURCE_REVISION: 9362999df2b89cd8863144b5fbf4a5ae7244fa6b
       PRODUCER_REVISION: a5cb13ddcf8208aba4aafea4cb5e42aa7fff70e6
-      CANDIDATE_BLOB_SHA: 8e6240f4833d9387da6608a190630cc427207edb
-      CANDIDATE_SHA256: 3e846a0dec14a5f1260166acc046033c55e5de7e53e9cb3fc8ff1117f1cb831c
-      REVIEWED_BLOB_SHA: 30d1cc512d632305a91e31c6cb011e109ef7165e
-      REVIEWED_SHA256: 013727c315bc649931ebdaa7320bf8e5e68d0efa5ad77d749e3a48770ac4aaf7
+      CANDIDATE_BLOB_SHA: a9a340a07f2b3da286412d6166b460e4012aefc2
+      CANDIDATE_SHA256: 943050205931721112a003b052fb83e06aa57b4b74809b9a0d64805e060502ae
+      REVIEWED_BLOB_SHA: 65cd254dd8b5564b5ce8053867b6b54ac053b74d
+      REVIEWED_SHA256: 6f3d48d98362c3acc889c84b2701add8ce92e91fa7d48b88ad8045d7cad3b6f8
       NEXT_TELEMETRY_DISABLED: "1"
       RR_R0_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5433/review_router_identity_r0_test
       RR_R0_IDENTITY_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/identity_r0_test
       RR_R0_KEYCLOAK_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/keycloak_identity_r0_test
       CANDIDATE_PATHS: |
+        .github/workflows/identity-r0-e2e.yml
+        .gitignore
+        ai-docs/architecture/30-auth-provider-boundary.md
+        ai-docs/deployments/2026-11-28-identity-r2-persistence.md
+        ai-docs/deployments/README.md
+        packages/features/auth/package.json
+        packages/features/auth/src/application/ports/central-session-store-port.ts
+        packages/features/auth/src/central-session.ts
+        packages/features/auth/src/domain/central-session.ts
+        packages/features/auth/src/index.ts
+        packages/features/auth/src/infrastructure/prisma/central-session-records.ts
+        packages/features/auth/src/infrastructure/prisma/personal-workspace.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-central-session-store.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-central-session-transaction.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-workspace-membership-repository.ts
+        packages/features/auth/src/tests/central-session-postgres-fixture.ts
+        packages/features/auth/src/tests/fixtures/central-session-base.sql
+        packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts
+        packages/platform/db/prisma/migrations/000169_central_identity_sessions/migration.sql
+        packages/platform/db/prisma/schema.prisma
         scripts/identity-r0-e2e/README.md
         scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts
         scripts/identity-r0-e2e/app/layout.tsx
@@ -74,7 +94,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 777genius/review-router-ai
-          ref: 788c0f5b64057366abb72f3aad8a8fad7932e48f
+          ref: 9362999df2b89cd8863144b5fbf4a5ae7244fa6b
           path: review-router
           persist-credentials: false
       - name: Check out the qualified Identity producer
@@ -141,8 +161,8 @@ jobs:
           assert reviewed["payloadSha256"] == os.environ["CANDIDATE_SHA256"]
           assert reviewed["payloadGitBlobSha"] == os.environ["CANDIDATE_BLOB_SHA"]
           paths = os.environ["CANDIDATE_PATHS"].splitlines()
-          assert len(paths) == len(set(paths)) == 18
-          assert all(path.startswith("scripts/identity-r0-e2e/") and ".." not in Path(path).parts for path in paths)
+          assert len(paths) == len(set(paths)) == 38
+          assert all(not Path(path).is_absolute() and ".." not in Path(path).parts for path in paths)
           assert len(candidate["files"]) == len(reviewed["files"]) == len(paths)
           assert {item["path"] for item in candidate["files"]} == {item["path"] for item in reviewed["files"]} == set(paths)
           expected = {item["path"]: item for item in reviewed["files"]}
@@ -177,15 +197,21 @@ jobs:
               "submitted": reviewed["files"],
           }
           for item in candidate["files"]:
-              assert set(item) == {"path", "content"} and isinstance(item["content"], str)
+              assert set(item) == {"path", "oldBlobSha", "content"} and isinstance(item["content"], str)
+              assert item["oldBlobSha"] == expected[item["path"]]["repositoryBaseBlobSha"]
               path = item["path"]
               target = root / path
-              assert expected[path]["repositoryBaseBlobSha"] is None
-              assert not git(root, "ls-tree", "-z", "HEAD", "--", path)
-              assert not target.exists() and not any(parent.is_symlink() for parent in [target, *target.parents])
-              assert subprocess.run(["git", "check-ignore", "-q", "--", path], cwd=root).returncode == 1
+              original = inputs["consumer"]["files"].get(path)
+              assert (original["gitBlobSha"] if original else None) == expected[path]["repositoryBaseBlobSha"]
+              assert not any(parent.is_symlink() for parent in [target, *target.parents])
+              if original is None:
+                  assert not target.exists()
+                  assert subprocess.run(["git", "check-ignore", "-q", "--", path], cwd=root).returncode == 1
+              else:
+                  assert target.is_file() and original["mode"] == "100644"
+                  assert blob(target.read_bytes()) == original["gitBlobSha"]
               data = item["content"].encode()
-              assert len(data) == expected[path]["bytes"] <= 65_536
+              assert len(data) == expected[path]["bytes"] <= 1_048_576
               assert blob(data) == expected[path]["gitBlobSha"]
               assert hashlib.sha256(data).hexdigest() == expected[path]["sha256"]
           # Verify all originals, path ownership and candidate bytes before the first write.
@@ -194,13 +220,21 @@ jobs:
               target.parent.mkdir(parents=True, exist_ok=True)
               target.write_bytes(item["content"].encode())
               target.chmod(0o644)
-          for name, data in [("source-inputs.json", (json.dumps(inputs, indent=2) + "\n").encode()), ("reviewed-inputs.json", reviewed_bytes)]:
+          fixture_review = reviewed["fixtureSourceManifest"]
+          fixture_bytes = (json.dumps(fixture_review, indent=2) + "\n").encode()
+          fixture_sha = hashlib.sha256(fixture_bytes).hexdigest()
+          assert fixture_sha == reviewed["fixtureSourceManifestSha256"]
+          for entry in fixture_review["files"]:
+              assert entry["path"].startswith("scripts/identity-r0-e2e/")
+              assert entry["path"] in expected and entry["sha256"] == expected[entry["path"]]["sha256"]
+          inputs["fixtureSourceManifestSha256"] = fixture_sha
+          for name, data in [("source-inputs.json", (json.dumps(inputs, indent=2) + "\n").encode()), ("reviewed-inputs.json", fixture_bytes), ("candidate-review.json", reviewed_bytes)]:
               assert len(data) <= 4_194_304
               (artifact / name).write_bytes(data)
           with Path(os.environ["GITHUB_ENV"]).open("a") as environment:
               environment.write("RR_R0_IDENTITY_ROOT=" + str(producer) + "\n")
               environment.write("RR_R0_REVIEWED_INPUTS=" + str(artifact / "reviewed-inputs.json") + "\n")
-              environment.write("RR_R0_REVIEWED_INPUTS_SHA256=" + os.environ["REVIEWED_SHA256"] + "\n")
+              environment.write("RR_R0_REVIEWED_INPUTS_SHA256=" + fixture_sha + "\n")
               environment.write("PLAYWRIGHT_BROWSERS_PATH=" + str(temporary / "rr-r0-browsers") + "\n")
           PY
       - name: Install the exact Node runtime
@@ -246,6 +280,7 @@ jobs:
           RR_R0_IDENTITY_PNPM: ${{ steps.producer-pnpm.outputs.bin_dest }}/pnpm
           RR_R0_CONSUMER_PNPM: ${{ steps.consumer-pnpm.outputs.bin_dest }}/pnpm
           PRODUCER_POSTGRES_CONTAINER: ${{ job.services.producer-postgres.id }}
+          AUTH_TEST_POSTGRES_ADMIN_URL: postgres://postgres:postgres@127.0.0.1:5433/postgres
         shell: bash
         run: |
           set -euo pipefail
@@ -345,6 +380,36 @@ jobs:
               phase("producer-install", [producer_pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], producer, environment=producer_environment)
               phase("producer-build-and-pack", ["node", "scripts/identity-r0-e2e/prepare-contracts.ts"], root, 900, environment=producer_environment)
               phase("native-compiler-install", [consumer_pnpm, "install", "--ignore-workspace", "--frozen-lockfile", "--ignore-scripts"], root / "scripts/local-checks/native")
+              consumer_environment = dict(os.environ, PATH=str(Path(consumer_pnpm).parent) + os.pathsep + os.environ["PATH"])
+              assert not any(os.environ.get(name) for name in ["SUBSCRIPTION_RUNTIME_DEPLOY_KEY_B64", "GIT_SSH_COMMAND", "GIT_SSH_VARIANT"])
+              phase("consumer-filtered-frozen-install", [consumer_pnpm, "--filter", "review-router", "--filter", "@reviewrouter/features-auth...", "--filter", "@reviewrouter/platform-db...", "--filter", "@reviewrouter/features-github-installations...", "install", "--frozen-lockfile", "--ignore-scripts"], root, 900, environment=consumer_environment)
+              phase("prisma-native-engines", [consumer_pnpm, "rebuild", "@prisma/engines", "prisma", "esbuild"], root, environment=consumer_environment)
+              phase("prisma-offline-generation", [consumer_pnpm, "db:generate:offline"], root, 300, environment=consumer_environment)
+              phase("shared-native-build", ["node", "scripts/local-checks/compiler-cli.ts", "--native", "-p", "packages/shared/tsconfig.build.json"], root, 300, environment=consumer_environment)
+              phase("platform-db-native-build", ["node", "scripts/local-checks/compiler-cli.ts", "--native", "-p", "packages/platform/db/tsconfig.build.json"], root, 300, environment=consumer_environment)
+              phase("auth-package-strict", [consumer_pnpm, "--filter", "@reviewrouter/features-auth", "typecheck"], root, 300, environment=consumer_environment)
+              phase("auth-package-build", [consumer_pnpm, "--filter", "@reviewrouter/features-auth", "build"], root, 300, environment=consumer_environment)
+              phase("public-dist-esm-imports", ["node", "scripts/rewrite-dist-esm-imports.mjs"], root, 60, environment=consumer_environment)
+              phase("auth-layer-boundaries", ["node", "scripts/check-architecture-boundaries.mjs"], root, 60, environment=consumer_environment)
+              phase("auth-persistence-postgres", [consumer_pnpm, "exec", "vitest", "run", "packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts", "packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts", "packages/features/auth/src/tests/prisma-workspace-membership-repository.test.ts", "--reporter=json", "--outputFile=tmp/identity-r0/r2-postgres-vitest.json"], root, 300, environment=consumer_environment)
+              postgres = json.loads((root / "tmp/identity-r0/r2-postgres-vitest.json").read_bytes())
+              assert postgres["success"] and postgres["numFailedTests"] == postgres["numPendingTests"] == 0
+              assert postgres["numPassedTests"] == postgres["numTotalTests"] and postgres["numTotalTests"] > 0
+              required_files = {
+                  "packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts": 12,
+                  "packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts": 12,
+                  "packages/features/auth/src/tests/prisma-workspace-membership-repository.test.ts": 3,
+              }
+              observed_files = {}
+              for test in postgres["testResults"]:
+                  path = str(Path(test["name"]).relative_to(root))
+                  assert path in required_files and path not in observed_files
+                  assert test["status"] == "passed"
+                  assert len(test["assertionResults"]) == required_files[path]
+                  assert all(case["status"] == "passed" for case in test["assertionResults"])
+                  observed_files[path] = len(test["assertionResults"])
+              assert observed_files == required_files and postgres["numTotalTests"] == sum(required_files.values())
+              results["persistencePostgres"] = {key: postgres[key] for key in ["numTotalTests", "numPassedTests", "numFailedTests", "numPendingTests"]}
               phase("fixture-lock-generation", [consumer_pnpm, "install", "--ignore-workspace", "--ignore-scripts", "--lockfile-only", "--no-frozen-lockfile"], fixture)
               lock_digest = hashlib.sha256((fixture / "pnpm-lock.yaml").read_bytes()).hexdigest()
               phase("fixture-frozen-install", [consumer_pnpm, "install", "--ignore-workspace", "--ignore-scripts", "--frozen-lockfile"], fixture)
@@ -353,6 +418,10 @@ jobs:
               package = json.loads((fixture / "package.json").read_bytes())
               for name, expected in {**package["dependencies"], **package["devDependencies"]}.items():
                   if expected.startswith("file:"):
+                      continue
+                  if expected.startswith("link:"):
+                      assert name in {"@reviewrouter/features-auth", "@reviewrouter/platform-db"}
+                      assert (fixture / "node_modules" / name).resolve() == (fixture / expected.removeprefix("link:")).resolve()
                       continue
                   actual = json.loads((fixture / "node_modules" / name / "package.json").read_bytes())
                   assert actual["version"] == expected
@@ -367,7 +436,8 @@ jobs:
               native = json.loads((root / "tmp/identity-r0/native-result.json").read_bytes())
               assert native["identityR0"] == "passed" and native["cases"] == expected_cases
               assert native["identityCommit"] == os.environ["PRODUCER_REVISION"]
-              assert native["reviewedManifestSha256"] == os.environ["REVIEWED_SHA256"]
+              assert native["reviewedManifestSha256"] == os.environ["RR_R0_REVIEWED_INPUTS_SHA256"]
+              assert native["localPersistence"] == "reviewrouter-auth-prisma"
               assert native["upstreamBrokers"] == "not-qualified" and native["productionPolicy"] == "not-selected"
               phase("strict-after-next-generated-types", [consumer_pnpm, "run", "check"], fixture, 180)
               assert hashlib.sha256((fixture / "pnpm-lock.yaml").read_bytes()).hexdigest() == lock_digest
@@ -398,8 +468,13 @@ jobs:
               for name, directory in [("consumer", root), ("producer", producer)]:
                   baseline = inputs[name]
                   assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=directory, text=True).strip() == baseline["commit"]
-                  assert not subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=directory)
-                  for path, expected in baseline["files"].items():
+                  assert not subprocess.check_output(["git", "diff", "--cached", "--name-only"], cwd=directory)
+                  submitted = {item["path"]: item for item in inputs["submitted"]} if name == "consumer" else {}
+                  changed = {path for path, expected in submitted.items() if expected["repositoryBaseBlobSha"] is not None and expected["repositoryBaseBlobSha"] != expected["gitBlobSha"]}
+                  actual_changed = {path for path in subprocess.check_output(["git", "diff", "HEAD", "--name-only", "-z"], cwd=directory).decode().split("\0") if path}
+                  assert actual_changed == changed
+                  for path, original in baseline["files"].items():
+                      expected = {**original, **submitted.get(path, {})}
                       target = directory / path
                       assert not any(parent.is_symlink() for parent in [target, *target.parents])
                       assert stat.S_IMODE(target.stat().st_mode) == int(expected["mode"][-3:], 8)
@@ -422,6 +497,7 @@ jobs:
               "scripts/identity-r0-e2e/pnpm-lock.yaml": ("pnpm-lock.yaml", 1_048_576),
               "scripts/identity-r0-e2e/next-env.d.ts": ("next-env.d.ts", 8_192),
               "tmp/identity-r0/native-result.json": ("native-result.json", 16_384),
+              "tmp/identity-r0/r2-postgres-vitest.json": ("r2-postgres-vitest.json", 1_048_576),
           }
           for path, (name, limit) in outputs.items():
               target = root / path
@@ -449,6 +525,7 @@ jobs:
               "consumerCommit": os.environ["SOURCE_REVISION"],
               "producerCommit": os.environ["PRODUCER_REVISION"],
               "reviewedManifestSha256": os.environ["REVIEWED_SHA256"],
+              "fixtureSourceManifestSha256": inputs["fixtureSourceManifestSha256"],
               "sourceCustody": "passed" if not failures else "failed",
               "qualification": "passed" if qualified else "failed",
               "failures": failures,
@@ -461,13 +538,13 @@ jobs:
               manifest["outputs"].append({"path": target.name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
           assert sum(item["bytes"] for item in manifest["outputs"]) <= 16_777_216
           (artifact / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-          assert qualified, "R0 native qualification failed; bounded evidence is retained"
+          assert qualified, "R2 persistence native qualification failed; bounded evidence is retained"
           PY
       - name: Retain the exact native qualification evidence
         if: ${{ !cancelled() && steps.candidate.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: rr-r0-native-${{ github.sha }}
+          name: rr-r2-native-${{ github.sha }}
           path: ${{ runner.temp }}/rr-r0-native-artifact/
           if-no-files-found: error
           retention-days: 7
