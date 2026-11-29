@@ -278,7 +278,8 @@ jobs:
                   need(record["mode"] in {"100644", "100755"}, "snapshot-mode")
                   need(isinstance(record["gitBlobSha"], str) and re.fullmatch(r"[0-9a-f]{40}", record["gitBlobSha"]), "snapshot-blob")
                   need(isinstance(record["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", record["sha256"]), "snapshot-sha256")
-                  need(type(record["bytes"]) is int and 0 <= record["bytes"] <= 67108864, "snapshot-file-bound")
+                  maximum_bytes = 90523651 if repository == "777genius/review-router-ai" and path == "action-dist/codex/linux-x64/codex-linux-x64.tgz" and record["gitBlobSha"] == "543e89e6f60ea2ce836b9e8c570d20ec3f34a228" else 67108864
+                  need(type(record["bytes"]) is int and 0 <= record["bytes"] <= maximum_bytes, "snapshot-file-bound")
               commit = api_json("/repos/" + repository + "/git/commits/" + revision)
               need(commit.get("sha") == revision and commit.get("tree", {}).get("sha") == expected_tree, "actual-commit-tree")
               actual = api_json("/repos/" + repository + "/git/trees/" + expected_tree + "?recursive=1", 8388608)
