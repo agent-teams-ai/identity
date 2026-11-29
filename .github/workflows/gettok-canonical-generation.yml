@@ -171,6 +171,30 @@ jobs:
           (Path(os.environ["RUNNER_TEMP"]) / "gettok-source/tool-versions.json").write_text(json.dumps(versions, indent=2) + "\n")
           print(json.dumps(versions, indent=2))
           PY
+      - name: Materialize the pinned Wire command checksum
+        id: wire_dependencies
+        working-directory: gettok/backend
+        run: |
+          set -euo pipefail
+          go mod download github.com/google/subcommands@v1.2.0
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import subprocess
+
+          tree = os.environ["GETTOK_INPUT_TREE"]
+          before_mod = subprocess.check_output(["git", "show", tree + ":backend/go.mod"])
+          assert Path("go.mod").read_bytes() == before_mod, "Tool preparation changed the selected graph"
+          before_sum = subprocess.check_output(["git", "show", tree + ":backend/go.sum"]).decode().splitlines()
+          expected = {
+              "github.com/google/subcommands v1.2.0 h1:vWQspBTo2nEqTUFita5/KeEWlUL8kQObDFbub/EN9oE=",
+              "github.com/google/subcommands v1.2.0/go.mod h1:ZjhPrFU+Olkh9WazFPsl27BQ4UPiG37m3yTrtFlrHVk=",
+          }
+          after_sum = Path("go.sum").read_text().splitlines()
+          assert set(after_sum) == set(before_sum) | expected, "Unexpected checksum preparation drift"
+          assert len(after_sum) == len(set(after_sum)), "Duplicate checksum entry"
+          print("Verified the two pinned Wire command checksums with an unchanged go.mod")
+          PY
       - name: Run the owning Wire generator
         id: wire
         working-directory: gettok/backend
@@ -189,6 +213,7 @@ jobs:
         id: evidence
         env:
           TOOLS_OUTCOME: ${{ steps.tools.outcome }}
+          WIRE_DEPENDENCIES_OUTCOME: ${{ steps.wire_dependencies.outcome }}
           WIRE_OUTCOME: ${{ steps.wire.outcome }}
           FORMAT_OUTCOME: ${{ steps.format.outcome }}
           FORMAT_CHECK_OUTCOME: ${{ steps.format_check.outcome }}
@@ -262,7 +287,7 @@ jobs:
               "sourceBlob": os.environ["SOURCE_BLOB"], "sourceSha256": os.environ["SOURCE_SHA256"],
               "scope": "Actual Wire generation, owning make fmt/fmt-check and documentation qualification only; no application test or SSO acceptance claim",
               "tools": json.loads(versions_path.read_text()) if versions_path.exists() else None,
-              "outcomes": {name: os.environ[name] for name in ("TOOLS_OUTCOME", "WIRE_OUTCOME", "FORMAT_OUTCOME", "FORMAT_CHECK_OUTCOME", "DOCS_OUTCOME")},
+              "outcomes": {name: os.environ[name] for name in ("TOOLS_OUTCOME", "WIRE_DEPENDENCIES_OUTCOME", "WIRE_OUTCOME", "FORMAT_OUTCOME", "FORMAT_CHECK_OUTCOME", "DOCS_OUTCOME")},
               "scopeViolations": violations, "files": files,
           }
           (output / "manifest.json").write_text(json.dumps(receipt, indent=2) + "\n")
@@ -276,4 +301,5 @@ jobs:
           name: gettok-canonical-generation-4ced45bb
           path: ${{ runner.temp }}/gettok-generation-evidence
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 14
