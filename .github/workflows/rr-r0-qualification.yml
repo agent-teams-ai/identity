@@ -1,6 +1,5 @@
-# Invoke the already reviewed, checked-in consumer workflow at one immutable source.
-# This is TEST qualification; ordinary Review Router PR/main gates stay separate.
-name: Review Router checked-in Identity native qualification
+# Verify one already completed native artifact; never execute consumer/provider source.
+name: Verify retained R3 native archive
 
 on:
   push:
@@ -9,13 +8,565 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: rr-identity-native-caller-${{ github.ref }}
+  group: rr-identity-archive-verification-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  native:
-    uses: 777genius/review-router-ai/.github/workflows/identity-r0-e2e.yml@fad4e23bdd7e77f926557fa7b27a03cf892f4238
-    with:
-      source-sha: fad4e23bdd7e77f926557fa7b27a03cf892f4238
+  verify:
+    if: github.repository == 'agent-teams-ai/identity' && github.ref == 'refs/heads/qualification/rr-r0-20261128'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Verify the fixed completed archive and its public source custody
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PYTHON'
+          import base64
+          import hashlib
+          import io
+          import json
+          import os
+          import re
+          import secrets
+          import stat
+          import sys
+          import tarfile
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          import zipfile
+          from pathlib import Path
+          
+          REPOSITORY = "agent-teams-ai/identity"
+          RUN = 46219450725
+          JOB = 141210713639
+          CALLER = "068571a771cea0381233201a06d9191660e44a71"
+          ARTIFACT = 15292619033
+          ARCHIVE_BYTES = 457302
+          ARCHIVE_SHA256 = "3ebfe88ba4198326eb425d7bf427cdc7f396b744ad23230a355043ecf3123452"
+          CONSUMER = "fad4e23bdd7e77f926557fa7b27a03cf892f4238"
+          CONSUMER_TREE = "0d63727eb088544f817f11ec57233a411303aceb"
+          PRODUCER = "5d8a3e627780b0495a0d79952c728e2775fccd99"
+          PRODUCER_TREE = "c60a65936552376d5b3809011c24bc153a12908b"
+          CALLED_WORKFLOW_BLOB = "22b17f1e2c369f17140f92e6c84a7056efe0b33e"
+          LOCK_PATH = "scripts/identity-r0-e2e/pnpm-lock.yaml"
+          LOCK_BLOB = "f5c39d0ddfb809b3bfccf546825be3a71ec71ca3"
+          LOCK_SHA256 = "d215c9d28831b5851e515811ede883fd4d3834dd98d4d5455cfd9f2a4f3d9030"
+          PACKAGE_SHA256 = "b1f712c93b50e38eba96d8cab9efba183369f6a5d0db95a6a668c40b4de22ec0"
+          PACKAGE_SRI = "sha512-UKyi1gKKPP+th83SaecgNK1Amfy0Tz0p1AOrItQUCWvwLmEQ7EJxwI1wANW0EBIVaqayhoM5lpQcxOKVDSgmtw=="
+          FIXTURE = [
+              "README.md", "app/api/auth/[...nextauth]/route.ts", "app/layout.tsx",
+              "app/page.tsx", "next.config.ts", "package.json", "prepare-contracts.ts",
+              "src/adapter.ts", "src/admission.ts", "src/auth-options.ts", "src/browser.ts",
+              "src/closure-authority.ts", "src/closure-response-loss.ts", "src/closure.ts",
+              "src/config.ts", "src/live-proof.ts", "src/live-proof-restart.ts",
+              "src/native.ts", "src/process.ts", "src/realm.ts", "src/schema.sql",
+              "src/source-custody.ts", "src/transaction.ts", "tsconfig.json",
+          ]
+          FIXTURE = ["scripts/identity-r0-e2e/" + path for path in FIXTURE]
+          PROVENANCE_INPUTS = [
+              "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml",
+              "tsconfig.base.json", "tsconfig.build.json", "packages/contracts/package.json",
+              "packages/contracts/tsconfig.json",
+              "packages/contracts/proto/identity/v1/identity.proto",
+              "packages/contracts/src/index.ts",
+              "packages/contracts/src/features/protocol/contracts/consumer-status.ts",
+              "packages/contracts/src/features/protocol/contracts/gen/identity/v1/identity_pb.ts",
+          ]
+          PHASES = [
+              "producer-install", "producer-build-and-pack", "native-compiler-install",
+              "auth-workspace-install", "prisma-native-engines", "prisma-offline-generation",
+              "shared-native-build", "platform-db-native-build", "features-auth-native-build",
+              "public-dist-esm-imports", "auth-native-typecheck", "auth-layer-boundaries",
+              "auth-postgres", "auth-closure-unit", "fixture-frozen-install",
+              "strict-before-runtime", "chromium-install", "keycloak-database",
+              "native-browser-e2e", "strict-after-next-generated-types",
+          ]
+          BROWSER_CASES = [
+              "nonce-rejected", "state-rejected", "pkce-downgrade-rejected",
+              "atomic-callback-rollback", "missing-email-resolved",
+              "existing-cookie-not-reauthenticated", "absolute-session-expiry",
+              "failed-logout-not-acknowledged", "live-local-logout",
+              "process-restart-lost-origin", "fresh-login-after-process-restart",
+              "closure-lost-report-fenced", "closure-repair-reconciled",
+              "closure-replay-stable", "closed-account-login-rejected",
+          ]
+          CENTRAL_CASES = [
+              "concurrent explicit first logins commit one stable owner and personal workspace",
+              "keeps legacy native ownership separate and never provisions on missing existing binding",
+              "rolls back User binding workspace and session when an adapter error is swallowed",
+              "rolls back overlapping session issuance even when the caller catches the conflict",
+              "caps original session facts and rejects older account or attachment observations",
+              "rolls back a caught adapter error that arrives during final verification",
+              "keeps first local revocation and refuses restoring an old session",
+              "checks the original deadline after a real account lock wait",
+              "checks expiry again after local framework response preparation before commit",
+              "serializes closure behind concurrent login and keeps the exact immutable fence",
+              "fences an unprovisioned account without creating a User or adopting another owner",
+              "expands a prior schema without changing legacy rows or compatible reads",
+          ]
+          PG_FILES = {
+              "packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts": 12,
+              "packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts": 12,
+              "packages/features/auth/src/tests/prisma-workspace-membership-repository.test.ts": 3,
+          }
+          MEMBERS = {
+              "manifest.json": 65536,
+              "source-inputs.json": 4194304,
+              "reviewed-inputs.json": 65536,
+              "native-results.json": 4194304,
+              "auth-postgres.json": 1048576,
+              "identity-contracts.tgz": 5242880,
+              "contracts-provenance.json": 65536,
+              "pnpm-lock.yaml": 1048576,
+              "next-env.d.ts": 8192,
+              "native-result.json": 16384,
+              "producer-build.log": 262144,
+              "producer-pack.log": 262144,
+          }
+          
+          output = Path(os.environ["RUNNER_TEMP"]) / "rr-r3-archive-verification"
+          output.mkdir(mode=0o700, exist_ok=False)
+          result = {
+              "schemaVersion": 1, "kind": "verification-of-existing-native-artifact",
+              "archiveVerification": "pending", "testsExecutedByVerifier": 0,
+              "ordinaryConsumerGates": "not-run", "qualifiesCurrentOrNewSource": False,
+              "archivedRun": RUN, "archivedJob": JOB, "archivedCaller": CALLER,
+              "archivedConsumer": CONSUMER, "archivedProducer": PRODUCER,
+              "artifactId": ARTIFACT, "archiveBytes": ARCHIVE_BYTES,
+              "verifierPythonVersion": list(sys.version_info[:3]),
+              "archiveSha256": ARCHIVE_SHA256, "phase": "configuration",
+          }
+          
+          class VerificationError(Exception):
+              pass
+          
+          def need(value, code):
+              if not value:
+                  raise VerificationError(code)
+          
+          def stage(value):
+              result["phase"] = value
+          
+          def encoded(value):
+              return (json.dumps(value, ensure_ascii=True, separators=(",", ":"), sort_keys=True) + "\n").encode()
+          
+          def unique_object(pairs):
+              value = {}
+              for key, item in pairs:
+                  need(key not in value, "duplicate-json-key")
+                  value[key] = item
+              return value
+          
+          def parsed(data):
+              return json.loads(data.decode("utf-8"), object_pairs_hook=unique_object)
+          
+          def sha256(data):
+              return hashlib.sha256(data).hexdigest()
+          
+          def git_blob(data):
+              return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+          
+          def safe_path(path):
+              return (
+                  isinstance(path, str) and 0 < len(path.encode()) <= 1024
+                  and not path.startswith("/") and "\\" not in path and "\0" not in path
+                  and all(part not in {"", ".", "..", ".git"} for part in path.split("/"))
+              )
+          
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, request, response, code, message, headers, url):
+                  return None
+          
+          class HttpsOnly(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, request, response, code, message, headers, url):
+                  target = urllib.parse.urlsplit(url)
+                  need(target.scheme == "https" and target.hostname and not target.username and not target.password, "storage-redirect")
+                  return super().redirect_request(request, response, code, message, headers, url)
+          
+          token = os.environ.get("GH_TOKEN", "")
+          need(bool(token), "missing-scoped-token")
+          api_opener = urllib.request.build_opener(NoRedirect())
+          storage_opener = urllib.request.build_opener(HttpsOnly())
+          api_headers = {
+              "Authorization": "Bearer " + token,
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "identity-retained-r3-archive-verifier",
+          }
+          
+          def bounded_read(response, limit):
+              data = response.read(limit + 1)
+              need(len(data) <= limit, "response-bound")
+              return data
+          
+          def api_request(path):
+              need(path.startswith("/repos/") and not any(c in path for c in ["\r", "\n", "\0"]), "api-path")
+              return urllib.request.Request("https://api.github.com" + path, headers=api_headers, method="GET")
+          
+          def api_json(path, limit=262144):
+              with api_opener.open(api_request(path), timeout=30) as response:
+                  need(response.status == 200, "api-status")
+                  return parsed(bounded_read(response, limit))
+          
+          def download():
+              path = "/repos/" + REPOSITORY + "/actions/artifacts/" + str(ARTIFACT) + "/zip"
+              try:
+                  with api_opener.open(api_request(path), timeout=30) as response:
+                      need(response.status == 200, "archive-status")
+                      return bounded_read(response, ARCHIVE_BYTES)
+              except urllib.error.HTTPError as error:
+                  need(error.code in {302, 303, 307}, "archive-redirect-status")
+                  location = error.headers.get("Location", "")
+                  error.close()
+                  target = urllib.parse.urlsplit(location)
+                  need(target.scheme == "https" and target.hostname and not target.username and not target.password, "archive-storage-location")
+                  # A new request has NO Authorization header. The repository token never
+                  # follows GitHub's redirect to temporary artifact storage.
+                  request = urllib.request.Request(location, headers={"User-Agent": "identity-retained-r3-archive-verifier"}, method="GET")
+                  with storage_opener.open(request, timeout=60) as response:
+                      need(response.status == 200, "archive-storage-status")
+                      return bounded_read(response, ARCHIVE_BYTES)
+          
+          blob_cache = {}
+          def source_blob(repository, identity, limit=1048576):
+              key = (repository, identity)
+              if key not in blob_cache:
+                  value = api_json("/repos/" + repository + "/git/blobs/" + identity, 2097152)
+                  need(value.get("sha") == identity and value.get("encoding") == "base64", "git-blob-metadata")
+                  data = base64.b64decode("".join(value["content"].splitlines()), validate=True)
+                  need(0 <= len(data) <= limit and value.get("size") == len(data), "git-blob-bound")
+                  need(git_blob(data) == identity, "git-blob-digest")
+                  blob_cache[key] = data
+              need(len(blob_cache[key]) <= limit, "cached-blob-bound")
+              return blob_cache[key]
+          
+          def reconstructed_tree(files):
+              root = {}
+              for path, record in files.items():
+                  cursor = root
+                  parts = path.split("/")
+                  for part in parts[:-1]:
+                      cursor = cursor.setdefault(part, {})
+                      need(isinstance(cursor, dict), "source-path-collision")
+                  need(parts[-1] not in cursor, "duplicate-source-leaf")
+                  cursor[parts[-1]] = (record["mode"], record["gitBlobSha"])
+              def tree(directory):
+                  data = bytearray()
+                  for name, value in sorted(directory.items(), key=lambda item: (item[0] + ("/" if isinstance(item[1], dict) else "")).encode()):
+                      mode, identity = ("40000", tree(value)) if isinstance(value, dict) else value
+                      data.extend(mode.encode() + b" " + name.encode() + b"\0" + bytes.fromhex(identity))
+                  return hashlib.sha1(b"tree " + str(len(data)).encode() + b"\0" + data).hexdigest()
+              return tree(root)
+          
+          def verify_tree(snapshot, repository, revision, expected_tree, count):
+              need(set(snapshot) == {"commit", "tree", "files"}, "snapshot-schema")
+              need(snapshot["commit"] == revision and snapshot["tree"] == expected_tree, "snapshot-revision")
+              files = snapshot["files"]
+              need(isinstance(files, dict) and len(files) == count, "snapshot-count")
+              for path, record in files.items():
+                  need(safe_path(path) and isinstance(record, dict), "snapshot-path")
+                  need(set(record) == {"gitBlobSha", "mode", "sha256", "bytes"}, "snapshot-entry-schema")
+                  need(record["mode"] in {"100644", "100755"}, "snapshot-mode")
+                  need(isinstance(record["gitBlobSha"], str) and re.fullmatch(r"[0-9a-f]{40}", record["gitBlobSha"]), "snapshot-blob")
+                  need(isinstance(record["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", record["sha256"]), "snapshot-sha256")
+                  need(type(record["bytes"]) is int and 0 <= record["bytes"] <= 67108864, "snapshot-file-bound")
+              commit = api_json("/repos/" + repository + "/git/commits/" + revision)
+              need(commit.get("sha") == revision and commit.get("tree", {}).get("sha") == expected_tree, "actual-commit-tree")
+              actual = api_json("/repos/" + repository + "/git/trees/" + expected_tree + "?recursive=1", 8388608)
+              need(actual.get("sha") == expected_tree and actual.get("truncated") is False, "actual-tree-complete")
+              leaves = {}
+              for item in actual["tree"]:
+                  if item["type"] == "tree":
+                      continue
+                  need(item["type"] == "blob" and item["mode"] in {"100644", "100755"}, "actual-tree-mode")
+                  need(item["path"] not in leaves and safe_path(item["path"]), "actual-tree-path")
+                  leaves[item["path"]] = (item["mode"], item["sha"], item.get("size"))
+              need(len(leaves) == count and set(leaves) == set(files), "actual-tree-inventory")
+              need(all(leaves[path] == (record["mode"], record["gitBlobSha"], record["bytes"]) for path, record in files.items()), "actual-tree-record")
+              need(reconstructed_tree(files) == expected_tree, "reconstructed-tree")
+              return files
+          
+          def exact_source(repository, files, path, limit=65536):
+              record = files[path]
+              data = source_blob(repository, record["gitBlobSha"], limit)
+              need(len(data) == record["bytes"] and sha256(data) == record["sha256"], "source-content-sha256")
+              return data
+          
+          def verify():
+              stage("fixed-run-and-artifact-metadata")
+              need(os.environ.get("GITHUB_REPOSITORY") == REPOSITORY, "verifier-repository")
+              verifier_head = os.environ.get("GITHUB_SHA", "")
+              need(re.fullmatch(r"[0-9a-f]{40}", verifier_head), "verifier-head")
+              run = api_json("/repos/" + REPOSITORY + "/actions/runs/" + str(RUN))
+              need(run.get("id") == RUN and run.get("run_attempt") == 1, "archived-run-attempt")
+              need(run.get("head_sha") == CALLER and run.get("event") == "push", "archived-run-head")
+              need(run.get("status") == "completed" and run.get("conclusion") == "success", "archived-run-conclusion")
+              need(run.get("repository", {}).get("full_name") == REPOSITORY, "archived-run-repository")
+              need(run.get("path") == ".github/workflows/rr-r0-qualification.yml", "archived-caller-path")
+              references = run.get("referenced_workflows", [])
+              called_path = "777genius/review-router-ai/.github/workflows/identity-r0-e2e.yml@" + CONSUMER
+              need(len(references) == 1 and references[0].get("path") == called_path and references[0].get("sha") == CONSUMER, "archived-called-workflow")
+              jobs = api_json("/repos/" + REPOSITORY + "/actions/runs/" + str(RUN) + "/jobs?per_page=100")
+              need(jobs.get("total_count") == 1 and isinstance(jobs.get("jobs"), list) and len(jobs["jobs"]) == 1, "archived-job-inventory")
+              job = jobs["jobs"][0]
+              need(job.get("id") == JOB and job.get("run_id") == RUN, "archived-job-binding")
+              need(job.get("status") == "completed" and job.get("conclusion") == "success", "archived-job-conclusion")
+              metadata = api_json("/repos/" + REPOSITORY + "/actions/artifacts/" + str(ARTIFACT))
+              need(metadata.get("id") == ARTIFACT and metadata.get("expired") is False, "artifact-identity")
+              need(metadata.get("name") == "rr-r0-native-" + CONSUMER + "-1", "artifact-name")
+              need(metadata.get("size_in_bytes") == ARCHIVE_BYTES and metadata.get("digest") == "sha256:" + ARCHIVE_SHA256, "artifact-server-digest")
+              workflow_run = metadata.get("workflow_run", {})
+              need(workflow_run.get("id") == RUN and workflow_run.get("head_sha") == CALLER, "artifact-run-binding")
+              stage("archive-bytes-and-closed-members")
+              archive = download()
+              need(len(archive) == ARCHIVE_BYTES and sha256(archive) == ARCHIVE_SHA256, "archive-byte-digest")
+              contents = {}
+              with zipfile.ZipFile(io.BytesIO(archive)) as zipped:
+                  entries = zipped.infolist()
+                  need(len(entries) == len(MEMBERS) == 12 and {entry.filename for entry in entries} == set(MEMBERS), "archive-closed-inventory")
+                  need(sum(entry.file_size for entry in entries) <= 16777216, "archive-total-bound")
+                  for entry in entries:
+                      need(entry.filename not in contents and not entry.is_dir() and safe_path(entry.filename), "archive-member-path")
+                      need(entry.compress_type in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED} and not entry.flag_bits & 1, "archive-member-encoding")
+                      need(stat.S_IFMT(entry.external_attr >> 16) in {0, stat.S_IFREG}, "archive-member-kind")
+                      need(0 <= entry.file_size <= MEMBERS[entry.filename], "archive-member-bound")
+                      contents[entry.filename] = zipped.read(entry)
+                      need(len(contents[entry.filename]) == entry.file_size, "archive-member-size")
+              manifest = parsed(contents["manifest.json"])
+              need(manifest.get("runRepository") == REPOSITORY and manifest.get("runCommit") == CALLER and str(manifest.get("runId")) == str(RUN), "manifest-run-binding")
+              need(manifest.get("consumerCommit") == CONSUMER and manifest.get("producerCommit") == PRODUCER, "manifest-source-binding")
+              need(manifest.get("sourceCustody") == "passed" and manifest.get("qualification") == "passed" and manifest.get("failures") == [], "manifest-qualified")
+              need(manifest.get("ordinaryConsumerGates") == "not-run", "manifest-ordinary-gates")
+              outputs = manifest.get("outputs")
+              need(isinstance(outputs, list) and len(outputs) == 11, "output-count")
+              need({item["path"] for item in outputs} == set(MEMBERS) - {"manifest.json"}, "output-inventory")
+              for item in outputs:
+                  need(set(item) == {"path", "bytes", "sha256"}, "output-schema")
+                  data = contents[item["path"]]
+                  need(item["bytes"] == len(data) and item["sha256"] == sha256(data), "output-byte-digest")
+          
+              stage("complete-source-trees")
+              inputs = parsed(contents["source-inputs.json"])
+              need(sha256(contents["source-inputs.json"]) == manifest["sourceInputsSha256"], "source-input-manifest-digest")
+              need(inputs.get("runRepository") == REPOSITORY and inputs.get("runCommit") == CALLER and str(inputs.get("runId")) == str(RUN), "source-input-run")
+              consumer = verify_tree(inputs["consumer"], "777genius/review-router-ai", CONSUMER, CONSUMER_TREE, 5129)
+              producer = verify_tree(inputs["producer"], REPOSITORY, PRODUCER, PRODUCER_TREE, 192)
+              need(consumer[".github/workflows/identity-r0-e2e.yml"]["gitBlobSha"] == CALLED_WORKFLOW_BLOB, "called-workflow-source")
+              called_workflow = exact_source("777genius/review-router-ai", consumer, ".github/workflows/identity-r0-e2e.yml")
+          
+              stage("complete-fixture-and-native-lock")
+              reviewed = parsed(contents["reviewed-inputs.json"])
+              reviewed_digest = sha256(contents["reviewed-inputs.json"])
+              need(reviewed_digest == manifest["reviewedManifestSha256"] == inputs["fixtureSourceManifestSha256"], "reviewed-input-digest")
+              need(reviewed.get("repository") == "777genius/review-router-ai" and reviewed.get("consumerCommit") == CONSUMER and reviewed.get("identityProducerCommit") == PRODUCER, "reviewed-input-source")
+              need(reviewed.get("inputKind") == "checked-in-consumer-commit", "reviewed-input-kind")
+              reviewed_files = reviewed.get("files")
+              need(isinstance(reviewed_files, list) and len(reviewed_files) == len(FIXTURE) == 24, "reviewed-fixture-count")
+              need({item["path"] for item in reviewed_files} == set(FIXTURE), "reviewed-fixture-inventory")
+              native_paths = {LOCK_PATH, "scripts/identity-r0-e2e/next-env.d.ts", "scripts/identity-r0-e2e/tsconfig.tsbuildinfo"}
+              need({path for path in consumer if path.startswith("scripts/identity-r0-e2e/")} - native_paths == set(FIXTURE), "complete-fixture-inventory")
+              fixture_bytes = {}
+              for item in reviewed_files:
+                  path = item["path"]
+                  need(item == {"path": path, **consumer[path]} and item["mode"] == "100644", "reviewed-fixture-record")
+                  fixture_bytes[path] = exact_source("777genius/review-router-ai", consumer, path)
+              lock = contents["pnpm-lock.yaml"]
+              need(git_blob(lock) == LOCK_BLOB == consumer[LOCK_PATH]["gitBlobSha"], "native-lock-git-blob")
+              need(sha256(lock) == LOCK_SHA256 == inputs["fixtureLockSha256"] == consumer[LOCK_PATH]["sha256"], "native-lock-sha256")
+              need(lock == exact_source("777genius/review-router-ai", consumer, LOCK_PATH, 1048576), "native-lock-source-bytes")
+          
+              stage("packed-public-contracts-provenance")
+              provenance = parsed(contents["contracts-provenance.json"])
+              package = contents["identity-contracts.tgz"]
+              need(sha256(package) == PACKAGE_SHA256 == provenance.get("sha256"), "package-sha256")
+              need(provenance.get("identityCommit") == PRODUCER, "package-producer")
+              need(provenance.get("operation") == "producer-declared-native-build-and-pnpm-pack" and provenance.get("qualification") == "materialized-test-candidate-not-published-sdk", "package-provenance-kind")
+              source_inputs = provenance.get("sourceInputs")
+              need(isinstance(source_inputs, list) and len(source_inputs) == 11 and {item["path"] for item in source_inputs} == set(PROVENANCE_INPUTS), "package-source-inventory")
+              producer_bytes = {}
+              for item in source_inputs:
+                  need(set(item) == {"path", "sha256"} and item["sha256"] == producer[item["path"]]["sha256"], "package-source-record")
+                  producer_bytes[item["path"]] = exact_source(REPOSITORY, producer, item["path"], 1048576)
+              sri = "sha512-" + base64.b64encode(hashlib.sha512(package).digest()).decode()
+              need(sri == PACKAGE_SRI, "package-sha512")
+              lock_text = lock.decode("utf-8")
+              resolution = "resolution: {integrity: " + sri + ", tarball: file:../../tmp/identity-r0/identity-contracts.tgz}"
+              need(lock_text.count(resolution) == 1, "package-native-lock-integrity")
+              packed = {}
+              total = 0
+              with tarfile.open(fileobj=io.BytesIO(package), mode="r|gz") as tar:
+                  for member in tar:
+                      need(member.isfile() or member.isdir(), "package-member-kind")
+                      name = member.name.rstrip("/") if member.isdir() else member.name
+                      need(len(packed) < 512 and safe_path(name), "package-member-path")
+                      need(name.startswith("package/") or member.isdir() and name == "package", "package-member-root")
+                      need(name not in packed, "package-member-duplicate")
+                      need(0 <= member.size <= 2097152, "package-member-bound")
+                      total += member.size
+                      need(total <= 16777216, "package-total-bound")
+                      if member.isfile():
+                          stream = tar.extractfile(member)
+                          need(stream is not None, "package-file-stream")
+                          data = stream.read(member.size + 1)
+                          need(len(data) == member.size, "package-file-size")
+                          packed[name] = data
+                      else:
+                          packed[name] = b""
+              package_manifest = parsed(packed["package/package.json"])
+              source_package = parsed(producer_bytes["packages/contracts/package.json"])
+              need(package_manifest["name"] == source_package["name"] == "@agent-teams/identity-contracts", "package-name")
+              need(package_manifest["version"] == source_package["version"] == "0.0.0", "package-version")
+              executable_paths = [
+                  "package/dist/index.js",
+                  "package/dist/features/protocol/contracts/consumer-status.js",
+                  "package/dist/features/protocol/contracts/gen/identity/v1/identity_pb.js",
+              ]
+              need(all(path in packed and packed[path] for path in executable_paths), "package-public-guard-files")
+              native_source = fixture_bytes["scripts/identity-r0-e2e/src/native.ts"].decode()
+              for path in ["index.js", "features/protocol/contracts/consumer-status.js", "features/protocol/contracts/gen/identity/v1/identity_pb.js"]:
+                  need('"' + path + '"' in native_source, "owned-installed-byte-comparison")
+          
+              stage("twenty-native-phases-and-actual-assertions")
+              native_results = parsed(contents["native-results.json"])
+              need(native_results.get("qualification") == "passed" and native_results.get("ordinaryConsumerGates") == "not-run", "native-result-qualified")
+              phases = native_results.get("phases")
+              need(isinstance(phases, list) and [item["name"] for item in phases] == PHASES, "native-phase-inventory")
+              for item in phases:
+                  need(type(item.get("exitCode")) is int and item["exitCode"] == 0, "native-phase-status")
+                  need(type(item.get("durationMs")) is int and item["durationMs"] >= 0, "native-phase-duration")
+                  need(type(item.get("logBytes")) is int and item["logBytes"] >= 0, "native-phase-log-size")
+                  if item["name"] == "native-browser-e2e":
+                      need(item.get("safeNativeStatuses") == [{"identityR0": "passed"}] and "log" not in item, "native-browser-safe-status")
+                  else:
+                      need(item.get("logTruncated") is False and item["logBytes"] <= 262144, "native-phase-complete-log")
+              versions = native_results.get("toolVersions", {})
+              need(versions.get("node") == "v26.11.1" and versions.get("producerPnpm") == "11.20.0" and versions.get("consumerPnpm") == "11.28.7", "native-tool-versions")
+              fixture_package = parsed(fixture_bytes["scripts/identity-r0-e2e/package.json"])
+              for name, version in {**fixture_package["dependencies"], **fixture_package["devDependencies"]}.items():
+                  if version.startswith("file:"):
+                      need(name == "@agent-teams/identity-contracts" and version == "file:../../tmp/identity-r0/identity-contracts.tgz", "native-file-dependency")
+                  elif version.startswith("link:"):
+                      expected = {"version": "0.0.0", "checkedInPath": version.removeprefix("link:../../")}
+                      need(versions.get(name) == expected, "native-workspace-dependency")
+                  else:
+                      need(versions.get(name) == version, "native-installed-version")
+              need(native_results.get("nativeLockSha256") == LOCK_SHA256, "native-installed-lock")
+              need(native_results.get("authPostgres") == {"centralCases": 12, "passedTests": 27, "pendingTests": 0}, "native-postgres-summary")
+              need(native_results.get("authClosureUnit") == {"passedTests": 8, "pendingTests": 0}, "native-unit-summary")
+              postgres = parsed(contents["auth-postgres.json"])
+              need(postgres.get("success") is True and postgres.get("numPassedTests") == postgres.get("numTotalTests") == 27, "postgres-counts")
+              need(postgres.get("numPendingTests") == postgres.get("numTodoTests") == postgres.get("numFailedTests") == 0, "postgres-zero-skip")
+              suites = postgres.get("testResults")
+              need(isinstance(suites, list) and len(suites) == 3, "postgres-suite-count")
+              observed_suites = {}
+              assertions = []
+              for suite in suites:
+                  need(suite.get("status") == "passed", "postgres-suite-status")
+                  matches = [path for path in PG_FILES if isinstance(suite.get("name"), str) and suite["name"].endswith("/" + path)]
+                  need(len(matches) == 1 and matches[0] not in observed_suites, "postgres-suite-path")
+                  cases = suite.get("assertionResults")
+                  need(isinstance(cases, list) and len(cases) == PG_FILES[matches[0]], "postgres-suite-case-count")
+                  observed_suites[matches[0]] = len(cases)
+                  for case in cases:
+                      need(case.get("status") == "passed", "postgres-assertion-status")
+                      need(all(isinstance(case.get(key), str) and 0 < len(case[key]) <= 1024 and "\n" not in case[key] and "\r" not in case[key] for key in ["title", "fullName"]), "postgres-assertion-name")
+                      assertions.append({"file": matches[0], "title": case["title"], "fullName": case["fullName"], "status": "passed"})
+              need(observed_suites == PG_FILES and len(assertions) == 27, "postgres-required-inventory")
+              central = [case["title"] for case in assertions if case["fullName"].startswith("central auth persistence on PostgreSQL ")]
+              need(sorted(central) == sorted(CENTRAL_CASES), "postgres-central-cases")
+              native = parsed(contents["native-result.json"])
+              need(native.get("identityR0") == "passed" and native.get("cases") == BROWSER_CASES, "browser-fifteen-cases")
+              need(native.get("identityCommit") == PRODUCER and native.get("reviewedManifestSha256") == reviewed_digest, "browser-source-binding")
+              need(native.get("nextAuth") == "4.24.15" and native.get("next") == "16.4.6" and native.get("rrPostgresql") == "17.5", "browser-native-versions")
+              need(native.get("fixture") == "actual-nextauth-keycloak-postgresql-connect-and-chromium" and native.get("localPersistence") == "reviewrouter-auth-prisma", "browser-native-boundary")
+              need(native.get("upstreamBrokers") == "not-qualified" and native.get("productionPolicy") == "not-selected", "browser-boundary-limits")
+          
+              stage("public-receipt-and-complete-digest-census")
+              phase_summary = [{key: item[key] for key in ["name", "exitCode", "durationMs", "logBytes"]} for item in phases]
+              census = {}
+              for name, snapshot in [("consumer", inputs["consumer"]), ("producer", inputs["producer"])]:
+                  census[name] = {
+                      "commit": snapshot["commit"], "tree": snapshot["tree"],
+                      "columns": ["path", "mode", "gitBlobSha", "sha256", "bytes"],
+                      "files": [[path, entry["mode"], entry["gitBlobSha"], entry["sha256"], entry["bytes"]] for path, entry in sorted(snapshot["files"].items())],
+                  }
+              result.update({
+                  "archiveVerification": "passed", "phase": "completed",
+                  "verifierCommit": verifier_head, "archiveMemberCount": 12, "verifiedOutputCount": 11,
+                  "verifiedConsumerTreeEntries": 5129, "verifiedProducerTreeEntries": 192,
+                  "verifiedFixtureSourceContents": 24, "verifiedProducerInputContents": 11,
+                  "verifiedNativeLockSourceContents": 1, "verifiedCalledWorkflowSourceContents": 1,
+                  "nativePhaseCount": 20, "postgresPassed": 27, "closureUnitSummaryPassed": 8,
+                  "browserPassed": 15,
+                  "sourceHashBoundary": "Every recorded Git entry, mode and size matches independently fetched exact Git trees and reconstructed roots; SHA256 was independently recomputed from Git blob contents for all 24 fixture files, 11 producer inputs, the native lock and called workflow. Other recorded SHA256 values remain the exact successful workflow's full physical-source census.",
+                  "unitEvidenceBoundary": "Eight application cases are asserted in the saved native-results summary and successful exact auth-closure-unit phase. The original archive does not include a separate raw unit JSON report.",
+                  "cleanupBoundary": "The exact native source joins owned cleanup before emitting its passed result; no separate successful shutdown-record array is present in this archive.",
+              })
+              public = {
+                  "verification": result,
+                  "archivedManifest": manifest,
+                  "completeSourceDigestCensus": census,
+                  "reviewedFixtureManifest": reviewed,
+                  "packageProvenance": provenance,
+                  "packedExecutableDigests": [{"path": path, "bytes": len(packed[path]), "sha256": sha256(packed[path])} for path in executable_paths],
+                  "packageNativeLockIntegrity": sri,
+                  "nativeToolVersions": versions,
+                  "nativePhases": phase_summary,
+                  "postgresAssertions": assertions,
+                  "nativeBrowserResult": native,
+                  "sourceInputsOriginalSha256": sha256(contents["source-inputs.json"]),
+                  "archiveManifestSha256": sha256(contents["manifest.json"]),
+              }
+              data = encoded(public)
+              need(len(data) <= 4194304, "public-census-bound")
+              (output / "public-verification.json").write_bytes(data)
+              summary = {**result, "publicVerificationBytes": len(data), "publicVerificationSha256": sha256(data)}
+              (output / "verification-summary.json").write_bytes(encoded(summary))
+              need({path.name for path in output.iterdir()} == {"public-verification.json", "verification-summary.json"}, "public-output-inventory")
+              encoded_public = base64.b64encode(data).decode("ascii")
+              chunks = [encoded_public[index:index + 8192] for index in range(0, len(encoded_public), 8192)]
+              need(1 <= len(chunks) <= 683, "public-chunk-count")
+              marker = secrets.token_hex(16)
+              print("::stop-commands::" + marker, flush=True)
+              try:
+                  metadata = {"identityR3ArchiveVerification": "metadata", "bytes": len(data), "sha256": sha256(data), "parts": len(chunks), "artifactId": ARTIFACT, "archivedRun": RUN}
+                  print(json.dumps(metadata, separators=(",", ":")), flush=True)
+                  for index, chunk in enumerate(chunks, 1):
+                      record = json.dumps({"identityR3ArchiveVerification": "chunk", "part": index, "parts": len(chunks), "base64": chunk}, separators=(",", ":"))
+                      need(len(record.encode()) <= 16384, "public-record-bound")
+                      print(record, flush=True)
+              finally:
+                  print("::" + marker + "::", flush=True)
+              print(json.dumps(summary, separators=(",", ":")), flush=True)
+          
+          try:
+              verify()
+          except BaseException as error:
+              result["archiveVerification"] = "failed"
+              result["failureCode"] = str(error) if isinstance(error, VerificationError) else "verification-exception"
+              if isinstance(error, urllib.error.HTTPError) and 100 <= error.code <= 599:
+                  result["httpStatus"] = error.code
+              # Never serialize exception text, headers, protocol logs or the signed URL.
+              (output / "verification-summary.json").write_bytes(encoded(result))
+              print(json.dumps(result, separators=(",", ":")), flush=True)
+              sys.exit(1)
+          PYTHON
+      - name: Retain bounded verification evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rr-r3-archive-verification-46219450725-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/rr-r3-archive-verification/verification-summary.json
+            ${{ runner.temp }}/rr-r3-archive-verification/public-verification.json
+          if-no-files-found: error
+          retention-days: 7
