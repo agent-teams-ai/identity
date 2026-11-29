@@ -7,6 +7,37 @@ import { Pool } from "pg";
 // lifetime and one native Keycloak session. The consumer restores the lifetime
 // immediately after a new real login; already issued tokens are never changed.
 // Receipt reads use the owning Identity database without executing a mutation.
+// Only finite fixture checkpoints and bounded counts leave the private
+// command error boundary. Success reports remain unchanged.
+let controlStage = "configuration";
+let httpStatus = 0;
+let sessionCount = -1;
+let receiptCount = -1;
+let afterDelete = false;
+let authorization: string | undefined;
+async function reportControlFailure(): Promise<void> {
+  const invokedAction = process.argv[2];
+  const report = JSON.stringify({
+    nativeProviderControlFailure: 1,
+    action: ["shorten", "restore", "logout", "verify"].includes(invokedAction ?? "")
+      ? invokedAction
+      : "invalid",
+    stage: controlStage,
+    httpStatus,
+    sessionCount,
+    receiptCount,
+    afterDelete,
+  });
+  await new Promise<void>((resolve, reject) => {
+    process.stderr.write(`IDENTITY_NATIVE_PROVIDER_CONTROL_FAILURE=${report}\n`, (error) => {
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
+    });
+  });
+}
 const required = (name: string): string => {
   const value = process.env[name];
   assert.ok(value !== undefined && value.length > 0, `Native session control requires ${name}`);
@@ -16,7 +47,6 @@ const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const issuer = new URL(required("IDENTITY_TEST_ISSUER"));
 assert.equal(issuer.href, "http://127.0.0.1:18080/realms/identity-test");
-assert.equal(required("KC_BOOTSTRAP_ADMIN_CLIENT_ID"), "identity-disposable-native-admin");
 const signal = AbortSignal.timeout(15_000);
 const lifetimeAttribute = "access.token.lifespan";
 const clientId = "gettok-test-bff";
@@ -28,24 +58,36 @@ async function json(response: Response): Promise<unknown> {
   return JSON.parse(text);
 }
 
-const tokenResponse = await fetch(new URL("/realms/master/protocol/openid-connect/token", issuer), {
-  method: "POST",
-  body: new URLSearchParams({
-    grant_type: "client_credentials",
-    client_id: required("KC_BOOTSTRAP_ADMIN_CLIENT_ID"),
-    client_secret: required("KC_BOOTSTRAP_ADMIN_CLIENT_SECRET"),
-  }),
-  redirect: "error",
-  signal,
-});
-assert.equal(tokenResponse.status, 200, "Disposable administration must authenticate");
-const token: unknown = await json(tokenResponse);
-assert.ok(object(token) && typeof token.access_token === "string" && token.access_token.length > 0);
-const authorization = `Bearer ${token.access_token}`;
+async function authenticate(): Promise<void> {
+  assert.equal(required("KC_BOOTSTRAP_ADMIN_CLIENT_ID"), "identity-disposable-native-admin");
+  controlStage = "admin-token";
+  const tokenResponse = await fetch(
+    new URL("/realms/master/protocol/openid-connect/token", issuer),
+    {
+      method: "POST",
+      body: new URLSearchParams({
+        grant_type: "client_credentials",
+        client_id: required("KC_BOOTSTRAP_ADMIN_CLIENT_ID"),
+        client_secret: required("KC_BOOTSTRAP_ADMIN_CLIENT_SECRET"),
+      }),
+      redirect: "error",
+      signal,
+    },
+  );
+  httpStatus = tokenResponse.status;
+  assert.equal(tokenResponse.status, 200, "Disposable administration must authenticate");
+  const token: unknown = await json(tokenResponse);
+  assert.ok(
+    object(token) && typeof token.access_token === "string" && token.access_token.length > 0,
+  );
+  authorization = `Bearer ${token.access_token}`;
+}
 
 async function request(path: string, method = "GET", body?: string): Promise<Response> {
   assert.ok(path.startsWith("/admin/realms/identity-test/"));
-  return fetch(new URL(path, issuer), {
+  assert.ok(authorization !== undefined, "Native administration must authenticate first");
+  httpStatus = 0;
+  const response = await fetch(new URL(path, issuer), {
     method,
     headers: {
       authorization,
@@ -55,6 +97,8 @@ async function request(path: string, method = "GET", body?: string): Promise<Res
     redirect: "error",
     signal,
   });
+  httpStatus = response.status;
+  return response;
 }
 
 async function read(path: string): Promise<unknown> {
@@ -64,6 +108,7 @@ async function read(path: string): Promise<unknown> {
 }
 
 async function client() {
+  controlStage = "client-lookup";
   const matches: unknown = await read(
     "/admin/realms/identity-test/clients?clientId=gettok-test-bff",
   );
@@ -71,8 +116,10 @@ async function client() {
   const match: unknown = matches[0];
   assert.ok(object(match) && typeof match.id === "string");
   const path = `/admin/realms/identity-test/clients/${encodeURIComponent(match.id)}`;
+  controlStage = "client-read";
   const value = await read(path);
   assert.ok(object(value) && value.clientId === clientId && object(value.attributes));
+  controlStage = "client-policy";
   assert.ok(value.enabled === true && value.standardFlowEnabled === true);
   assert.ok(value.adminUrl === undefined || value.adminUrl === "");
   assert.ok(value.frontchannelLogout === undefined || value.frontchannelLogout === false);
@@ -86,6 +133,7 @@ async function client() {
 
 async function lifetime(action: "shorten" | "restore"): Promise<void> {
   const current = await client();
+  controlStage = "lifetime-state";
   const previous = current.attributes[lifetimeAttribute];
   if (action === "shorten") {
     assert.equal(previous, undefined, "Only the original inherited TEST lifetime may be shortened");
@@ -104,10 +152,12 @@ async function lifetime(action: "shorten" | "restore"): Promise<void> {
     if (action === "restore") {
       payload.attributes[lifetimeAttribute] = null;
     }
+    controlStage = "lifetime-write";
     const response = await request(current.path, "PUT", JSON.stringify(payload));
     assert.equal(response.status, 204, "Only the owned TEST client lifetime may change");
     await response.body?.cancel();
   }
+  controlStage = "lifetime-readback";
   const observed = await read(current.path);
   assert.ok(
     isDeepStrictEqual(observed, expected),
@@ -119,12 +169,16 @@ async function lifetime(action: "shorten" | "restore"): Promise<void> {
 }
 
 async function sessions(subject: string) {
+  controlStage = "user-read";
   const user = await read(`/admin/realms/identity-test/users/${encodeURIComponent(subject)}`);
   assert.ok(object(user) && user.id === subject && user.username === "fixture-gettok");
+  controlStage = "sessions-read";
   const values = await read(
     `/admin/realms/identity-test/users/${encodeURIComponent(subject)}/sessions`,
   );
+  sessionCount = Array.isArray(values) ? Math.min(values.length, 33) : -1;
   assert.ok(Array.isArray(values) && values.length <= 32);
+  controlStage = "session-shape";
   const result = values.map((value: unknown) => {
     assert.ok(object(value) && typeof value.id === "string" && value.userId === subject);
     assert.ok(object(value.clients));
@@ -132,11 +186,14 @@ async function sessions(subject: string) {
     assert.ok(clientIds.every((registeredClientId) => typeof registeredClientId === "string"));
     return { id: value.id, clientIds };
   });
+  controlStage = "sessions-unique";
   assert.equal(new Set(result.map((value) => value.id)).size, result.length);
   return result;
 }
 
 async function receipt(subject: string, sessionId: string, accountId: string) {
+  controlStage = "receipt-configuration";
+  httpStatus = 0;
   const databaseUrl = required("IDENTITY_TEST_DATABASE_URL");
   const database = new URL(databaseUrl);
   assert.ok(
@@ -160,6 +217,7 @@ async function receipt(subject: string, sessionId: string, accountId: string) {
   });
   let result: { receiptSha256: string; proofValidUntilMs: number };
   try {
+    controlStage = "receipt-query";
     const rows = await pool.query<{ snapshot: string; proof_valid_until_ms: string }>(
       `SELECT to_jsonb(receipt)::text AS snapshot, proof_valid_until_ms
        FROM identity_resolution_receipts AS receipt
@@ -167,9 +225,12 @@ async function receipt(subject: string, sessionId: string, accountId: string) {
          AND consumer_id = 'gettok' AND authority_session_id = $3 AND account_id = $4`,
       [issuer.href, subject, sessionId, accountId],
     );
+    controlStage = "receipt-count";
+    receiptCount = Math.min(rows.rows.length, 2);
     assert.equal(rows.rows.length, 1, "The one new login must own one exact authority receipt");
     const row = rows.rows[0];
     assert.ok(row !== undefined);
+    controlStage = "receipt-proof";
     const proofValidUntilMs = Number(row.proof_valid_until_ms);
     assert.ok(Number.isSafeInteger(proofValidUntilMs) && proofValidUntilMs > 0);
     result = {
@@ -190,21 +251,28 @@ async function observeSession(
   accountId: string,
 ) {
   const current = await client();
+  controlStage = "restore-required";
   assert.equal(current.attributes[lifetimeAttribute], undefined, "Restore precedes native logout");
   const before = await sessions(subject);
   const existing = before.find((value) => value.id === sessionId);
   const original = await receipt(subject, sessionId, accountId);
   if (action === "logout") {
+    controlStage = "session-present";
     assert.ok(existing !== undefined);
+    controlStage = "session-client";
     assert.ok(existing.clientIds.includes(clientId));
+    controlStage = "session-other";
     assert.ok(before.length > 1, "Another real native session must discriminate a broader logout");
+    controlStage = "session-delete";
     const response = await request(
       `/admin/realms/identity-test/sessions/${encodeURIComponent(sessionId)}?isOffline=false`,
       "DELETE",
     );
     assert.equal(response.status, 204, "The exact native session must be removed");
     await response.body?.cancel();
+    afterDelete = true;
     const remaining = await sessions(subject);
+    controlStage = "session-survivors";
     assert.ok(
       isDeepStrictEqual(
         remaining.map((value) => value.id).toSorted(),
@@ -216,6 +284,7 @@ async function observeSession(
       "Native logout must remove only the captured session",
     );
   } else {
+    controlStage = "session-absent";
     assert.equal(existing, undefined, "The original provider session must stay absent");
   }
   process.stdout.write(
@@ -227,24 +296,41 @@ async function observeSession(
   );
 }
 
-const [action, subject, sessionId, accountId, ...extra] = process.argv.slice(2);
-assert.equal(extra.length, 0);
-if (action === "shorten" || action === "restore") {
-  assert.ok(subject === undefined && sessionId === undefined && accountId === undefined);
-  const realmResponse = await fetch(new URL("/admin/realms/identity-test", issuer), {
-    headers: { authorization },
-    redirect: "error",
-    signal,
-  });
-  assert.equal(realmResponse.status, 200);
-  const realm: unknown = await json(realmResponse);
-  assert.ok(object(realm) && realm.realm === "identity-test" && realm.accessTokenLifespan === 300);
-  await lifetime(action);
-} else {
-  assert.ok(action === "logout" || action === "verify");
-  assert.ok(subject !== undefined && sessionId !== undefined && accountId !== undefined);
-  for (const value of [subject, sessionId, accountId]) {
-    assert.match(value, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u);
+try {
+  await authenticate();
+  assert.ok(authorization !== undefined);
+  controlStage = "arguments";
+  const [action, subject, sessionId, accountId, ...extra] = process.argv.slice(2);
+  assert.equal(extra.length, 0);
+  if (action === "shorten" || action === "restore") {
+    assert.ok(subject === undefined && sessionId === undefined && accountId === undefined);
+    controlStage = "realm-profile";
+    httpStatus = 0;
+    const realmResponse = await fetch(new URL("/admin/realms/identity-test", issuer), {
+      headers: { authorization },
+      redirect: "error",
+      signal,
+    });
+    httpStatus = realmResponse.status;
+    assert.equal(realmResponse.status, 200);
+    const realm: unknown = await json(realmResponse);
+    assert.ok(
+      object(realm) && realm.realm === "identity-test" && realm.accessTokenLifespan === 300,
+    );
+    await lifetime(action);
+  } else {
+    assert.ok(action === "logout" || action === "verify");
+    assert.ok(subject !== undefined && sessionId !== undefined && accountId !== undefined);
+    for (const value of [subject, sessionId, accountId]) {
+      assert.match(value, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u);
+    }
+    await observeSession(action, subject, sessionId, accountId);
   }
-  await observeSession(action, subject, sessionId, accountId);
+} catch (error) {
+  try {
+    await reportControlFailure();
+  } catch {
+    // A closed diagnostic pipe must not replace the original command failure.
+  }
+  throw error;
 }
