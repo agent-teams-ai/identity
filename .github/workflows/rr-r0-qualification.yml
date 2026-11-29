@@ -528,6 +528,24 @@ jobs:
               return bytes(captured), facts
 
 
+          def postgres_failure_codes(data):
+              text = data.decode("utf8", errors="replace")
+              candidates = set(re.findall(r"""\bcode:\s*['"]([A-Z0-9_]{5,40})['"]""", text))
+              candidates.update(re.findall(r"\b[A-Za-z]*Error\s*\[([A-Z0-9_]{5,40})\]", text))
+              node_codes = {
+                  "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EPIPE",
+                  "ERR_ASSERTION", "ERR_MODULE_NOT_FOUND", "ERR_PACKAGE_PATH_NOT_EXPORTED",
+                  "ERR_INVALID_URL", "ERR_INVALID_ARG_TYPE",
+              }
+              sql_states = {
+                  "08001", "08004", "08006", "28000", "28P01", "3D000",
+                  "42501", "42601", "42703", "42P01", "53300", "57P03",
+              }
+              return {
+                  "nodeCodes": sorted(candidates & node_codes),
+                  "sqlStates": sorted(candidates & sql_states),
+              }
+
           def phase(name, command, budget=600, guarded=False, additional_environment=None):
               started = time.monotonic()
               environment = dict(os.environ)
@@ -539,6 +557,9 @@ jobs:
               data, facts = capture_command(command, root, budget, environment)
               (temporary / ("rr-r4-ui-" + name + ".log")).write_bytes(data)
               record = {"name": name, "command": command, "durationMs": round((time.monotonic() - started) * 1000), "capture": facts}
+              if facts["exitCode"] != 0 and name in {"postgres-before", "r4-postgres-after", "postgres-after"}:
+                  # Closed codes only: no exception text, connection URL or query values.
+                  record["publicPostgresFailureCodes"] = postgres_failure_codes(data)
               results["phases"].append(record)
               if facts["exitCode"] != 0 and name in {"ui-format-check", "ui-final-format-check", "ui-lint", "ui-strict-before", "ui-strict-after", "shared-build", "database-build", "auth-build", "outbox-build", "installation-build", "prisma-native-engines", "offline-prisma-generate", "prisma-schema-validate", "subscription-runtime-prepare", "auth-strict", "installation-strict", "web-strict", "r4-format-check", "r4-lint", "architecture"}:
                   # Only compiler/formatter/linter output from reviewed public source.
@@ -750,7 +771,7 @@ jobs:
           import subprocess,sys,time
           deadline=time.monotonic()+50
           while time.monotonic()<deadline:
-           p=subprocess.run(["docker","exec",sys.argv[1],"pg_isready","-U","postgres","-d","postgres"],capture_output=True,timeout=5)
+           p=subprocess.run(["docker","exec",sys.argv[1],"pg_isready","-h","127.0.0.1","-U","postgres","-d","postgres"],capture_output=True,timeout=5)
            if p.returncode==0: break
            time.sleep(0.25)
           else: raise SystemExit("owned_postgres_not_ready")
