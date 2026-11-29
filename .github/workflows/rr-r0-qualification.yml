@@ -42,10 +42,10 @@ jobs:
     env:
       SOURCE_REVISION: 9362999df2b89cd8863144b5fbf4a5ae7244fa6b
       PRODUCER_REVISION: a5cb13ddcf8208aba4aafea4cb5e42aa7fff70e6
-      CANDIDATE_BLOB_SHA: 9c2986f5b1ad21377aabf46b087ff6a419dbf5ee
-      CANDIDATE_SHA256: 266910848bd72b157c40e67f92d6d0a8526df6d31aaaf4f2b57f58df75f0c8bd
-      REVIEWED_BLOB_SHA: f583fb7611cf341048594aa463a459346f1b22bb
-      REVIEWED_SHA256: 78a9573aa21bc16d249cdaa6555aa6e014891f9535cb0f2e6e5b1408887066fa
+      CANDIDATE_BLOB_SHA: 46d07795d645fe2a768e40c4ee361f24d68e9db6
+      CANDIDATE_SHA256: 78deb0289ee28762ab7a9d83c390697e97d2eccdf0c3115b48e87e9109f5ae82
+      REVIEWED_BLOB_SHA: 249c3b69f7a38e45f92a150e268c2893546cf352
+      REVIEWED_SHA256: cc66b1e3166996a172049014ac2bc5fc8a64f83971d482f1a1e2f053bd6bff59
       NEXT_TELEMETRY_DISABLED: "1"
       RR_R0_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5433/review_router_identity_r0_test
       RR_R0_IDENTITY_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/identity_r0_test
@@ -75,6 +75,7 @@ jobs:
         scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts
         scripts/identity-r0-e2e/app/layout.tsx
         scripts/identity-r0-e2e/app/page.tsx
+        scripts/identity-r0-e2e/next.config.ts
         scripts/identity-r0-e2e/package.json
         scripts/identity-r0-e2e/prepare-contracts.ts
         scripts/identity-r0-e2e/src/adapter.ts
@@ -161,7 +162,7 @@ jobs:
           assert reviewed["payloadSha256"] == os.environ["CANDIDATE_SHA256"]
           assert reviewed["payloadGitBlobSha"] == os.environ["CANDIDATE_BLOB_SHA"]
           paths = os.environ["CANDIDATE_PATHS"].splitlines()
-          assert len(paths) == len(set(paths)) == 38
+          assert len(paths) == len(set(paths)) == 39
           assert all(not Path(path).is_absolute() and ".." not in Path(path).parts for path in paths)
           assert len(candidate["files"]) == len(reviewed["files"]) == len(paths)
           assert {item["path"] for item in candidate["files"]} == {item["path"] for item in reviewed["files"]} == set(paths)
