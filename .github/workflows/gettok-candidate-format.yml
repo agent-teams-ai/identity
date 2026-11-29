@@ -42,8 +42,8 @@ jobs:
         .github/workflows/shared-identity-e2e.yml
         backend/internal/app/assembly_runtime_wire.go
         backend/internal/app/identity_ack_loss_scenario_integration_test.go
-        backend/internal/app/identity_lifecycle_scenario_integration_test.go
         backend/internal/app/identity_central_integration_test.go
+        backend/internal/app/identity_lifecycle_scenario_integration_test.go
         backend/internal/app/runtime.go
         backend/internal/app/runtime_identity_events.go
         backend/internal/config/config.go
