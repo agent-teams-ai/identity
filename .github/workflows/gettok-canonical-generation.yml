@@ -1,10 +1,9 @@
-# This qualification workflow applies one reviewed, immutable consumer patch to
-# the exact canonical parent, resolves the reported OpenTelemetry vulnerability
-# through native Go module commands, and runs the owning format/docs and security
-# gates. Verified native Ent and Wire outputs remain immutable inputs; neither
-# generator is rerun. This job writes no refs and grants no full application or SSO
-# acceptance. Full files and input-to-output differences remain reviewable.
-name: GetTok canonical correction qualification
+# This job qualifies the seven remaining comment and documentation files on
+# the exact already-verified runtime source. The owning make fmt, fmt-check and
+# check-docs commands provide the required precommit evidence. Every other tracked
+# byte and mode, including Ent/Wire and dependency inputs, stays immutable.
+# Source-reviewed; enabled only on the existing qualification branch.
+name: GetTok residual formatting and documentation qualification
 
 on:
   push:
@@ -16,6 +15,7 @@ permissions:
 
 jobs:
   format:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qualification/gettok-generation-20261129'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -26,21 +26,23 @@ jobs:
       GOTOOLCHAIN: local
       GOWORK: "off"
       GOMAXPROCS: "2"
-      GOFLAGS: -p=2
-      SOURCE_BLOB: 7ad84d17ed446df02fea00eef4adb3636eacb151
-      SOURCE_BYTES: "426729"
-      SOURCE_SHA256: 6d846ea8ff45e6818fd9d1786c57ccd011913dbe2a8cf3a3bf333dd8b84abcce
-      GETTOK_PARENT: 4ced45bb1854eb3296015fb4b092b64a8c263b46
-      GETTOK_INPUT_TREE: c7083f1fda16962c84d849e40a4013fe4f57c089
+      GOFLAGS: -p=2 -mod=readonly
+      SOURCE_BLOB: 10c50346c28eb88505afd5c784b779ef25307727
+      SOURCE_BYTES: "112804"
+      SOURCE_SHA256: 0db1d0413ed4ebc8af2bd7f7212caf3133a229da12ae02bdfc5167bb77369448
+      SOURCE_MANIFEST_SHA256: 7ef3e0f18282a02d6dfae9d4140aae85b29d5164ec9b2c678d9cfc0eed14a935
+      GETTOK_PARENT: 2925298b4e56b8eae6e2197e1e93adf043187867
+      GETTOK_PARENT_TREE: 02ac12f9278a0fd7f8220efa2ecc8353ae9af766
+      GETTOK_INPUT_TREE: 29faada6daf90deb837b5ba9a9f375081ec347cc
     steps:
-      - name: Check out the exact canonical consumer parent
+      - name: Check out the exact qualified runtime source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: get-tok/get-tok
-          ref: 4ced45bb1854eb3296015fb4b092b64a8c263b46
+          ref: 2925298b4e56b8eae6e2197e1e93adf043187867
           path: gettok
           persist-credentials: false
-      - name: Verify and apply the bounded immutable source carrier
+      - name: Verify all source bytes and apply only the seven reviewed refinements
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,72 +50,151 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import base64
-          import gzip
           import hashlib
-          import io
           import json
           import os
           from pathlib import Path, PurePosixPath
+          import stat
           import subprocess
           import urllib.request
 
           root = Path.cwd()
           evidence = Path(os.environ["RUNNER_TEMP"]) / "gettok-source"
           evidence.mkdir()
-          git = lambda *args: subprocess.check_output(["git", *args], cwd=root)
-          assert git("rev-parse", "HEAD").decode().strip() == os.environ["GETTOK_PARENT"]
-          assert not git("status", "--porcelain", "--untracked-files=all")
+
+          def git_bytes(*args, environment=None):
+              """Read exact Git output from this checkout under an explicitly owned index."""
+              return subprocess.check_output(["git", *args], cwd=root, env=environment)
+
+
+          def blob_hash(data):
+              """Return the Git blob identity, including its object type and byte length."""
+              return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+
+          def tree_inventory(tree):
+              """Read every tracked blob and mode from one fixed tree without path filtering."""
+              result = {}
+              for record in git_bytes("ls-tree", "-r", "-l", "-z", "--full-tree", tree).split(b"\0"):
+                  if not record:
+                      continue
+                  header, raw_path = record.split(b"\t", 1)
+                  mode, kind, digest, size = header.decode("ascii").split()
+                  path = raw_path.decode("utf8")
+                  parsed = PurePosixPath(path)
+                  assert not parsed.is_absolute() and ".." not in parsed.parts and ".git" not in parsed.parts
+                  assert str(parsed) == path and kind == "blob" and mode in {"100644", "100755", "120000"}
+                  assert path not in result and len(digest) == 40
+                  result[path] = {"path": path, "mode": mode, "type": kind, "gitBlob": digest, "bytes": int(size)}
+              assert len(result) == 8475
+              return result
+
+
+          def observed_file(path):
+              """Hash a tracked regular file or link without following repository symlinks."""
+              file = root / path
+              mode = file.lstat().st_mode
+              if stat.S_ISLNK(mode):
+                  data = os.fsencode(os.readlink(file))
+                  git_mode = "120000"
+              else:
+                  assert stat.S_ISREG(mode), "tracked source is not a regular file"
+                  data = file.read_bytes()
+                  git_mode = "100755" if mode & 0o111 else "100644"
+              return {"path": path, "mode": git_mode, "type": "blob", "gitBlob": blob_hash(data),
+                      "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+
+          def verify_snapshot(inventory):
+              """Verify the complete working tree against its declared tracked bytes and modes."""
+              result = []
+              for path in sorted(inventory):
+                  current = observed_file(path)
+                  expected = inventory[path]
+                  assert all(current[key] == expected[key] for key in ("path", "mode", "type", "gitBlob", "bytes")), path
+                  result.append(current)
+              assert len(result) == 8475
+              return result
+
+          ALLOWED = (
+              "backend/internal/plugin/grant.go",
+              "backend/internal/plugin/grant_test.go",
+              "backend/internal/plugin/host_queries.go",
+              "backend/internal/plugin/httpapi/proxy_test.go",
+              "docs/architecture/plugin_system.md",
+              "docs/operations/upgrade_notes.md",
+              "gettok/fork-boundary.json",
+          )
+
+          assert git_bytes("rev-parse", "HEAD").decode().strip() == os.environ["GETTOK_PARENT"]
+          assert git_bytes("rev-parse", "HEAD^{tree}").decode().strip() == os.environ["GETTOK_PARENT_TREE"]
+          assert not git_bytes("status", "--porcelain", "--untracked-files=all")
+          original = verify_snapshot(tree_inventory("HEAD"))
+
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              """Keep the repository token on the fixed GitHub API endpoint; refuse redirects."""
+
+              def redirect_request(self, request, file_pointer, code, message, headers, new_url):
+                  return None
+
+
           request = urllib.request.Request(
               "https://api.github.com/repos/agent-teams-ai/identity/git/blobs/" + os.environ["SOURCE_BLOB"],
               headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json"},
           )
-          with urllib.request.urlopen(request, timeout=30) as response:
-              raw = response.read(600001)
-          assert len(raw) <= 600000, "GitHub blob envelope exceeds its bound"
+          with urllib.request.build_opener(NoRedirect).open(request, timeout=30) as response:
+              raw = response.read(262145)
+          assert len(raw) <= 262144, "GitHub blob response exceeds its fixed bound"
           envelope = json.loads(raw)
           assert envelope["encoding"] == "base64" and envelope["sha"] == os.environ["SOURCE_BLOB"]
           carrier = base64.b64decode(envelope["content"].replace("\n", ""), validate=True)
           assert len(carrier) == int(os.environ["SOURCE_BYTES"]) == envelope["size"]
           assert hashlib.sha256(carrier).hexdigest() == os.environ["SOURCE_SHA256"]
-          assert hashlib.sha1(b"blob " + str(len(carrier)).encode() + b"\0" + carrier).hexdigest() == os.environ["SOURCE_BLOB"]
+          assert blob_hash(carrier) == os.environ["SOURCE_BLOB"]
           source = json.loads(carrier)
-          assert source["kind"] == "gettok-canonical-generation-source-v1"
+          assert set(source) == {"kind", "manifestSha256", "manifest", "files"}
+          assert source["kind"] == "gettok-residual-format-source-v1"
           manifest = source["manifest"]
+          compact = json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode()
+          assert hashlib.sha256(compact).hexdigest() == source["manifestSha256"] == os.environ["SOURCE_MANIFEST_SHA256"]
+          assert manifest["repository"] == "get-tok/get-tok"
           assert manifest["parent"] == os.environ["GETTOK_PARENT"]
-          assert manifest["parentTree"] == git("rev-parse", "HEAD^{tree}").decode().strip()
-          assert manifest["tree"] == os.environ["GETTOK_INPUT_TREE"] and len(manifest["paths"]) == 159
-          encoded = source["patch"]
-          assert encoded["encoding"] == "gzip+base64"
-          assert encoded["gzipBytes"] == 273656 and encoded["bytes"] == 1042347
-          compressed = base64.b64decode(encoded["data"], validate=True)
-          assert len(compressed) == encoded["gzipBytes"] < 300000
-          assert hashlib.sha256(compressed).hexdigest() == encoded["gzipSha256"] == "137d5575d82c95eec536dcd81a5185c70a396255b12f068f11c0e778f5eeea31"
-          with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
-              patch = stream.read(1100001)
-          assert len(patch) == encoded["bytes"] < 1100000
-          assert hashlib.sha256(patch).hexdigest() == encoded["sha256"] == "d4a9d01dd02d872f9c8b137408d6e9dd12b373d455ee9930dffbcdf8d98eed39"
-          patch_path = evidence / "source.patch"
-          patch_path.write_bytes(patch)
-          (evidence / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-          subprocess.run(["git", "apply", "--index", "--check", str(patch_path)], check=True)
-          subprocess.run(["git", "apply", "--index", str(patch_path)], check=True)
-          assert git("write-tree").decode().strip() == manifest["tree"]
-          changed = set(git("diff", "--cached", "--name-only", "-z").decode().rstrip("\0").split("\0"))
-          assert changed == {entry["path"] for entry in manifest["paths"]}
-          for entry in manifest["paths"]:
-              path = PurePosixPath(entry["path"])
-              assert not path.is_absolute() and ".." not in path.parts and ".git" not in path.parts
+          assert manifest["parentTree"] == os.environ["GETTOK_PARENT_TREE"]
+          assert manifest["tree"] == os.environ["GETTOK_INPUT_TREE"]
+          assert manifest["leafCount"] == 8475 and manifest["declaredFileCount"] == 7
+          assert manifest["immutableLeavesOutsideDeclared"] == 8468
+          assert tuple(row["path"] for row in manifest["paths"]) == ALLOWED
+          assert tuple(row["path"] for row in source["files"]) == ALLOWED
+          assert manifest["scope"]["nativeCommands"] == ["make fmt", "make fmt-check", "make check-docs"]
+          assert manifest["scope"]["generatorsRun"] is False
+          assert manifest["scope"]["productTestsRun"] is False
+          assert manifest["scope"]["moduleUpgradeRun"] is False
+          before = {row["path"]: row for row in original}
+          for row, payload in zip(manifest["paths"], source["files"], strict=True):
+              assert set(row) == {"path", "mode", "oldBlob", "gitBlob", "sha256", "bytes"}
+              assert set(payload) == {"path", "content"} and isinstance(payload["content"], str)
+              path = row["path"]
+              assert before[path]["gitBlob"] == row["oldBlob"] and before[path]["mode"] == row["mode"] == "100644"
+              data = payload["content"].encode("utf8")
+              assert len(data) == row["bytes"] <= 65536 and blob_hash(data) == row["gitBlob"]
+              assert hashlib.sha256(data).hexdigest() == row["sha256"]
               file = root / path
               assert file.is_file() and not file.is_symlink()
-              data = file.read_bytes()
-              assert len(data) == entry["bytes"]
-              assert hashlib.sha256(data).hexdigest() == entry["sha256"]
-              assert hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest() == entry["gitBlob"]
-              assert ("100755" if file.stat().st_mode & 0o111 else "100644") == entry["mode"]
-          wire = (root / "backend/internal/app/wire_gen.go").read_bytes()
-          assert hashlib.sha256(wire).hexdigest() == "d978c3c87d169fe7486e199db7fe8c7df0a66cc2c26e5e98a7abc0127fd9250f"
-          assert hashlib.sha1(b"blob " + str(len(wire)).encode() + b"\0" + wire).hexdigest() == "c8878e20eb121e07f238829f879fc223ba2b5c80"
-          print("Verified exact canonical parent, 159 file hashes/modes and complete input tree " + manifest["tree"])
+              file.write_bytes(data)
+          git_bytes("add", "--", *ALLOWED)
+          assert git_bytes("write-tree").decode().strip() == manifest["tree"]
+          assert set(filter(None, git_bytes("diff", "--cached", "--name-only", "-z").decode().split("\0"))) == set(ALLOWED)
+          submitted = verify_snapshot(tree_inventory(manifest["tree"]))
+          assert all(left == right for left, right in zip(original, submitted, strict=True) if left["path"] not in ALLOWED)
+          (evidence / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+          inputs = {"schema": "gettok-residual-format-inputs/v1", "parent": manifest["parent"],
+                    "parentTree": manifest["parentTree"], "inputTree": manifest["tree"],
+                    "leafCount": 8475, "immutableLeavesOutsideDeclared": 8468,
+                    "original": original, "submittedReplacements": [row for row in submitted if row["path"] in ALLOWED]}
+          (evidence / "source-inputs.json").write_text(json.dumps(inputs, ensure_ascii=False, separators=(",", ":")) + "\n")
+          print(json.dumps({"sourceVerified": True, "parent": manifest["parent"], "inputTree": manifest["tree"],
+                            "leaves": 8475, "declared": list(ALLOWED), "immutableLeaves": 8468}))
           PY
       - name: Install the canonical Go toolchain
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -146,176 +227,8 @@ jobs:
           version: ${{ steps.golangci.outputs.version }}
           install-only: true
           skip-cache: true
-      - name: Install the frozen formatter graphs and verify native versions
-        id: tools
-        run: |
-          set -euo pipefail
-          pnpm --dir frontend install --frozen-lockfile --ignore-scripts
-          pnpm --dir plugin-sdk/web install --frozen-lockfile --ignore-scripts
-          python3 - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          import subprocess
-
-          def version(*command):
-              return subprocess.check_output(command, text=True).strip()
-
-          versions = {
-              "go": version("go", "version"),
-              "node": version("node", "--version"),
-              "pnpm": version("pnpm", "--version"),
-              "golangci": version("golangci-lint", "version", "--short"),
-              "prettier": version("pnpm", "--dir", "frontend", "exec", "prettier", "--version"),
-              "wireModule": version("go", "-C", "backend", "list", "-m", "-f", "{{.Version}}", "github.com/google/wire"),
-          }
-          assert versions["go"] == "go version go1.27.4 linux/amd64"
-          assert versions["node"] == "v26.12.1" and versions["pnpm"] == "12.9.1"
-          assert versions["golangci"].lstrip("v") == "2.14.0"
-          assert versions["prettier"] == "3.9.10" and versions["wireModule"] == "v0.7.0"
-          (Path(os.environ["RUNNER_TEMP"]) / "gettok-source/tool-versions.json").write_text(json.dumps(versions, indent=2) + "\n")
-          print(json.dumps(versions, indent=2))
-          PY
-      - name: Resolve the reported fixed OpenTelemetry modules natively
-        id: security_modules
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          import subprocess
-
-          root = Path.cwd()
-          # These are the finite official v1.47.0 and testify v1.12.1 minima,
-          # not extra go-get targets or permission for an unrelated upgrade.
-          permitted = {
-              "go.opentelemetry.io/otel": "v1.47.0",
-              "go.opentelemetry.io/otel/sdk": "v1.47.0",
-              "go.opentelemetry.io/otel/trace": "v1.47.0",
-              "go.opentelemetry.io/otel/metric": "v1.47.0",
-              "go.opentelemetry.io/otel/log": "v1.47.0",
-              "go.opentelemetry.io/otel/sdk/metric": "v1.47.0",
-              "go.opentelemetry.io/otel/metric/x": "v0.69.0",
-              "github.com/stretchr/testify": "v1.12.1",
-              "go.yaml.in/yaml/v3": "v3.0.5",
-              "github.com/stretchr/objx": "v0.5.3",
-          }
-          targets = ("go.opentelemetry.io/otel/sdk", "go.opentelemetry.io/otel/trace")
-          results = []
-          for directory, engine in (("backend", "1.27.4"), ("plugin-sdk/go", "1.27.3")):
-              owner = root / directory
-              read = lambda: json.loads(subprocess.check_output(["go", "mod", "edit", "-json"], cwd=owner))
-              graph = lambda: dict(line.split(" ", 1) for line in subprocess.check_output(
-                  ["go", "list", "-m", "-mod=readonly", "-f", "{{.Path}} {{.Version}}", "all"],
-                  cwd=owner, text=True).splitlines())
-              before = read()
-              before_sum = set((owner / "go.sum").read_text().splitlines())
-              before_graph = graph()
-              assert before["Go"] == engine
-              # An explicit native get resolves the fixed MVS graph without pruning
-              # the separately qualified Ent/Wire-only checksum prerequisites.
-              subprocess.run(["go", "get", *(module + "@v1.47.0" for module in targets)], cwd=owner, check=True)
-              after = read()
-              after_graph = graph()
-              assert {key: value for key, value in before.items() if key != "Require"} == {
-                  key: value for key, value in after.items() if key != "Require"
-              }, "module, engine, replacement or tool declaration changed"
-              prior = {entry["Path"]: entry for entry in before.get("Require", [])}
-              current = {entry["Path"]: entry for entry in after.get("Require", [])}
-              changed = sorted(path for path in prior.keys() | current.keys() if prior.get(path) != current.get(path))
-              assert set(changed) <= permitted.keys(), "unexpected requirement drift outside verified fixed dependency minima"
-              for path in changed:
-                  assert path in current and current[path]["Version"] == permitted[path]
-              graph_changed = sorted(path for path in before_graph.keys() | after_graph.keys()
-                                     if before_graph.get(path) != after_graph.get(path))
-              assert set(graph_changed) <= permitted.keys(), "unexpected MVS drift outside verified fixed dependency minima"
-              for path in graph_changed:
-                  assert path in after_graph and after_graph[path] == permitted[path]
-              for path in targets:
-                  assert after_graph[path] == "v1.47.0", "reported vulnerable module was not resolved to fixed version"
-              # Load ordinary packages and the SDK's existing declared tools.
-              # Listing tool dependencies does not execute any generator.
-              declared_tools = [entry["Path"] for entry in before.get("Tool") or []]
-              expected_tools = (["github.com/bufbuild/buf/cmd/buf",
-                                 "google.golang.org/grpc/cmd/protoc-gen-go-grpc",
-                                 "google.golang.org/protobuf/cmd/protoc-gen-go"]
-                                if directory == "plugin-sdk/go" else [])
-              assert declared_tools == expected_tools, "unexpected declared tool package roots"
-              package_command = ["go", "list", "-mod=mod", "-deps", "./...", *declared_tools]
-              resolved_graph = after_graph
-              resolved_requirements = after.get("Require", [])
-              package_output = subprocess.check_output(package_command, cwd=owner, text=True)
-              loaded_packages = package_output.splitlines()
-              assert loaded_packages and len(loaded_packages) == len(set(loaded_packages))
-              assert set(declared_tools) <= set(loaded_packages), "declared tool package was not loaded"
-              after = read()
-              after_graph = graph()
-              assert after_graph == resolved_graph, "package loading changed the validated selected MVS graph"
-              assert {key: value for key, value in before.items() if key != "Require"} == {
-                  key: value for key, value in after.items() if key != "Require"
-              }, "package loading changed module, engine, replacement or tool declarations"
-              current = {entry["Path"]: entry for entry in after.get("Require", [])}
-              changed = sorted(path for path in prior.keys() | current.keys() if prior.get(path) != current.get(path))
-              assert set(changed) <= permitted.keys(), "package loading changed requirements outside verified fixed minima"
-              for path in changed:
-                  assert path in current and current[path]["Version"] == permitted[path]
-              package_load = {"command": package_command, "exitCode": 0, "declaredTools": declared_tools,
-                              "beforeRequirements": resolved_requirements, "afterRequirements": after.get("Require", []),
-                              "selectedGraphUnchanged": True, "packageCount": len(loaded_packages), "packages": loaded_packages}
-              # Materialize only missing content checksums at already selected,
-              # verified versions. This does not select new modules or versions.
-              current_sums = {tuple(line.split()[:2]) for line in (owner / "go.sum").read_text().splitlines()}
-              download_targets = sorted(path + "@" + version for path, version in permitted.items()
-                                        if after_graph.get(path) == version and (path, version) not in current_sums)
-              if download_targets:
-                  # Bare paths load the validated selected graph so Go retains
-                  # content sums for its non-root transitive modules as well.
-                  subprocess.run(["go", "mod", "download", *(target.rsplit("@", 1)[0] for target in download_targets)],
-                                 cwd=owner, check=True)
-              assert read() == after, "checksum materialization changed module declarations"
-              assert graph() == after_graph, "checksum materialization changed the verified MVS graph"
-              after_sum = set((owner / "go.sum").read_text().splitlines())
-              assert all(any(line.startswith(target.replace("@", " ") + " ") for line in after_sum)
-                         for target in download_targets), "selected module content checksum is still missing"
-              added, removed = sorted(after_sum - before_sum), sorted(before_sum - after_sum)
-              assert all(line.split()[0] in permitted for line in added + removed), "unexpected checksum drift outside verified fixed dependency minima"
-              assert all(line.split()[1].removesuffix("/go.mod") == permitted[line.split()[0]] for line in added), "unexpected new checksum version"
-              results.append({"directory": directory, "go": engine, "before": before, "after": after,
-                              "beforeGraph": before_graph, "afterGraph": after_graph,
-                              "changedGraph": graph_changed, "changedRequirements": changed,
-                              "packageLoad": package_load, "downloadTargets": download_targets,
-                              "addedSums": added, "removedSums": removed})
-          report = {"advisory": "GO-2026-6974", "fixedVersion": "v1.47.0", "moduleOwners": results,
-                    "permittedMinimumVersions": permitted,
-                    "otelSourceCommit": "66cfc9520e205b7d450183532772401bc2b6674c",
-                    "generatorsRun": False, "broadTidyOrUpgradeRun": False}
-          (Path(os.environ["RUNNER_TEMP"]) / "gettok-source/dependency-resolution.json").write_text(json.dumps(report, indent=2) + "\n")
-          print(json.dumps({"moduleOwners": [item["directory"] for item in results],
-                            "changedRequirements": [item["changedRequirements"] for item in results]}, indent=2))
-          PY
-      - name: Apply the owning complete formatters
-        id: format
-        run: make fmt
-      - name: Check the complete formatter result
-        id: format_check
-        run: make fmt-check
-      - name: Check the resulting project documentation
-        id: docs
-        run: make check-docs
-      - name: Run the existing backend and Go SDK security owner
-        id: security
-        run: make security-go
-      - name: Preserve full results and a bounded qualification manifest
-        if: always() && steps.source.outcome == 'success'
-        id: evidence
-        env:
-          TOOLS_OUTCOME: ${{ steps.tools.outcome }}
-          FORMAT_OUTCOME: ${{ steps.format.outcome }}
-          FORMAT_CHECK_OUTCOME: ${{ steps.format_check.outcome }}
-          DOCS_OUTCOME: ${{ steps.docs.outcome }}
-          SECURITY_MODULES_OUTCOME: ${{ steps.security_modules.outcome }}
-          SECURITY_OUTCOME: ${{ steps.security.outcome }}
+      - name: Run only the owning formatter and documentation commands
+        id: native
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -323,95 +236,486 @@ jobs:
           import json
           import os
           from pathlib import Path
+          import selectors
+          import signal
+          import subprocess
+          import time
+
+          root = Path.cwd()
+          evidence = Path(os.environ["RUNNER_TEMP"]) / "gettok-source"
+
+          def capture_command(command, directory, budget, environment=None):
+              """Capture complete bounded output while joining the command's owned group.
+
+              Call only with reviewed argv and a working directory from this checkout.
+              Timeout, output overflow or forced cleanup makes the result unusable, even
+              if the leader reported success before its remaining descendants stopped.
+              """
+              assert command and all(isinstance(value, str) for value in command)
+              assert isinstance(budget, int) and 1 <= budget <= 1800
+              limit = 262144
+              process = subprocess.Popen(command, cwd=directory, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True, env=environment)
+              assert process.stdout is not None and process.pid > 1
+              reader = selectors.DefaultSelector()
+              os.set_blocking(process.stdout.fileno(), False)
+              reader.register(process.stdout, selectors.EVENT_READ)
+              captured = bytearray()
+              observed = 0
+              output_eof = False
+              overflow = False
+              timed_out = False
+              forced = False
+              group_drained = False
+              reason = None
+              term_at = None
+              kill_at = None
+              leader_deadline = None
+              deadline = time.monotonic() + budget
+
+              def group_exists():
+                  try:
+                      os.killpg(process.pid, 0)
+                      return True
+                  except ProcessLookupError:
+                      return False
+
+              def signal_owned(value):
+                  try:
+                      os.killpg(process.pid, value)
+                  except ProcessLookupError:
+                      pass
+
+              try:
+                  while True:
+                      now = time.monotonic()
+                      code = process.poll()
+                      alive = group_exists()
+                      if code is not None and not alive and output_eof:
+                          group_drained = True
+                          break
+                      if code is not None and leader_deadline is None:
+                          leader_deadline = now + 5
+                      if now >= deadline and reason is None:
+                          timed_out = True
+                          reason = "timeout"
+                      if leader_deadline is not None and now >= leader_deadline and reason is None:
+                          reason = "incomplete-command-cleanup"
+                      if reason is not None and term_at is None:
+                          signal_owned(signal.SIGTERM)
+                          term_at = now
+                      if term_at is not None and now - term_at >= 5 and kill_at is None:
+                          signal_owned(signal.SIGKILL)
+                          forced = True
+                          kill_at = now
+                      if kill_at is not None and now - kill_at >= 5:
+                          break
+                      for key, _ in reader.select(0.1):
+                          try:
+                              data = os.read(key.fd, 65536)
+                          except BlockingIOError:
+                              continue
+                          if not data:
+                              output_eof = True
+                              reader.unregister(key.fileobj)
+                              continue
+                          observed += len(data)
+                          remaining = limit - len(captured)
+                          captured.extend(data[:remaining])
+                          if len(data) > remaining:
+                              overflow = True
+                              if reason is None:
+                                  reason = "output-overflow"
+              finally:
+                  # Only the session/group created above is eligible for escalation.
+                  if process.poll() is None or group_exists():
+                      signal_owned(signal.SIGKILL)
+                      forced = True
+                  try:
+                      process.wait(timeout=5)
+                  finally:
+                      drain_deadline = time.monotonic() + 5
+                      while group_exists() and time.monotonic() < drain_deadline:
+                          time.sleep(0.025)
+                      group_drained = not group_exists()
+                      reader.close()
+                      process.stdout.close()
+
+              code = process.returncode
+              complete = output_eof and observed == len(captured) and not overflow and group_drained and not forced
+              exit_code = (code if code >= 0 else 128 - code) if code is not None else 125
+              if timed_out:
+                  exit_code = 124
+              elif reason is not None or not complete:
+                  exit_code = 125
+              assert 0 <= exit_code <= 255
+              facts = {
+                  "exitCode": exit_code, "commandReturnCode": code, "outputComplete": complete,
+                  "capturedBytes": len(captured), "observedBytes": observed, "outputOverflow": overflow,
+                  "timedOut": timed_out, "forcedKill": forced, "ownedGroupDrained": group_drained,
+              }
+              return bytes(captured), facts
+
+          VERSION_CODE = "import json\nimport os\nfrom pathlib import Path\nimport subprocess\n\n\ndef version(*command):\n    return subprocess.check_output(command, text=True, timeout=30).strip()\n\n\nversions = {\n    \"go\": version(\"go\", \"version\"),\n    \"node\": version(\"node\", \"--version\"),\n    \"pnpm\": version(\"pnpm\", \"--version\"),\n    \"golangci\": version(\"golangci-lint\", \"version\", \"--short\"),\n    \"frontendPrettier\": version(\"pnpm\", \"--dir\", \"frontend\", \"exec\", \"prettier\", \"--version\"),\n    \"sdkPrettier\": version(\"pnpm\", \"--dir\", \"plugin-sdk/web\", \"exec\", \"prettier\", \"--version\"),\n}\nassert versions[\"go\"] == \"go version go1.27.4 linux/amd64\"\nassert versions[\"node\"] == \"v26.12.1\" and versions[\"pnpm\"] == \"12.9.1\"\nassert versions[\"golangci\"].lstrip(\"v\") == \"2.14.0\"\nassert versions[\"frontendPrettier\"] == versions[\"sdkPrettier\"] == \"3.9.10\"\n(Path(os.environ[\"RUNNER_TEMP\"]) / \"gettok-source/tool-versions.json\").write_text(\n    json.dumps(versions, indent=2) + \"\\n\"\n)\nprint(json.dumps(versions))\n"
+
+          PHASES = [
+              ("frontend-format-dependencies", 900, ["pnpm", "--dir", "frontend", "install", "--frozen-lockfile", "--ignore-scripts"]),
+              ("sdk-format-dependencies", 900, ["pnpm", "--dir", "plugin-sdk/web", "install", "--frozen-lockfile", "--ignore-scripts"]),
+              ("native-format-versions", 120, ["python3", "-c", VERSION_CODE]),
+              ("make-fmt", 900, ["make", "fmt"]),
+              ("make-fmt-check", 600, ["make", "fmt-check"]),
+              ("make-check-docs", 300, ["make", "check-docs"]),
+          ]
+          records = []
+          error_class = None
+          try:
+              for name, budget, command in PHASES:
+                  started = time.monotonic()
+                  output, captured = capture_command(command, root, budget)
+                  record = {"name": name, "argv": command if name != "native-format-versions" else ["python3", "<fixed-version-check>"],
+                            "budgetSeconds": budget, "durationMilliseconds": int((time.monotonic() - started) * 1000),
+                            "outputSha256": hashlib.sha256(output).hexdigest(), **captured}
+                  # These fixed commands read only the reviewed public checkout and frozen
+                  # formatter graphs. Preserve a bounded diagnostic tail without environment dumps.
+                  if record["exitCode"] != 0 and name in {phase[0] for phase in PHASES}:
+                      record["publicSourceDiagnostic"] = {
+                          "encoding": "utf-8", "tailBytes": min(len(output), 16384),
+                          "tailSha256": hashlib.sha256(output[-16384:]).hexdigest(),
+                          "truncated": len(output) > 16384, "text": output[-16384:].decode("utf8", errors="replace"),
+                      }
+                  records.append(record)
+                  print(json.dumps({key: value for key, value in record.items() if key != "publicSourceDiagnostic"}), flush=True)
+                  if record["exitCode"] != 0:
+                      break
+          except Exception as error:
+              error_class = type(error).__name__
+          finally:
+              successful = lambda row: (row["exitCode"] == 0 and row["commandReturnCode"] == 0 and
+                                        row["outputComplete"] is True and row["ownedGroupDrained"] is True and
+                                        row["outputOverflow"] is False and row["timedOut"] is False and
+                                        row["forcedKill"] is False and row["capturedBytes"] == row["observedBytes"])
+              qualified = len(records) == len(PHASES) and error_class is None and all(successful(row) for row in records)
+              results = {"schema": "gettok-residual-format-native/v1",
+                         "repository": "get-tok/get-tok", "parent": os.environ["GETTOK_PARENT"],
+                         "inputTree": os.environ["GETTOK_INPUT_TREE"], "sourceBlob": os.environ["SOURCE_BLOB"],
+                         "sourceSha256": os.environ["SOURCE_SHA256"],
+                         "runtime": {"repository": os.environ["GITHUB_REPOSITORY"], "sha": os.environ["GITHUB_SHA"],
+                                     "runId": int(os.environ["GITHUB_RUN_ID"]), "attempt": int(os.environ["GITHUB_RUN_ATTEMPT"])},
+                         "expectedPhases": [row[0] for row in PHASES], "phases": records,
+                         "notRunPhases": [row[0] for row in PHASES[len(records):]],
+                         "captureExceptionClass": error_class, "qualified": qualified,
+                         "scope": {"formattingAndDocumentationOnly": True, "generatorsRun": False,
+                                   "productTestsRun": False, "moduleUpgradeRun": False, "securityScanRun": False}}
+              (evidence / "native-results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf8") as result_file:
+                  result_file.write("qualified=" + str(qualified).lower() + "\n")
+          assert qualified, "The complete owning formatter/documentation result is retained for review"
+          PY
+      - name: Seal the complete bounded source and formatter evidence
+        if: always() && steps.source.outcome == 'success'
+        id: evidence
+        env:
+          NATIVE_OUTCOME: ${{ steps.native.outcome }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          from pathlib import Path, PurePosixPath
           import shutil
+          import stat
           import subprocess
 
           root = Path.cwd()
           source_dir = Path(os.environ["RUNNER_TEMP"]) / "gettok-source"
           output = Path(os.environ["RUNNER_TEMP"]) / "gettok-format-evidence"
           output.mkdir()
-          source = json.loads((source_dir / "manifest.json").read_text())
-          expected = {entry["path"]: entry for entry in source["paths"]}
-          native_modules = {"backend/go.mod", "backend/go.sum", "plugin-sdk/go/go.mod", "plugin-sdk/go/go.sum"}
-          allowed = set(expected) | native_modules
-          index_env = {**os.environ, "GIT_INDEX_FILE": str(Path(os.environ["RUNNER_TEMP"]) / "gettok-result.index")}
-          git = lambda *args: subprocess.check_output(["git", *args], cwd=root, env=index_env)
-          git("read-tree", "HEAD")
-          git("add", "--all", "--", ".")
-          tree = git("write-tree").decode().strip()
-          changed = sorted(filter(None, git("diff", "--name-only", "-z", "HEAD", tree).decode().split("\0")))
-          violations = ["unexpected changed path: " + path for path in changed if path not in allowed]
-          protected = [
-              "backend/internal/config/upgrade_v2_test.go",
-              ".node-version", ".golangci-version", "backend/go.mod", "frontend/package.json", "frontend/pnpm-lock.yaml",
-              "plugin-sdk/go/go.mod", "plugin-sdk/go/go.sum", "plugin-sdk/web/package.json", "plugin-sdk/web/pnpm-lock.yaml",
-              "tools/architecture/go.mod", "tools/declorder/go.mod", "tools/gemini_sdk/go/go.mod", "tools/gemini_sdk/go/go.sum",
+
+          def git_bytes(*args, environment=None):
+              """Read exact Git output from this checkout under an explicitly owned index."""
+              return subprocess.check_output(["git", *args], cwd=root, env=environment)
+
+
+          def blob_hash(data):
+              """Return the Git blob identity, including its object type and byte length."""
+              return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+
+          def tree_inventory(tree):
+              """Read every tracked blob and mode from one fixed tree without path filtering."""
+              result = {}
+              for record in git_bytes("ls-tree", "-r", "-l", "-z", "--full-tree", tree).split(b"\0"):
+                  if not record:
+                      continue
+                  header, raw_path = record.split(b"\t", 1)
+                  mode, kind, digest, size = header.decode("ascii").split()
+                  path = raw_path.decode("utf8")
+                  parsed = PurePosixPath(path)
+                  assert not parsed.is_absolute() and ".." not in parsed.parts and ".git" not in parsed.parts
+                  assert str(parsed) == path and kind == "blob" and mode in {"100644", "100755", "120000"}
+                  assert path not in result and len(digest) == 40
+                  result[path] = {"path": path, "mode": mode, "type": kind, "gitBlob": digest, "bytes": int(size)}
+              assert len(result) == 8475
+              return result
+
+
+          def observed_file(path):
+              """Hash a tracked regular file or link without following repository symlinks."""
+              file = root / path
+              mode = file.lstat().st_mode
+              if stat.S_ISLNK(mode):
+                  data = os.fsencode(os.readlink(file))
+                  git_mode = "120000"
+              else:
+                  assert stat.S_ISREG(mode), "tracked source is not a regular file"
+                  data = file.read_bytes()
+                  git_mode = "100755" if mode & 0o111 else "100644"
+              return {"path": path, "mode": git_mode, "type": "blob", "gitBlob": blob_hash(data),
+                      "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+
+          def verify_snapshot(inventory):
+              """Verify the complete working tree against its declared tracked bytes and modes."""
+              result = []
+              for path in sorted(inventory):
+                  current = observed_file(path)
+                  expected = inventory[path]
+                  assert all(current[key] == expected[key] for key in ("path", "mode", "type", "gitBlob", "bytes")), path
+                  result.append(current)
+              assert len(result) == 8475
+              return result
+
+          ALLOWED = (
+              "backend/internal/plugin/grant.go",
+              "backend/internal/plugin/grant_test.go",
+              "backend/internal/plugin/host_queries.go",
+              "backend/internal/plugin/httpapi/proxy_test.go",
+              "docs/architecture/plugin_system.md",
+              "docs/operations/upgrade_notes.md",
+              "gettok/fork-boundary.json",
+          )
+
+          manifest = json.loads((source_dir / "manifest.json").read_text())
+          inputs = json.loads((source_dir / "source-inputs.json").read_text())
+          assert tuple(row["path"] for row in manifest["paths"]) == ALLOWED
+          assert manifest["parent"] == os.environ["GETTOK_PARENT"]
+          assert manifest["tree"] == os.environ["GETTOK_INPUT_TREE"]
+          assert inputs["parentTree"] == os.environ["GETTOK_PARENT_TREE"] and inputs["leafCount"] == 8475
+          expected_phases = [
+              "frontend-format-dependencies", "sdk-format-dependencies", "native-format-versions",
+              "make-fmt", "make-fmt-check", "make-check-docs",
           ]
-          for path in protected:
-              if path in native_modules:
-                  continue
-              if git("show", source["tree"] + ":" + path) != (root / path).read_bytes():
-                  violations.append("changed stack or dependency pin: " + path)
-          for path, entry in expected.items():
+          native_path = source_dir / "native-results.json"
+          if native_path.is_file():
+              native = json.loads(native_path.read_text())
+          else:
+              native = {"schema": "gettok-residual-format-native/v1", "qualified": False,
+                        "expectedPhases": expected_phases, "phases": [], "notRunPhases": expected_phases,
+                        "captureExceptionClass": None, "scope": {"formattingAndDocumentationOnly": True,
+                        "generatorsRun": False, "productTestsRun": False, "moduleUpgradeRun": False, "securityScanRun": False}}
+              native_path.write_text(json.dumps(native, indent=2) + "\n")
+          shutil.copy2(source_dir / "manifest.json", output / "source-manifest.json")
+          shutil.copy2(source_dir / "source-inputs.json", output / "source-inputs.json")
+          shutil.copy2(native_path, output / "native-results.json")
+          versions_path = source_dir / "tool-versions.json"
+          if versions_path.is_file():
+              shutil.copy2(versions_path, output / "tool-versions.json")
+          else:
+              (output / "tool-versions.json").write_text("null\n")
+
+          violations = []
+          observed = []
+          tree = None
+          changed_from_parent = []
+          changed_from_input = []
+          outside_unchanged = False
+          inspection_error = None
+          inspection_stage = "head-binding"
+          try:
+              assert git_bytes("rev-parse", "HEAD").decode().strip() == os.environ["GETTOK_PARENT"]
+              inspection_stage = "parent-census"
+              original_inventory = tree_inventory("HEAD")
+              original = {row["path"]: row for row in inputs["original"]}
+              assert len(original) == 8475 and set(original) == set(original_inventory)
+              for path, row in original.items():
+                  assert all(row[key] == original_inventory[path][key] for key in ("path", "mode", "type", "gitBlob", "bytes"))
+              index_environment = {**os.environ, "GIT_INDEX_FILE": str(Path(os.environ["RUNNER_TEMP"]) / "gettok-result.index")}
+              git_bytes("read-tree", "HEAD", environment=index_environment)
+              git_bytes("add", "--all", "--", ".", environment=index_environment)
+              tree = git_bytes("write-tree", environment=index_environment).decode().strip()
+              inspection_stage = "result-census"
+              current_inventory = tree_inventory(tree)
+              assert set(current_inventory) == set(original_inventory), "tracked path inventory changed"
+              observed = verify_snapshot(current_inventory)
+              changed_from_parent = sorted(filter(None, git_bytes("diff", "--name-only", "-z", manifest["parent"], tree).decode().split("\0")))
+              changed_from_input = sorted(filter(None, git_bytes("diff", "--name-only", "-z", manifest["tree"], tree).decode().split("\0")))
+              inspection_stage = "allowed-paths"
+              assert set(changed_from_parent) <= set(ALLOWED), "changed path outside the seven reviewed files"
+              assert set(changed_from_input) <= set(ALLOWED), "native change outside the seven reviewed files"
+              inspection_stage = "source-modes"
+              assert all(row["mode"] == original[row["path"]]["mode"] for row in observed), "tracked source mode changed"
+              inspection_stage = "immutable-source"
+              outside_unchanged = all(row == original[row["path"]] for row in observed if row["path"] not in ALLOWED)
+              assert outside_unchanged and sum(row["path"] not in ALLOWED for row in observed) == 8468
+              inspection_stage = "diff-check"
+              check = subprocess.run(["git", "diff", "--check", manifest["parent"], tree], cwd=root, capture_output=True)
+              if check.returncode != 0:
+                  violations.append({"code": "diff-check-failed", "exitCode": check.returncode,
+                                     "outputBytes": len(check.stdout + check.stderr),
+                                     "outputSha256": hashlib.sha256(check.stdout + check.stderr).hexdigest()})
+          except Exception as error:
+              inspection_error = type(error).__name__
+              violations.append({"code": "source-inspection-failed", "stage": inspection_stage, "errorClass": inspection_error})
+
+          copied = []
+          source_bytes = 0
+          for path in ALLOWED:
               file = root / path
               if not file.is_file() or file.is_symlink():
-                  violations.append("missing reviewed input file: " + path)
-                  continue
-              if ("100755" if file.stat().st_mode & 0o111 else "100644") != entry["mode"]:
-                  violations.append("changed reviewed input mode: " + path)
-              if not (path.startswith("backend/ent/") or path == "backend/internal/app/wire_gen.go"):
+                  violations.append({"code": "reviewed-output-not-regular", "path": path})
                   continue
               data = file.read_bytes()
-              digest = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
-              if digest != entry["gitBlob"]:
-                  violations.append("changed verified native generator output or schema: " + path)
-          files = []
-          for path in changed:
-              file = root / path
-              if not file.is_file() or file.is_symlink():
-                  violations.append("unexpected deletion or nonregular file: " + path)
+              source_bytes += len(data)
+              if len(data) > 65536 or source_bytes > 262144:
+                  violations.append({"code": "reviewed-output-bound-exceeded", "path": path})
                   continue
-              data = file.read_bytes()
-              digest = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+              row = observed_file(path)
+              if row["mode"] != "100644":
+                  violations.append({"code": "reviewed-output-mode-changed", "path": path})
+                  continue
               target = output / "files" / path
               target.parent.mkdir(parents=True, exist_ok=True)
-              shutil.copy2(file, target)
-              files.append({"path": path, "mode": "100755" if file.stat().st_mode & 0o111 else "100644", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "gitBlob": digest})
-          for filename, base in (("canonical-to-result.patch", source["parent"]), ("input-to-result.patch", source["tree"])):
-              (output / filename).write_bytes(git("diff", "--binary", "--full-index", base, tree))
-          check = subprocess.run(["git", "diff", "--check", source["parent"], tree], cwd=root, capture_output=True, text=True)
-          if check.returncode:
-              violations.append("git diff --check failed")
-              (output / "diff-check.txt").write_text(check.stdout + check.stderr)
-          versions_path = source_dir / "tool-versions.json"
-          module_path = source_dir / "dependency-resolution.json"
-          if module_path.exists():
-              shutil.copy2(module_path, output / "dependency-resolution.json")
-          receipt = {
-              "repository": "get-tok/get-tok", "parent": source["parent"], "inputTree": source["tree"], "resultTree": tree,
-              "sourceBlob": os.environ["SOURCE_BLOB"], "sourceSha256": os.environ["SOURCE_SHA256"],
-              "retainedNativeGenerators": {
-                  "ent": {"run": 46272769174, "artifact": 15314518634, "archiveSha256": "10490e9d25e9f5d99ec228b6b4d866bfface2a0ffb54e0a87dfbecb230bd86f0"},
-                  "wire": {"run": 46275742316, "artifact": 15315981356, "archiveSha256": "248a12e39f41071a3e78b8ec09d3f7d29ffa9745636967b8313f57f12a76303e", "gitBlob": "c8878e20eb121e07f238829f879fc223ba2b5c80", "sha256": "d978c3c87d169fe7486e199db7fe8c7df0a66cc2c26e5e98a7abc0127fd9250f"},
-              },
-              "scope": "Native bounded OTel dependency correction plus owning make fmt/fmt-check/check-docs and make security-go. Ent/Wire and exact f09d config inventory retain separately verified inputs; no repeated config-only test, full application suite or new SSO acceptance claim",
-              "tools": json.loads(versions_path.read_text()) if versions_path.exists() else None,
-              "outcomes": {name: os.environ[name] for name in ("TOOLS_OUTCOME", "SECURITY_MODULES_OUTCOME", "FORMAT_OUTCOME", "FORMAT_CHECK_OUTCOME", "DOCS_OUTCOME", "SECURITY_OUTCOME")},
-              "nativeModuleOutputs": sorted(native_modules),
-              "dependencyResolution": json.loads(module_path.read_text()) if module_path.exists() else None,
-              "retainedConfigQualification": {"helper": "359ecf69ffcd8a72076dc7d769a883b393332461", "run": 46280207210, "sourceBlob": "f09d6408a5ceac483f1e0e2f1c2b74a608ec911d", "scope": "Previously qualified exact inventory source; current dependency-specific application checks remain the ordinary canonical CI gate"},
-              "scopeViolations": violations, "files": files,
+              target.write_bytes(data)
+              copied.append(row)
+
+          for filename, base in (("canonical-to-result.patch", manifest["parent"]), ("input-to-result.patch", manifest["tree"])):
+              data = git_bytes("diff", "--binary", "--full-index", base, tree) if tree is not None else b""
+              if len(data) > 524288:
+                  violations.append({"code": "source-patch-bound-exceeded", "path": filename})
+                  data = b""
+              (output / filename).write_bytes(data)
+
+          observations = {"schema": "gettok-residual-format-observations/v1",
+                          "parent": manifest["parent"], "parentTree": manifest["parentTree"],
+                          "inputTree": manifest["tree"], "observedTree": tree,
+                          "expectedLeaves": 8475, "observedLeaves": len(observed),
+                          "declaredPaths": list(ALLOWED), "observedReplacements": [row for row in observed if row["path"] in ALLOWED],
+                          "changedFromParent": changed_from_parent, "changedFromInput": changed_from_input,
+                          "immutableLeavesOutsideDeclared": 8468, "outsideDeclaredByteAndModeExact": outside_unchanged,
+                          "allTrackedModesUnchanged": len(observed) == 8475 and all(
+                              row["mode"] == original[row["path"]]["mode"] for row in observed),
+                          "observedInventorySha256": hashlib.sha256(
+                              json.dumps(observed, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest(),
+                          "inventorySerialization": "JSON array sorted by path; row keys path,mode,type,gitBlob,bytes,sha256; UTF-8 ensure_ascii=false compact separators",
+                          "inspectionErrorClass": inspection_error,
+                          "inspectionFailureStage": inspection_stage if inspection_error is not None else None}
+          (output / "source-observations.json").write_text(json.dumps(observations, ensure_ascii=False, indent=2) + "\n")
+
+          success_capture = lambda row: (row["exitCode"] == 0 and row["commandReturnCode"] == 0 and
+                                          row["outputComplete"] is True and row["ownedGroupDrained"] is True and
+                                          row["outputOverflow"] is False and row["timedOut"] is False and
+                                          row["forcedKill"] is False and row["capturedBytes"] == row["observedBytes"])
+          native_valid = (
+              native.get("qualified") is True and native.get("expectedPhases") == expected_phases and
+              [row["name"] for row in native.get("phases", [])] == expected_phases and
+              native.get("notRunPhases") == [] and native.get("captureExceptionClass") is None and
+              all(success_capture(row) for row in native["phases"]) and
+              native.get("parent") == os.environ["GETTOK_PARENT"] and
+              native.get("inputTree") == os.environ["GETTOK_INPUT_TREE"] and
+              native.get("sourceBlob") == os.environ["SOURCE_BLOB"] and
+              native.get("sourceSha256") == os.environ["SOURCE_SHA256"]
+          )
+          expected_outputs = {
+              "source-manifest.json", "source-inputs.json", "source-observations.json", "native-results.json",
+              "tool-versions.json", "canonical-to-result.patch", "input-to-result.patch",
+              *("files/" + path for path in ALLOWED),
           }
-          (output / "manifest.json").write_text(json.dumps(receipt, indent=2) + "\n")
-          print(json.dumps({"resultTree": tree, "changedPaths": len(changed), "scopeViolations": violations, "outcomes": receipt["outcomes"]}, indent=2))
-          assert not violations, "Review the retained unexpected source drift before continuing"
+          actual_outputs = {file.relative_to(output).as_posix() for file in output.rglob("*") if file.is_file()}
+          closed_output_set = actual_outputs == expected_outputs
+          if not closed_output_set:
+              violations.append({"code": "output-file-set-incomplete"})
+          qualified = (native_valid and not violations and closed_output_set and len(copied) == 7 and
+                       outside_unchanged and len(observed) == 8475 and os.environ["NATIVE_OUTCOME"] == "success")
+          outputs = []
+          for name in sorted(actual_outputs):
+              data = (output / name).read_bytes()
+              outputs.append({"path": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+          receipt = {
+              "schema": "gettok-residual-format-qualification/v1",
+              "repository": "get-tok/get-tok", "parent": manifest["parent"], "parentTree": manifest["parentTree"],
+              "inputTree": manifest["tree"], "resultTree": tree, "leafCount": 8475,
+              "sourceBlob": os.environ["SOURCE_BLOB"], "sourceSha256": os.environ["SOURCE_SHA256"],
+              "sourceBytes": int(os.environ["SOURCE_BYTES"]), "sourceManifestSha256": os.environ["SOURCE_MANIFEST_SHA256"],
+              "helper": {"repository": os.environ["GITHUB_REPOSITORY"], "sha": os.environ["GITHUB_SHA"],
+                         "runId": int(os.environ["GITHUB_RUN_ID"]), "attempt": int(os.environ["GITHUB_RUN_ATTEMPT"])},
+              "qualified": qualified, "nativeOutcome": os.environ["NATIVE_OUTCOME"], "nativeCapturesValid": native_valid,
+              "closedOutputSet": closed_output_set, "scopeViolations": violations, "files": copied, "outputs": outputs,
+              "scope": "Owning make fmt, make fmt-check and make check-docs on seven residual comment/documentation files. All other 8468 tracked blobs and modes, including Ent/Wire outputs and module/lock inputs, remain identical to the exact 292 parent.",
+              "generatorsRun": False, "productTestsRun": False, "moduleUpgradeRun": False, "securityScanRun": False,
+              "priorRuntimeSource": manifest["scope"]["priorRuntimeSource"],
+              "priorRuntimeRun": manifest["scope"]["priorRuntimeRun"],
+              "priorRuntimeRelationship": "Separate previously completed natural run; current result is formatting/documentation qualification only.",
+              "zipContainerVerified": False,
+          }
+          (output / "manifest.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n")
+          print(json.dumps({"resultTree": tree, "declaredFiles": len(copied), "nativeCapturesValid": native_valid,
+                            "qualified": qualified, "scopeViolations": violations}))
+
+          # Every carrier byte comes from this fixed public source/output set. Indexed
+          # base64 chunks let the reviewer recover exact files without a decompression runtime.
+          carrier_names = sorted(actual_outputs | {"manifest.json"})
+          assert set(carrier_names) <= expected_outputs | {"manifest.json"}
+          carrier = {"schema": "gettok-residual-format-carrier/v1", "files": []}
+          for name in carrier_names:
+              data = (output / name).read_bytes()
+              carrier["files"].append({"path": name, "encoding": "utf-8", "bytes": len(data),
+                                       "sha256": hashlib.sha256(data).hexdigest(), "content": data.decode("utf8")})
+          raw_carrier = json.dumps(carrier, ensure_ascii=False, separators=(",", ":")).encode()
+          assert len(raw_carrier) <= 4194304, "public carrier exceeds its complete fixed bound"
+          encoded = base64.b64encode(raw_carrier).decode("ascii")
+          width = 12000
+          total = (len(encoded) + width - 1) // width
+          carrier_sha = hashlib.sha256(raw_carrier).hexdigest()
+          for index in range(total):
+              print("GETTOK_FORMAT_JSON " + json.dumps({"index": index, "total": total, "bytes": len(raw_carrier),
+                    "sha256": carrier_sha, "encoding": "base64", "data": encoded[index * width:(index + 1) * width]},
+                    separators=(",", ":")))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf8") as result_file:
+              result_file.write("qualified=" + str(qualified).lower() + "\n")
+          assert qualified, "The complete output evidence preserves the actual failed formatter or source guard"
           PY
-      - name: Upload the reviewable generated and formatted source evidence
+      - name: Upload the closed source and formatter evidence
         if: always() && steps.source.outcome == 'success'
+        id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: gettok-canonical-correction-4ced45bb
+          name: gettok-residual-format-2925298b
           path: ${{ runner.temp }}/gettok-format-evidence
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
+      - name: Require the complete native formatter and source result
+        if: always()
+        env:
+          SOURCE_OUTCOME: ${{ steps.source.outcome }}
+          NATIVE_OUTCOME: ${{ steps.native.outcome }}
+          EVIDENCE_OUTCOME: ${{ steps.evidence.outcome }}
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          assert all(os.environ[key] == "success" for key in (
+              "SOURCE_OUTCOME", "NATIVE_OUTCOME", "EVIDENCE_OUTCOME", "UPLOAD_OUTCOME"
+          )), "The original source, formatter, seal or upload failure remains mandatory"
+          record = json.loads((Path(os.environ["RUNNER_TEMP"]) / "gettok-format-evidence/manifest.json").read_text())
+          assert record["qualified"] is True and record["closedOutputSet"] is True
+          assert record["nativeCapturesValid"] is True and record["scopeViolations"] == []
+          assert record["parent"] == os.environ["GETTOK_PARENT"] and record["inputTree"] == os.environ["GETTOK_INPUT_TREE"]
+          assert record["leafCount"] == 8475 and len(record["files"]) == 7 and len(record["outputs"]) == 14
+          print("Complete owning formatting and documentation qualification passed for the seven reviewed files")
+          PY
