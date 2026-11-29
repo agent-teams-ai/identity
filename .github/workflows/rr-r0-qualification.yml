@@ -32,10 +32,10 @@ jobs:
     env:
       SOURCE_REVISION: 459903062f0a30829953c10d51184894b8d39909
       SOURCE_TREE: 8ee4c11609f7b3f37559bfecddd19434b5cfba5f
-      CANDIDATE_BLOB_SHA: 55747454f5dcf5f063797d6e45bab86292b1fedb
-      CANDIDATE_SHA256: 6a4fbd463133a55a43a231bceb31ecf037e78550f9da8d61416d1ea0877ba7ee
-      REVIEWED_MANIFEST_SHA256: d2cbc82e3404af01a9f08d1f6006760a2e6acc83320847bacf64666f48833a4f
-      CANDIDATE_TREE_BEFORE_LOCK: 66de275e1b5f2396f3ba74fb412e164cfe7a5546
+      CANDIDATE_BLOB_SHA: f2f1f879eab3b136205e631baa8264c75002399c
+      CANDIDATE_SHA256: f849975742ddb9ed30f086a464a85d0a3941d0a5ab31cf2a9e86866e06f8dbfa
+      REVIEWED_MANIFEST_SHA256: 4dcee3e38eba86a872d726aeb231ed4a8ba838fec8eba2594d54f06b42d74c97
+      CANDIDATE_TREE_BEFORE_LOCK: f4df782f9a50a57019a1d77d71b9bb0a2a46d737
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres?schema=public
       AUTH_TEST_POSTGRES_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
       GITHUB_AUTH_REQUIRE_POSTGRES: "1"
@@ -169,7 +169,7 @@ jobs:
           response = json.loads((temporary / "rr-r4-candidate-response.json").read_bytes())
           assert response["encoding"] == "base64" and response["sha"] == os.environ["CANDIDATE_BLOB_SHA"]
           candidate_bytes = base64.b64decode("".join(response["content"].split()), validate=True)
-          assert len(candidate_bytes) == 773779
+          assert len(candidate_bytes) == 773852
           assert blob(candidate_bytes) == os.environ["CANDIDATE_BLOB_SHA"]
           assert hashlib.sha256(candidate_bytes).hexdigest() == os.environ["CANDIDATE_SHA256"]
           candidate = json.loads(candidate_bytes)
