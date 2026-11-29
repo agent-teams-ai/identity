@@ -176,9 +176,10 @@ jobs:
         working-directory: gettok/backend
         run: |
           set -euo pipefail
-          go mod download github.com/google/subcommands@v1.2.0
+          go mod download -json github.com/google/subcommands@v1.2.0 > "$RUNNER_TEMP/gettok-source/wire-tool-dependency.json"
           python3 - <<'PY'
           from pathlib import Path
+          import json
           import os
           import subprocess
 
@@ -186,14 +187,27 @@ jobs:
           before_mod = subprocess.check_output(["git", "show", tree + ":backend/go.mod"])
           assert Path("go.mod").read_bytes() == before_mod, "Tool preparation changed the selected graph"
           before_sum = subprocess.check_output(["git", "show", tree + ":backend/go.sum"]).decode().splitlines()
-          expected = {
-              "github.com/google/subcommands v1.2.0 h1:vWQspBTo2nEqTUFita5/KeEWlUL8kQObDFbub/EN9oE=",
-              "github.com/google/subcommands v1.2.0/go.mod h1:ZjhPrFU+Olkh9WazFPsl27BQ4UPiG37m3yTrtFlrHVk=",
-          }
+          module = json.loads((Path(os.environ["RUNNER_TEMP"]) / "gettok-source/wire-tool-dependency.json").read_text())
+          assert not module.get("Error")
+          assert module["Path"] == "github.com/google/subcommands" and module["Version"] == "v1.2.0"
+          assert module["Sum"] == "h1:vWQspBTo2nEqTUFita5/KeEWlUL8kQObDFbub/EN9oE="
+          assert module["GoModSum"] == "h1:ZjhPrFU+Olkh9WazFPsl27BQ4UPiG37m3yTrtFlrHVk="
+          expected = [
+              module["Path"] + " " + module["Version"] + " " + module["Sum"],
+              module["Path"] + " " + module["Version"] + "/go.mod " + module["GoModSum"],
+          ]
           after_sum = Path("go.sum").read_text().splitlines()
-          assert set(after_sum) == set(before_sum) | expected, "Unexpected checksum preparation drift"
+          assert set(before_sum) <= set(after_sum) <= set(before_sum) | set(expected), "Unexpected download checksum drift"
+          # Explicit-version downloads can populate only the native module cache.
+          # Record exactly their verified checksums without reordering existing groups.
+          for line in expected:
+              if line not in after_sum:
+                  index = next((i for i, entry in enumerate(after_sum) if entry.split()[0] > module["Path"]), len(after_sum))
+                  after_sum.insert(index, line)
+          assert set(after_sum) == set(before_sum) | set(expected), "Unexpected checksum preparation drift"
           assert len(after_sum) == len(set(after_sum)), "Duplicate checksum entry"
-          print("Verified the two pinned Wire command checksums with an unchanged go.mod")
+          Path("go.sum").write_text("\n".join(after_sum) + "\n")
+          print("Recorded only the two verified native Wire command checksums; go.mod is unchanged")
           PY
       - name: Run the owning Wire generator
         id: wire
