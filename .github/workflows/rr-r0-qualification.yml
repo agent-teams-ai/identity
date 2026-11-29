@@ -26,11 +26,11 @@ jobs:
       SOURCE_LOCK_BLOB_SHA: 146fdab844b5c5dd0c161574bf77bad37aee2649
       SOURCE_LOCK_SHA256: edbc4cb023fe36e5fae0d2be9eef5f83cd66568f0110f116285743b278eedbec
       SOURCE_BLOB_COUNT: "5162"
-      UI_COMBINED_TREE: 831aa8134cf3bcdc07ba619f69df7ad9a7f9d5bd
-      UI_BLOB_SHA: 1e91da106eb32683d34df7fd596ae14e1723727d
-      UI_SHA256: 4ba4fa927d6e927efc324860b58fc3761653c84d6485914198378f958a48b135
-      UI_MANIFEST_SHA256: 163c7aaf6f20b3b08b088a6b82ac5c95481db6dce97833bf063f3e0514463605
-      UI_BYTES: "114925"
+      UI_COMBINED_TREE: d3ea8708e527a1f675653af346483e81da4802b2
+      UI_BLOB_SHA: 70a9316081919dcf23dae73dec2cff82603445dd
+      UI_SHA256: 5f86a2ec48123e680e53d7c9ba53be8ac7e95ab6f2543703eadadb09c47b5f31
+      UI_MANIFEST_SHA256: 12e434bde8a673f3c3479495c9b7b99c9ebb83e5e73c8e71ef8846747ceb8289
+      UI_BYTES: "129536"
       RETAINED_R4_BLOB_SHA: 14c74682ea4333937e0fefb8c58a6457e8f14f7a
       RETAINED_R4_SHA256: 91324ad00e4d07ea03cdedab04473e9513f85f0e5204a390e40611304e04f4e2
       RETAINED_R4_BYTES: "76382"
@@ -183,6 +183,7 @@ jobs:
           }
         }
       UI_PATHS: |
+        apps/web/app/action-toast.tsx
         scripts/provider-setup-visual/identity-connections-README.md
         scripts/provider-setup-visual/identity-connections-browser.ts
         scripts/provider-setup-visual/identity-connections-fixture.ts
@@ -217,7 +218,7 @@ jobs:
           ref: ${{ env.SOURCE_REVISION }}
           path: review-router
           persist-credentials: false
-      - name: Verify every baseline blob and the closed six-file UI overlay
+      - name: Verify every baseline blob and the closed UI/style overlay
         id: inputs
         env:
           UI_READ_TOKEN: ${{ github.token }}
@@ -248,7 +249,7 @@ jobs:
           artifact = temporary / "rr-r4-ui-evidence"
           artifact.mkdir()
           paths = os.environ["UI_PATHS"].splitlines()
-          assert len(paths) == len(set(paths)) == 6
+          assert len(paths) == len(set(paths)) == 7
           assert paths == sorted(paths)
           r4_paths = os.environ["R4_PATHS"].splitlines()
           assert r4_paths == ["apps/web/app/connect-source-dialog.test.tsx","apps/web/app/connect-source-dialog.tsx","apps/web/app/connections/page.tsx","apps/web/src/server/github-connection.test.ts","apps/web/src/server/github-connection.ts","packages/features/auth/src/infrastructure/github/openid-github-connection-oauth.ts","packages/features/auth/src/infrastructure/prisma/prisma-github-connection-store.ts","packages/features/auth/src/tests/github-connection-oauth-fixture.ts","packages/features/auth/src/tests/github-connection-oauth.test.ts","packages/features/auth/src/tests/github-connection-races.postgres.test.ts","packages/features/auth/src/tests/github-connection.postgres.test.ts"]
@@ -480,28 +481,46 @@ jobs:
           compact = json.dumps(manifest, separators=(",", ":"), ensure_ascii=False).encode()
           assert candidate["manifestSha256"] == hashlib.sha256(compact).hexdigest() == os.environ["UI_MANIFEST_SHA256"]
           assert manifest["repository"] == "777genius/review-router-ai"
-          assert manifest["fileCount"] == len(manifest["files"]) == len(candidate["files"]) == 6
+          assert manifest["fileCount"] == len(manifest["files"]) == len(candidate["files"]) == 7
           assert {item["path"] for item in candidate["files"]} == set(paths)
-          assert len({item["path"] for item in manifest["files"]}) == 6
+          assert len({item["path"] for item in manifest["files"]}) == 7
           reviewed = {item["path"]: item for item in manifest["files"]}
+          style_path = "apps/web/app/action-toast.tsx"
+          style_old_blob = "4e981c70ce93381a40db6cfbe5e343a4bc927b1a"
+          style_before = b'danger: "border-rose-300/30 bg-rose-400/[0.11] text-rose-50"'
+          style_after = b'danger: "border-rose-300/30 bg-rose-400/[0.11] text-slate-100"'
+          style_delta = {
+              "path": style_path, "oldBlobSha": style_old_blob,
+              "newBlobSha": reviewed[style_path]["blobSha"],
+              "before": "text-rose-50", "after": "text-slate-100",
+              "evidenceScope": "434-native-cases-retained; changed-style-requires-current-ui",
+          }
+          assert manifest["productStyleDelta"] == style_delta
           proposed = dict(original)
           submitted = []
           for item in candidate["files"]:
               assert set(item) == {"path", "oldBlobSha", "content"}
               assert isinstance(item["content"], str)
               path = item["path"]
-              assert item["oldBlobSha"] is None and path not in original
               target = safe(path)
-              assert not target.exists()
-              assert subprocess.run(["git", "check-ignore", "-q", "--", path], cwd=root).returncode == 1
               content = item["content"].encode()
+              if path == style_path:
+                  assert item["oldBlobSha"] == style_old_blob == original[path]["gitBlobSha"]
+                  assert target.is_file() and not target.is_symlink()
+                  previous = target.read_bytes()
+                  assert blob(previous) == style_old_blob and previous.count(style_before) == 1
+                  assert content == previous.replace(style_before, style_after)
+              else:
+                  assert item["oldBlobSha"] is None and path not in original
+                  assert not target.exists()
+              assert subprocess.run(["git", "check-ignore", "-q", "--", path], cwd=root).returncode == 1
               assert len(content) <= 65536
               record = {"mode": "100644", "gitBlobSha": blob(content), "sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content)}
               exact = reviewed[path]
-              assert exact["oldBlobSha"] is None and exact["mode"] == record["mode"]
+              assert exact["oldBlobSha"] == item["oldBlobSha"] and exact["mode"] == record["mode"]
               assert exact["blobSha"] == record["gitBlobSha"] and exact["sha256"] == record["sha256"] and exact["bytes"] == record["bytes"]
               proposed[path] = record
-              submitted.append({"path": path, "oldBlobSha": None, **record})
+              submitted.append({"path": path, "oldBlobSha": item["oldBlobSha"], **record})
           assert len(proposed) == len(original) + 6
           assert tree_digest(proposed) == os.environ["UI_COMBINED_TREE"]
 
@@ -516,6 +535,7 @@ jobs:
               "uiInputSha256": os.environ["UI_SHA256"],
               "uiManifestSha256": os.environ["UI_MANIFEST_SHA256"],
               "combinedTreeBeforeNativeMetadata": os.environ["UI_COMBINED_TREE"],
+              "productStyleDelta": style_delta,
               "r4Paths": r4_paths,
               "r4TestCases": test_cases,
               "r4TestCounts": test_counts,
@@ -541,7 +561,7 @@ jobs:
           package_json_file: review-router/package.json
           dest: ~/rr-r4-ui-pnpm
           run_install: false
-      - name: Verify unchanged R4 source and qualify the actual UI matrix
+      - name: Verify baseline R4 evidence and qualify the actual UI/style source
         id: native
         env:
           RR_UI_PNPM: ${{ steps.pnpm.outputs.bin_dest }}/pnpm
@@ -821,8 +841,17 @@ jobs:
               verify_source()
               for item in candidate["files"]:
                   target = root / item["path"]
-                  assert not target.exists() and item["oldBlobSha"] is None
                   assert not any(parent.is_symlink() for parent in [target, *target.parents])
+                  if item["oldBlobSha"] is None:
+                      assert not target.exists()
+                  else:
+                      assert item["path"] == "apps/web/app/action-toast.tsx"
+                      assert item["oldBlobSha"] == "4e981c70ce93381a40db6cfbe5e343a4bc927b1a"
+                      previous = target.read_bytes()
+                      assert hashlib.sha1(b"blob " + str(len(previous)).encode() + b"\0" + previous).hexdigest() == item["oldBlobSha"]
+                      before = b'danger: "border-rose-300/30 bg-rose-400/[0.11] text-rose-50"'
+                      after = b'danger: "border-rose-300/30 bg-rose-400/[0.11] text-slate-100"'
+                      assert previous.count(before) == 1 and item["content"].encode() == previous.replace(before, after)
                   target.parent.mkdir(parents=True, exist_ok=True)
                   target.write_text(item["content"])
                   target.chmod(0o644)
@@ -837,7 +866,7 @@ jobs:
               phase("r4-lint", [pnpm, "exec", "eslint", *r4_paths], 600, True)
               phase("architecture", [pnpm, "architecture:check"], 900, True)
               phase("ui-format-check", [pnpm, "exec", "prettier", "--check", *paths], 300, True)
-              phase("ui-lint", [pnpm, "exec", "eslint", *[path for path in paths if path.endswith(".ts")]], 600, True)
+              phase("ui-lint", [pnpm, "exec", "eslint", *[path for path in paths if path.endswith((".ts", ".tsx"))]], 600, True)
               phase("ui-strict-before", ["node", "scripts/local-checks/compiler-cli.ts", "--native", "--noEmit", "-p", "tsconfig.tooling.json"], 600, True)
               phase("chromium-install", ["node", "node_modules/playwright-core/cli.js", "install", "--with-deps", "chromium"], 1200)
               chromium = phase("chromium-path", ["node", "--input-type=module", "--eval", 'import { chromium } from "playwright-core"; console.log(chromium.executablePath());'], 30)
@@ -1323,6 +1352,8 @@ jobs:
                       assert all(item["checks"] == checks for item in actual_cases)
                       assert data["textScale"] == "200-percent-computed-root-text-size" and data["textScaleChecks"] == 1
                       assert data["unexpectedExternalBrowserRequests"] == data["browserRuntimeErrors"] == 0
+                      assert type(data["expectedBlockedLandingPosters"]) is int
+                      assert data["expectedBlockedLandingPosters"] == progress["expectedBlockedLandingPosters"] == 6
                       assert len(shots) == 18 and {shot["file"] for shot in shots} == shot_paths
                       assert ui_report["completedPhases"] == ["source-custody", "owning-migrations", "actual-web-process", "actual-browser-matrix", "server-network-observation"]
                       assert ui_report["owningFullMigration"] == "passed" and not ui_report["cleanupFailures"] and ui_report["failure"] is None
@@ -1360,10 +1391,11 @@ jobs:
                   "consumerCommit": inputs["consumerCommit"], "consumerTree": inputs["consumerTree"],
                   "consumerLockSha256": inputs["consumerLockSha256"], "helperCommit": os.environ["GITHUB_SHA"],
                   "uiSourceBlob": inputs["uiInputBlobSha"], "sourceCustody": "passed",
+                  "productStyleDelta": inputs["productStyleDelta"],
                   "currentR4Tests": "not-run", "retainedR4SourceQualification": retained_r4,
                   "automatedUiQualification": "passed" if qualified else "not-qualified",
                   "visualInspection": "pending-review-of-actual-screenshots",
-                  "files": [{"path": path, "oldBlobSha": None, **record(path, True)} for path in sorted(paths)],
+                  "files": [{"path": path, "oldBlobSha": next(item["oldBlobSha"] for item in inputs["submitted"] if item["path"] == path), **record(path, True)} for path in sorted(paths)],
               }
               value = (json.dumps(recovery, separators=(",", ":"), ensure_ascii=True) + "\n").encode()
               assert len(value) <= 262144
@@ -1376,6 +1408,7 @@ jobs:
               "consumerCommit": inputs["consumerCommit"], "consumerTree": inputs["consumerTree"],
               "consumerLockBlobSha": inputs["consumerLockBlobSha"], "consumerLockSha256": inputs["consumerLockSha256"],
               "uiInputBlobSha": inputs["uiInputBlobSha"], "uiInputSha256": inputs["uiInputSha256"],
+              "productStyleDelta": inputs["productStyleDelta"],
               "sourceCustody": "passed" if source_custody else "failed",
               "currentR4Tests": "not-run", "retainedR4SourceQualification": retained_r4,
               "r3Qualification": "not-run-in-this-ui-only-workflow",
