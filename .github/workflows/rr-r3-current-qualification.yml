@@ -1,0 +1,21 @@
+# Reuse the owning immutable Review Router workflow for the merged consumer.
+# This runs fresh R3 checks; the separate successful R4/UI run is not repeated.
+name: Review Router current R3 qualification
+
+on:
+  push:
+    branches: [qualification/rr-r3-20261129]
+    paths: [.github/workflows/rr-r3-current-qualification.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rr-r3-current-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  r3:
+    uses: 777genius/review-router-ai/.github/workflows/identity-r0-e2e.yml@840212f103fc304d18f84493fcf0416a6cbd118e
+    with:
+      source-sha: 840212f103fc304d18f84493fcf0416a6cbd118e
