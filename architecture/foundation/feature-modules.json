@@ -58,7 +58,8 @@
       "surfaces": {
         "public": [
           "packages/identity/src/features/account/contracts/account.ts",
-          "packages/identity/src/features/account/contracts/closure.ts"
+          "packages/identity/src/features/account/contracts/closure.ts",
+          "packages/identity/src/features/account/contracts/events.ts"
         ],
         "compositionContract": [
           "packages/identity/src/features/account/composition/account.contracts.ts"

@@ -21,5 +21,9 @@
     "fastify": "catalog:",
     "pg": "catalog:",
     "uuid": "catalog:"
+  },
+  "devDependencies": {
+    "@nats-io/jetstream": "catalog:",
+    "@nats-io/transport-node": "catalog:"
   }
 }

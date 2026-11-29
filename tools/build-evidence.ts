@@ -42,6 +42,7 @@ export async function captureBuildInputs() {
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
+    "architecture/dependencies/nats-core-3.5.0.patch",
     "toolchain.config.json",
     "tsconfig.base.json",
     "tsconfig.build.json",

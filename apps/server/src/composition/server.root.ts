@@ -7,6 +7,7 @@ import { createHttpGroup } from "../features/http/composition/http.group.js";
 import type { ServerConfiguration } from "./configuration.js";
 import type { ServerCapabilities } from "./server.contracts.js";
 import { serverEntry } from "./server.module.js";
+import { startEventDelivery } from "./event-delivery.js";
 
 async function database(scope: Scope, configuration: ServerConfiguration): Promise<Pool> {
   return scope.resources.setup({
@@ -43,6 +44,7 @@ async function acquireHost(scope: Scope, configuration: ServerConfiguration) {
       pool,
       authentication: configuration.authentication,
       newId,
+      delivery: configuration.delivery ?? [],
       policy: {
         statusBudgetMs: 60_000,
         maximumClockSkewMs: 5_000,
@@ -50,11 +52,26 @@ async function acquireHost(scope: Scope, configuration: ServerConfiguration) {
       },
     },
     scope.resources.signal,
+    scope.resources,
   );
+  const delivery = await scope.resources.setup({
+    name: "account-event-dispatch",
+    setup: () =>
+      startEventDelivery(
+        identity.events,
+        (configuration.delivery ?? []).map((item) => item.consumerId),
+        scope.resources.signal,
+      ),
+    cleanup: async (worker) => worker.close(),
+  });
   const prepared = await assemblyFor<ServerCapabilities>().prepare({
     profileId: "identity/http-v1",
     modules: [
-      createHttpGroup({ ...identity, ready: async () => readiness(pool, scope), logging: true }),
+      createHttpGroup({
+        ...identity,
+        ready: async () => delivery.ready() && (await readiness(pool, scope)),
+        logging: true,
+      }),
       serverEntry,
     ],
     roots: { server: serverEntry },

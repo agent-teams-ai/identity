@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file identity/v1/identity.proto.
  */
 export const file_identity_v1_identity: GenFile = /*@__PURE__*/
-  fileDesc("ChppZGVudGl0eS92MS9pZGVudGl0eS5wcm90bxILaWRlbnRpdHkudjEiRQoaTGlzdFBlbmRpbmdDbG9zdXJlc1JlcXVlc3QSDQoFbGltaXQYASABKA0SGAoQYWZ0ZXJfYWNjb3VudF9pZBgCIAEoCSJ8ChtMaXN0UGVuZGluZ0Nsb3N1cmVzUmVzcG9uc2USPgoMcGFydGljaXBhbnRzGAEgAygLMiguaWRlbnRpdHkudjEuQ2xvc3VyZVBhcnRpY2lwYW50UmVmZXJlbmNlEh0KFW5leHRfYWZ0ZXJfYWNjb3VudF9pZBgCIAEoCSJMCiFMaXN0UmVwYWlyUmVxdWlyZWRDbG9zdXJlc1JlcXVlc3QSDQoFbGltaXQYASABKA0SGAoQYWZ0ZXJfYWNjb3VudF9pZBgCIAEoCSKDAQoiTGlzdFJlcGFpclJlcXVpcmVkQ2xvc3VyZXNSZXNwb25zZRI+CgxwYXJ0aWNpcGFudHMYASADKAsyKC5pZGVudGl0eS52MS5DbG9zdXJlUGFydGljaXBhbnRSZWZlcmVuY2USHQoVbmV4dF9hZnRlcl9hY2NvdW50X2lkGAIgASgJIqEBChtDbG9zdXJlUGFydGljaXBhbnRSZWZlcmVuY2USLgoHYWNjb3VudBgBIAEoCzIdLmlkZW50aXR5LnYxLkFjY291bnRSZWZlcmVuY2USGAoQY2xvc3VyZV9yZXZpc2lvbhgCIAEoBBIeChZwYXJ0aWNpcGFudF9nZW5lcmF0aW9uGAMgASgEEhgKEG1hbmlmZXN0X3ZlcnNpb24YBCABKA0iigEKFFJlcG9ydENsb3N1cmVSZXF1ZXN0Ej0KC3BhcnRpY2lwYW50GAEgASgLMiguaWRlbnRpdHkudjEuQ2xvc3VyZVBhcnRpY2lwYW50UmVmZXJlbmNlEjMKB291dGNvbWUYAiABKA4yIi5pZGVudGl0eS52MS5DbG9zdXJlUmVjZWlwdE91dGNvbWUiKQoVUmVwb3J0Q2xvc3VyZVJlc3BvbnNlEhAKCGFjY2VwdGVkGAEgASgIIi0KElJlc29sdmVTZWxmUmVxdWVzdBIXCg9pZGVtcG90ZW5jeV9rZXkYASABKAkiFgoUR2V0U2VsZlN0YXR1c1JlcXVlc3QiSwoVR2V0U2VsZlN0YXR1c1Jlc3BvbnNlEjIKBnN0YXR1cxgBIAEoCzIiLmlkZW50aXR5LnYxLkFjY291bnRTdGF0dXNFdmlkZW5jZSJJChdHZXRBY2NvdW50U3RhdHVzUmVxdWVzdBIuCgdhY2NvdW50GAEgASgLMh0uaWRlbnRpdHkudjEuQWNjb3VudFJlZmVyZW5jZSJOChhHZXRBY2NvdW50U3RhdHVzUmVzcG9uc2USMgoGc3RhdHVzGAEgASgLMiIuaWRlbnRpdHkudjEuQWNjb3VudFN0YXR1c0V2aWRlbmNlIkUKEEFjY291bnRSZWZlcmVuY2USEgoKYWNjb3VudF9pZBgBIAEoCRIdChVhdXRob3JpdHlfaW5jYXJuYXRpb24YAiABKAkiewoTUmVzb2x2ZVNlbGZSZXNwb25zZRIyCgZzdGF0dXMYASABKAsyIi5pZGVudGl0eS52MS5BY2NvdW50U3RhdHVzRXZpZGVuY2USMAoJYWRtaXNzaW9uGAIgASgLMh0uaWRlbnRpdHkudjEuU2Vzc2lvbkFkbWlzc2lvbiK5AwoVQWNjb3VudFN0YXR1c0V2aWRlbmNlEi4KB2FjY291bnQYASABKAsyHS5pZGVudGl0eS52MS5BY2NvdW50UmVmZXJlbmNlEhMKC2NvbnN1bWVyX2lkGAIgASgJEjQKC2VsaWdpYmlsaXR5GAMgASgOMh8uaWRlbnRpdHkudjEuQWNjb3VudEVsaWdpYmlsaXR5EhgKEGFjY291bnRfcmV2aXNpb24YBCABKAQSFgoOc2VjdXJpdHlfZXBvY2gYBSABKAQSOQoVYXV0aGVudGljYXRpb25fY3V0b2ZmGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIdChVhdHRhY2htZW50X2dlbmVyYXRpb24YByABKAQSNwoTcmVhdHRhY2htZW50X2N1dG9mZhgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLb2JzZXJ2ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi8KC3ZhbGlkX3VudGlsGAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLyAQoQU2Vzc2lvbkFkbWlzc2lvbhIcChRhdXRob3JpdHlfc2Vzc2lvbl9pZBgBIAEoCRIuCgdwcm9maWxlGAIgASgOMh0uaWRlbnRpdHkudjEuQWRtaXNzaW9uUHJvZmlsZRIRCglwb2xpY3lfaWQYAyABKAkSFgoOcG9saWN5X3ZlcnNpb24YBCABKA0SNAoQYXV0aGVudGljYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLdmFsaWRfdW50aWwYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkcKE0lkZW50aXR5RXJyb3JEZXRhaWwSMAoGcmVhc29uGAEgASgOMiAuaWRlbnRpdHkudjEuSWRlbnRpdHlFcnJvclJlYXNvbiruAQoVQ2xvc3VyZVJlY2VpcHRPdXRjb21lEicKI0NMT1NVUkVfUkVDRUlQVF9PVVRDT01FX1VOU1BFQ0lGSUVEEAASKwonQ0xPU1VSRV9SRUNFSVBUX09VVENPTUVfTk9UX1BST1ZJU0lPTkVEEAESIgoeQ0xPU1VSRV9SRUNFSVBUX09VVENPTUVfRVJBU0VEEAISLgoqQ0xPU1VSRV9SRUNFSVBUX09VVENPTUVfUkVUQUlORURfQllfUE9MSUNZEAMSKwonQ0xPU1VSRV9SRUNFSVBUX09VVENPTUVfUkVQQUlSX1JFUVVJUkVEEAQqnAEKEkFjY291bnRFbGlnaWJpbGl0eRIjCh9BQ0NPVU5UX0VMSUdJQklMSVRZX1VOU1BFQ0lGSUVEEAASHgoaQUNDT1VOVF9FTElHSUJJTElUWV9BQ1RJVkUQARIhCh1BQ0NPVU5UX0VMSUdJQklMSVRZX1NVU1BFTkRFRBACEh4KGkFDQ09VTlRfRUxJR0lCSUxJVFlfQ0xPU0VEEAMqmQEKEEFkbWlzc2lvblByb2ZpbGUSIQodQURNSVNTSU9OX1BST0ZJTEVfVU5TUEVDSUZJRUQQABIxCi1BRE1JU1NJT05fUFJPRklMRV9QUk9WSURFUl9TRVNTSU9OX0NPTlRST0xfVjEQARIvCitBRE1JU1NJT05fUFJPRklMRV9JTkRFUEVOREVOVF9DT05USU5VSVRZX1YxEAIq2wMKE0lkZW50aXR5RXJyb3JSZWFzb24SJQohSURFTlRJVFlfRVJST1JfUkVBU09OX1VOU1BFQ0lGSUVEEAASKwonSURFTlRJVFlfRVJST1JfUkVBU09OX0FDQ09VTlRfU1VTUEVOREVEEAESKAokSURFTlRJVFlfRVJST1JfUkVBU09OX0FDQ09VTlRfQ0xPU0VEEAISLworSURFTlRJVFlfRVJST1JfUkVBU09OX1JFQVRUQUNITUVOVF9SRVFVSVJFRBADEj4KOklERU5USVRZX0VSUk9SX1JFQVNPTl9BVVRIRU5USUNBVElPTl9SRVFVSVJFRF9BRlRFUl9DVVRPRkYQBBIsCihJREVOVElUWV9FUlJPUl9SRUFTT05fSU5TVUZGSUNJRU5UX1BST09GEAUSKwonSURFTlRJVFlfRVJST1JfUkVBU09OX1JFQ09WRVJZX1JFUVVJUkVEEAYSKQolSURFTlRJVFlfRVJST1JfUkVBU09OX1JFUEFJUl9SRVFVSVJFRBAHEiIKHklERU5USVRZX0VSUk9SX1JFQVNPTl9DT05GTElDVBAIEisKJ0lERU5USVRZX0VSUk9SX1JFQVNPTl9BRE1JU1NJT05fRVhQSVJFRBAJMpwCCg9JZGVudGl0eVNlcnZpY2USUAoLUmVzb2x2ZVNlbGYSHy5pZGVudGl0eS52MS5SZXNvbHZlU2VsZlJlcXVlc3QaIC5pZGVudGl0eS52MS5SZXNvbHZlU2VsZlJlc3BvbnNlElYKDUdldFNlbGZTdGF0dXMSIS5pZGVudGl0eS52MS5HZXRTZWxmU3RhdHVzUmVxdWVzdBoiLmlkZW50aXR5LnYxLkdldFNlbGZTdGF0dXNSZXNwb25zZRJfChBHZXRBY2NvdW50U3RhdHVzEiQuaWRlbnRpdHkudjEuR2V0QWNjb3VudFN0YXR1c1JlcXVlc3QaJS5pZGVudGl0eS52MS5HZXRBY2NvdW50U3RhdHVzUmVzcG9uc2Uy2QIKFklkZW50aXR5Q2xvc3VyZVNlcnZpY2USaAoTTGlzdFBlbmRpbmdDbG9zdXJlcxInLmlkZW50aXR5LnYxLkxpc3RQZW5kaW5nQ2xvc3VyZXNSZXF1ZXN0GiguaWRlbnRpdHkudjEuTGlzdFBlbmRpbmdDbG9zdXJlc1Jlc3BvbnNlEn0KGkxpc3RSZXBhaXJSZXF1aXJlZENsb3N1cmVzEi4uaWRlbnRpdHkudjEuTGlzdFJlcGFpclJlcXVpcmVkQ2xvc3VyZXNSZXF1ZXN0Gi8uaWRlbnRpdHkudjEuTGlzdFJlcGFpclJlcXVpcmVkQ2xvc3VyZXNSZXNwb25zZRJWCg1SZXBvcnRDbG9zdXJlEiEuaWRlbnRpdHkudjEuUmVwb3J0Q2xvc3VyZVJlcXVlc3QaIi5pZGVudGl0eS52MS5SZXBvcnRDbG9zdXJlUmVzcG9uc2VCVVpTZ2l0aHViLmNvbS9hZ2VudC10ZWFtcy1haS9pZGVudGl0eS9wYWNrYWdlcy9jb250cmFjdHMvZ2VuL2dvL2lkZW50aXR5L3YxO2lkZW50aXR5djFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChppZGVudGl0eS92MS9pZGVudGl0eS5wcm90bxILaWRlbnRpdHkudjEiRQoaTGlzdFBlbmRpbmdDbG9zdXJlc1JlcXVlc3QSDQoFbGltaXQYASABKA0SGAoQYWZ0ZXJfYWNjb3VudF9pZBgCIAEoCSJ8ChtMaXN0UGVuZGluZ0Nsb3N1cmVzUmVzcG9uc2USPgoMcGFydGljaXBhbnRzGAEgAygLMiguaWRlbnRpdHkudjEuQ2xvc3VyZVBhcnRpY2lwYW50UmVmZXJlbmNlEh0KFW5leHRfYWZ0ZXJfYWNjb3VudF9pZBgCIAEoCSJMCiFMaXN0UmVwYWlyUmVxdWlyZWRDbG9zdXJlc1JlcXVlc3QSDQoFbGltaXQYASABKA0SGAoQYWZ0ZXJfYWNjb3VudF9pZBgCIAEoCSKDAQoiTGlzdFJlcGFpclJlcXVpcmVkQ2xvc3VyZXNSZXNwb25zZRI+CgxwYXJ0aWNpcGFudHMYASADKAsyKC5pZGVudGl0eS52MS5DbG9zdXJlUGFydGljaXBhbnRSZWZlcmVuY2USHQoVbmV4dF9hZnRlcl9hY2NvdW50X2lkGAIgASgJIqEBChtDbG9zdXJlUGFydGljaXBhbnRSZWZlcmVuY2USLgoHYWNjb3VudBgBIAEoCzIdLmlkZW50aXR5LnYxLkFjY291bnRSZWZlcmVuY2USGAoQY2xvc3VyZV9yZXZpc2lvbhgCIAEoBBIeChZwYXJ0aWNpcGFudF9nZW5lcmF0aW9uGAMgASgEEhgKEG1hbmlmZXN0X3ZlcnNpb24YBCABKA0iigEKFFJlcG9ydENsb3N1cmVSZXF1ZXN0Ej0KC3BhcnRpY2lwYW50GAEgASgLMiguaWRlbnRpdHkudjEuQ2xvc3VyZVBhcnRpY2lwYW50UmVmZXJlbmNlEjMKB291dGNvbWUYAiABKA4yIi5pZGVudGl0eS52MS5DbG9zdXJlUmVjZWlwdE91dGNvbWUiKQoVUmVwb3J0Q2xvc3VyZVJlc3BvbnNlEhAKCGFjY2VwdGVkGAEgASgIIi0KElJlc29sdmVTZWxmUmVxdWVzdBIXCg9pZGVtcG90ZW5jeV9rZXkYASABKAkiFgoUR2V0U2VsZlN0YXR1c1JlcXVlc3QiSwoVR2V0U2VsZlN0YXR1c1Jlc3BvbnNlEjIKBnN0YXR1cxgBIAEoCzIiLmlkZW50aXR5LnYxLkFjY291bnRTdGF0dXNFdmlkZW5jZSJJChdHZXRBY2NvdW50U3RhdHVzUmVxdWVzdBIuCgdhY2NvdW50GAEgASgLMh0uaWRlbnRpdHkudjEuQWNjb3VudFJlZmVyZW5jZSJOChhHZXRBY2NvdW50U3RhdHVzUmVzcG9uc2USMgoGc3RhdHVzGAEgASgLMiIuaWRlbnRpdHkudjEuQWNjb3VudFN0YXR1c0V2aWRlbmNlIkUKEEFjY291bnRSZWZlcmVuY2USEgoKYWNjb3VudF9pZBgBIAEoCRIdChVhdXRob3JpdHlfaW5jYXJuYXRpb24YAiABKAki1wIKFUFjY291bnRMaWZlY3ljbGVFdmVudBIVCg1jb250cmFjdF9uYW1lGAEgASgJEhgKEGNvbnRyYWN0X3ZlcnNpb24YAiABKA0SEAoIZXZlbnRfaWQYAyABKAkSLgoHYWNjb3VudBgEIAEoCzIdLmlkZW50aXR5LnYxLkFjY291bnRSZWZlcmVuY2USEwoLY29uc3VtZXJfaWQYBSABKAkSNAoEa2luZBgGIAEoDjImLmlkZW50aXR5LnYxLkFjY291bnRMaWZlY3ljbGVFdmVudEtpbmQSGAoQYWNjb3VudF9yZXZpc2lvbhgHIAEoBBIWCg5zZWN1cml0eV9lcG9jaBgIIAEoBBIdChVhdHRhY2htZW50X2dlbmVyYXRpb24YCSABKAQSLwoLb2NjdXJyZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wInsKE1Jlc29sdmVTZWxmUmVzcG9uc2USMgoGc3RhdHVzGAEgASgLMiIuaWRlbnRpdHkudjEuQWNjb3VudFN0YXR1c0V2aWRlbmNlEjAKCWFkbWlzc2lvbhgCIAEoCzIdLmlkZW50aXR5LnYxLlNlc3Npb25BZG1pc3Npb24iuQMKFUFjY291bnRTdGF0dXNFdmlkZW5jZRIuCgdhY2NvdW50GAEgASgLMh0uaWRlbnRpdHkudjEuQWNjb3VudFJlZmVyZW5jZRITCgtjb25zdW1lcl9pZBgCIAEoCRI0CgtlbGlnaWJpbGl0eRgDIAEoDjIfLmlkZW50aXR5LnYxLkFjY291bnRFbGlnaWJpbGl0eRIYChBhY2NvdW50X3JldmlzaW9uGAQgASgEEhYKDnNlY3VyaXR5X2Vwb2NoGAUgASgEEjkKFWF1dGhlbnRpY2F0aW9uX2N1dG9mZhgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHQoVYXR0YWNobWVudF9nZW5lcmF0aW9uGAcgASgEEjcKE3JlYXR0YWNobWVudF9jdXRvZmYYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi8KC29ic2VydmVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIvCgt2YWxpZF91bnRpbBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi8gEKEFNlc3Npb25BZG1pc3Npb24SHAoUYXV0aG9yaXR5X3Nlc3Npb25faWQYASABKAkSLgoHcHJvZmlsZRgCIAEoDjIdLmlkZW50aXR5LnYxLkFkbWlzc2lvblByb2ZpbGUSEQoJcG9saWN5X2lkGAMgASgJEhYKDnBvbGljeV92ZXJzaW9uGAQgASgNEjQKEGF1dGhlbnRpY2F0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi8KC3ZhbGlkX3VudGlsGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJHChNJZGVudGl0eUVycm9yRGV0YWlsEjAKBnJlYXNvbhgBIAEoDjIgLmlkZW50aXR5LnYxLklkZW50aXR5RXJyb3JSZWFzb24q7gEKFUNsb3N1cmVSZWNlaXB0T3V0Y29tZRInCiNDTE9TVVJFX1JFQ0VJUFRfT1VUQ09NRV9VTlNQRUNJRklFRBAAEisKJ0NMT1NVUkVfUkVDRUlQVF9PVVRDT01FX05PVF9QUk9WSVNJT05FRBABEiIKHkNMT1NVUkVfUkVDRUlQVF9PVVRDT01FX0VSQVNFRBACEi4KKkNMT1NVUkVfUkVDRUlQVF9PVVRDT01FX1JFVEFJTkVEX0JZX1BPTElDWRADEisKJ0NMT1NVUkVfUkVDRUlQVF9PVVRDT01FX1JFUEFJUl9SRVFVSVJFRBAEKqoBChlBY2NvdW50TGlmZWN5Y2xlRXZlbnRLaW5kEiwKKEFDQ09VTlRfTElGRUNZQ0xFX0VWRU5UX0tJTkRfVU5TUEVDSUZJRUQQABIpCiVBQ0NPVU5UX0xJRkVDWUNMRV9FVkVOVF9LSU5EX0FUVEFDSEVEEAESNAowQUNDT1VOVF9MSUZFQ1lDTEVfRVZFTlRfS0lORF9FTElHSUJJTElUWV9DSEFOR0VEEAIqnAEKEkFjY291bnRFbGlnaWJpbGl0eRIjCh9BQ0NPVU5UX0VMSUdJQklMSVRZX1VOU1BFQ0lGSUVEEAASHgoaQUNDT1VOVF9FTElHSUJJTElUWV9BQ1RJVkUQARIhCh1BQ0NPVU5UX0VMSUdJQklMSVRZX1NVU1BFTkRFRBACEh4KGkFDQ09VTlRfRUxJR0lCSUxJVFlfQ0xPU0VEEAMqmQEKEEFkbWlzc2lvblByb2ZpbGUSIQodQURNSVNTSU9OX1BST0ZJTEVfVU5TUEVDSUZJRUQQABIxCi1BRE1JU1NJT05fUFJPRklMRV9QUk9WSURFUl9TRVNTSU9OX0NPTlRST0xfVjEQARIvCitBRE1JU1NJT05fUFJPRklMRV9JTkRFUEVOREVOVF9DT05USU5VSVRZX1YxEAIq2wMKE0lkZW50aXR5RXJyb3JSZWFzb24SJQohSURFTlRJVFlfRVJST1JfUkVBU09OX1VOU1BFQ0lGSUVEEAASKwonSURFTlRJVFlfRVJST1JfUkVBU09OX0FDQ09VTlRfU1VTUEVOREVEEAESKAokSURFTlRJVFlfRVJST1JfUkVBU09OX0FDQ09VTlRfQ0xPU0VEEAISLworSURFTlRJVFlfRVJST1JfUkVBU09OX1JFQVRUQUNITUVOVF9SRVFVSVJFRBADEj4KOklERU5USVRZX0VSUk9SX1JFQVNPTl9BVVRIRU5USUNBVElPTl9SRVFVSVJFRF9BRlRFUl9DVVRPRkYQBBIsCihJREVOVElUWV9FUlJPUl9SRUFTT05fSU5TVUZGSUNJRU5UX1BST09GEAUSKwonSURFTlRJVFlfRVJST1JfUkVBU09OX1JFQ09WRVJZX1JFUVVJUkVEEAYSKQolSURFTlRJVFlfRVJST1JfUkVBU09OX1JFUEFJUl9SRVFVSVJFRBAHEiIKHklERU5USVRZX0VSUk9SX1JFQVNPTl9DT05GTElDVBAIEisKJ0lERU5USVRZX0VSUk9SX1JFQVNPTl9BRE1JU1NJT05fRVhQSVJFRBAJMpwCCg9JZGVudGl0eVNlcnZpY2USUAoLUmVzb2x2ZVNlbGYSHy5pZGVudGl0eS52MS5SZXNvbHZlU2VsZlJlcXVlc3QaIC5pZGVudGl0eS52MS5SZXNvbHZlU2VsZlJlc3BvbnNlElYKDUdldFNlbGZTdGF0dXMSIS5pZGVudGl0eS52MS5HZXRTZWxmU3RhdHVzUmVxdWVzdBoiLmlkZW50aXR5LnYxLkdldFNlbGZTdGF0dXNSZXNwb25zZRJfChBHZXRBY2NvdW50U3RhdHVzEiQuaWRlbnRpdHkudjEuR2V0QWNjb3VudFN0YXR1c1JlcXVlc3QaJS5pZGVudGl0eS52MS5HZXRBY2NvdW50U3RhdHVzUmVzcG9uc2Uy2QIKFklkZW50aXR5Q2xvc3VyZVNlcnZpY2USaAoTTGlzdFBlbmRpbmdDbG9zdXJlcxInLmlkZW50aXR5LnYxLkxpc3RQZW5kaW5nQ2xvc3VyZXNSZXF1ZXN0GiguaWRlbnRpdHkudjEuTGlzdFBlbmRpbmdDbG9zdXJlc1Jlc3BvbnNlEn0KGkxpc3RSZXBhaXJSZXF1aXJlZENsb3N1cmVzEi4uaWRlbnRpdHkudjEuTGlzdFJlcGFpclJlcXVpcmVkQ2xvc3VyZXNSZXF1ZXN0Gi8uaWRlbnRpdHkudjEuTGlzdFJlcGFpclJlcXVpcmVkQ2xvc3VyZXNSZXNwb25zZRJWCg1SZXBvcnRDbG9zdXJlEiEuaWRlbnRpdHkudjEuUmVwb3J0Q2xvc3VyZVJlcXVlc3QaIi5pZGVudGl0eS52MS5SZXBvcnRDbG9zdXJlUmVzcG9uc2VCVVpTZ2l0aHViLmNvbS9hZ2VudC10ZWFtcy1haS9pZGVudGl0eS9wYWNrYWdlcy9jb250cmFjdHMvZ2VuL2dvL2lkZW50aXR5L3YxO2lkZW50aXR5djFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message identity.v1.ListPendingClosuresRequest
@@ -300,6 +300,75 @@ export const AccountReferenceSchema: GenMessage<AccountReference> = /*@__PURE__*
   messageDesc(file_identity_v1_identity, 12);
 
 /**
+ * Ordinary recipient-scoped lifecycle envelope for the internal TEST candidate.
+ * The admitted contract name is identity.account.lifecycle and version is 1.
+ * Event and account IDs use canonical lowercase UUIDs. Counters are positive
+ * signed-64 values; occurrence is positive UTC time with millisecond precision.
+ * Account revision is not contiguous for an individual recipient. No event
+ * field supplies a status lease, human admission, claim token or acknowledgement.
+ *
+ * @generated from message identity.v1.AccountLifecycleEvent
+ */
+export type AccountLifecycleEvent = Message<"identity.v1.AccountLifecycleEvent"> & {
+  /**
+   * @generated from field: string contract_name = 1;
+   */
+  contractName: string;
+
+  /**
+   * @generated from field: uint32 contract_version = 2;
+   */
+  contractVersion: number;
+
+  /**
+   * @generated from field: string event_id = 3;
+   */
+  eventId: string;
+
+  /**
+   * @generated from field: identity.v1.AccountReference account = 4;
+   */
+  account?: AccountReference | undefined;
+
+  /**
+   * @generated from field: string consumer_id = 5;
+   */
+  consumerId: string;
+
+  /**
+   * @generated from field: identity.v1.AccountLifecycleEventKind kind = 6;
+   */
+  kind: AccountLifecycleEventKind;
+
+  /**
+   * @generated from field: uint64 account_revision = 7;
+   */
+  accountRevision: bigint;
+
+  /**
+   * @generated from field: uint64 security_epoch = 8;
+   */
+  securityEpoch: bigint;
+
+  /**
+   * @generated from field: uint64 attachment_generation = 9;
+   */
+  attachmentGeneration: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp occurred_at = 10;
+   */
+  occurredAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message identity.v1.AccountLifecycleEvent.
+ * Use `create(AccountLifecycleEventSchema)` to create a new message.
+ */
+export const AccountLifecycleEventSchema: GenMessage<AccountLifecycleEvent> = /*@__PURE__*/
+  messageDesc(file_identity_v1_identity, 13);
+
+/**
  * @generated from message identity.v1.ResolveSelfResponse
  */
 export type ResolveSelfResponse = Message<"identity.v1.ResolveSelfResponse"> & {
@@ -319,7 +388,7 @@ export type ResolveSelfResponse = Message<"identity.v1.ResolveSelfResponse"> & {
  * Use `create(ResolveSelfResponseSchema)` to create a new message.
  */
 export const ResolveSelfResponseSchema: GenMessage<ResolveSelfResponse> = /*@__PURE__*/
-  messageDesc(file_identity_v1_identity, 13);
+  messageDesc(file_identity_v1_identity, 14);
 
 /**
  * An authenticated observation, not a token. An ACTIVE value only permits use
@@ -388,7 +457,7 @@ export type AccountStatusEvidence = Message<"identity.v1.AccountStatusEvidence">
  * Use `create(AccountStatusEvidenceSchema)` to create a new message.
  */
 export const AccountStatusEvidenceSchema: GenMessage<AccountStatusEvidence> = /*@__PURE__*/
-  messageDesc(file_identity_v1_identity, 14);
+  messageDesc(file_identity_v1_identity, 15);
 
 /**
  * Issuance facts pinned to one product session together with status epochs and
@@ -440,7 +509,7 @@ export type SessionAdmission = Message<"identity.v1.SessionAdmission"> & {
  * Use `create(SessionAdmissionSchema)` to create a new message.
  */
 export const SessionAdmissionSchema: GenMessage<SessionAdmission> = /*@__PURE__*/
-  messageDesc(file_identity_v1_identity, 15);
+  messageDesc(file_identity_v1_identity, 16);
 
 /**
  * @generated from message identity.v1.IdentityErrorDetail
@@ -457,7 +526,7 @@ export type IdentityErrorDetail = Message<"identity.v1.IdentityErrorDetail"> & {
  * Use `create(IdentityErrorDetailSchema)` to create a new message.
  */
 export const IdentityErrorDetailSchema: GenMessage<IdentityErrorDetail> = /*@__PURE__*/
-  messageDesc(file_identity_v1_identity, 16);
+  messageDesc(file_identity_v1_identity, 17);
 
 /**
  * @generated from enum identity.v1.ClosureReceiptOutcome
@@ -499,6 +568,32 @@ export const ClosureReceiptOutcomeSchema: GenEnum<ClosureReceiptOutcome> = /*@__
   enumDesc(file_identity_v1_identity, 0);
 
 /**
+ * @generated from enum identity.v1.AccountLifecycleEventKind
+ */
+export enum AccountLifecycleEventKind {
+  /**
+   * @generated from enum value: ACCOUNT_LIFECYCLE_EVENT_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ACCOUNT_LIFECYCLE_EVENT_KIND_ATTACHED = 1;
+   */
+  ATTACHED = 1,
+
+  /**
+   * @generated from enum value: ACCOUNT_LIFECYCLE_EVENT_KIND_ELIGIBILITY_CHANGED = 2;
+   */
+  ELIGIBILITY_CHANGED = 2,
+}
+
+/**
+ * Describes the enum identity.v1.AccountLifecycleEventKind.
+ */
+export const AccountLifecycleEventKindSchema: GenEnum<AccountLifecycleEventKind> = /*@__PURE__*/
+  enumDesc(file_identity_v1_identity, 1);
+
+/**
  * @generated from enum identity.v1.AccountEligibility
  */
 export enum AccountEligibility {
@@ -527,7 +622,7 @@ export enum AccountEligibility {
  * Describes the enum identity.v1.AccountEligibility.
  */
 export const AccountEligibilitySchema: GenEnum<AccountEligibility> = /*@__PURE__*/
-  enumDesc(file_identity_v1_identity, 1);
+  enumDesc(file_identity_v1_identity, 2);
 
 /**
  * @generated from enum identity.v1.AdmissionProfile
@@ -556,7 +651,7 @@ export enum AdmissionProfile {
  * Describes the enum identity.v1.AdmissionProfile.
  */
 export const AdmissionProfileSchema: GenEnum<AdmissionProfile> = /*@__PURE__*/
-  enumDesc(file_identity_v1_identity, 2);
+  enumDesc(file_identity_v1_identity, 3);
 
 /**
  * Stable, non-sensitive Connect error detail. Unknown reasons fail closed.
@@ -620,7 +715,7 @@ export enum IdentityErrorReason {
  * Describes the enum identity.v1.IdentityErrorReason.
  */
 export const IdentityErrorReasonSchema: GenEnum<IdentityErrorReason> = /*@__PURE__*/
-  enumDesc(file_identity_v1_identity, 3);
+  enumDesc(file_identity_v1_identity, 4);
 
 /**
  * An internal TEST candidate. Credentials belong in authenticated RPC metadata,

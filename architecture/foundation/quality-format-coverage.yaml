@@ -32,6 +32,7 @@ routes:
       - .npmrc
       - .gitignore
       - pnpm-lock.yaml
+      - architecture/dependencies/nats-core-3.5.0.patch
       - packages/contracts/proto/identity/v1/identity.proto
       - packages/contracts/gen/go/go.mod
       - packages/contracts/gen/go/go.sum

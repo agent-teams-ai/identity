@@ -9,6 +9,7 @@ export const identityEntry = implement<IdentityCapabilities>()(
       accounts: dependencies.accounts,
       authentication: dependencies.authentication,
       closures: dependencies.closures,
+      events: dependencies.events,
     },
     capabilities: {},
   }),

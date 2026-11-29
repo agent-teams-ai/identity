@@ -15,6 +15,10 @@
       "sha256": "1be27cd028b08b42913e52ae0949ea0a64e700485a9afd4fd4c64ff081bebdfb"
     },
     {
+      "path": "architecture/dependencies/nats-core-3.5.0.patch",
+      "sha256": "0175d7c7af502ab0b9d632b82b6bbf39da53deb5ae9f5811fc90cd6ec58655db"
+    },
+    {
       "path": "architecture/scaffolding/identity-contracts.plan.json",
       "sha256": "6e081d61eb42d0f7ff8f71b440c756997b27356f9fbce9617954cc1b32c21c1b"
     },
@@ -40,11 +44,11 @@
     },
     {
       "path": "packages/contracts/gen/go/identity/v1/identity.pb.go",
-      "sha256": "6fd79aa4ccc3f899ebbb729ddb7b717b475414540542ef02a975407477106ea6"
+      "sha256": "572a8f23353a6ee8042e596eedadd1875a1c8513d74aa6d385edc86b53818cd5"
     },
     {
       "path": "packages/contracts/gen/go/identity/v1/identity_vectors_test.go",
-      "sha256": "a0ba5ac4c497c1dae69e66c09e000ad0c4bcd4bba0f56696bde3137fe291cddd"
+      "sha256": "3983ce3b358965f4eb96e8c7b56b9b6f53389b28e919680b30a334ccd0e7a2f5"
     },
     {
       "path": "packages/contracts/gen/go/identity/v1/identityv1connect/identity.connect.go",
@@ -52,11 +56,11 @@
     },
     {
       "path": "packages/contracts/proto/identity/v1/identity.proto",
-      "sha256": "543c240b8b935fca270d86455dd80f0b484603807f219e6cfbd02f7c7b3e37f0"
+      "sha256": "1782e82c4f0b3ddbd5ad62d7192a5835f60926c19432229d85c5f5574166270d"
     },
     {
       "path": "packages/contracts/src/features/protocol/contracts/gen/identity/v1/identity_pb.ts",
-      "sha256": "f7a46608c89a5c767e1aea0d8f776e5925d13c8f427c93c04b701f73cc16768e"
+      "sha256": "e2cb963410914ab3d31e4b116a37b8cb327695171d48657c9aba5c2862ff8538"
     },
     {
       "path": "packages/identity/src/features/account/adapters/outbound/migrations/0001_accounts.sql",
@@ -64,7 +68,7 @@
     },
     {
       "path": "pnpm-lock.yaml",
-      "sha256": "d7ccd232e131f1a5c1155ca0e898470d422ea68686d40cac6fa97ab24c306805"
+      "sha256": "b2cc8413e5f6985141ee8c71ef745eedd7a867fd839de822c27430e87ab0eea1"
     }
   ]
 }

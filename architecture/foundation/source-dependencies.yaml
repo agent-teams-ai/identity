@@ -61,6 +61,7 @@ boundaries:
     entrypoints:
       - packages/identity/src/features/account/contracts/account.ts
       - packages/identity/src/features/account/contracts/closure.ts
+      - packages/identity/src/features/account/contracts/events.ts
     dependencyMode: runtime
     allow:
       boundaries: []
@@ -73,6 +74,7 @@ boundaries:
     entrypoints:
       - packages/identity/src/features/account/adapters/inbound/direct-api.ts
       - packages/identity/src/features/account/adapters/inbound/direct-closure-api.ts
+      - packages/identity/src/features/account/adapters/inbound/direct-event-delivery.ts
       - packages/identity/src/features/account/adapters/inbound/keycloak-authentication.ts
       - packages/identity/src/features/account/adapters/inbound/keycloak-jwks.ts
       - packages/identity/src/features/account/adapters/inbound/keycloak-profile.ts
@@ -80,13 +82,19 @@ boundaries:
       - packages/identity/src/features/account/adapters/outbound/postgres-store.ts
       - packages/identity/src/features/account/adapters/outbound/postgres-outbox.ts
       - packages/identity/src/features/account/adapters/outbound/postgres-closures.ts
+      - packages/identity/src/features/account/adapters/outbound/jetstream-events.ts
     dependencyMode: runtime
     allow:
       boundaries:
         - identity.domain
         - identity.application
         - identity.contracts
+        - contracts.api
       packages:
+        - "@agent-teams/identity-contracts"
+        - "@bufbuild/protobuf"
+        - "@nats-io/jetstream"
+        - "@nats-io/transport-node"
         - pg
         - jose
         - uuid
@@ -243,6 +251,7 @@ boundaries:
     entrypoints:
       - apps/server/src/main.ts
       - apps/server/src/composition/configuration.ts
+      - apps/server/src/composition/event-delivery.ts
       - apps/server/src/composition/server.contracts.ts
       - apps/server/src/composition/server.declaration.ts
       - apps/server/src/composition/server.module.ts
@@ -264,6 +273,7 @@ boundaries:
       builtins:
         - node:fs/promises
         - node:process
+        - node:timers/promises
       runtimeReferences: []
   - id: identity.tests
     roots:
@@ -334,6 +344,8 @@ boundaries:
         - "@connectrpc/connect"
         - "@connectrpc/connect-node"
         - "@bufbuild/protobuf"
+        - "@nats-io/jetstream"
+        - "@nats-io/transport-node"
         - pg
         - uuid
         - "@agent-teams/identity-core"

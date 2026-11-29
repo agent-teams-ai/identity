@@ -2,12 +2,53 @@ import type { createIdentity } from "@agent-teams/identity-core";
 
 type AuthenticationConfig = Parameters<typeof createIdentity>[0]["authentication"];
 type Client = AuthenticationConfig["clients"][number];
+type Delivery = NonNullable<Parameters<typeof createIdentity>[0]["delivery"]>;
 
 export interface ServerConfiguration {
   readonly databaseUrl: string;
   readonly host: string;
   readonly port: number;
   readonly authentication: AuthenticationConfig;
+  readonly delivery?: Delivery;
+}
+
+function delivery(raw: string | undefined, testMode: boolean): Delivery {
+  if (raw === undefined) {
+    return [];
+  }
+  if (Buffer.byteLength(raw, "utf8") > 32_768) {
+    throw new TypeError("Lifecycle recipients configuration is too large");
+  }
+  const values: unknown = JSON.parse(raw);
+  if (!Array.isArray(values) || values.length === 0 || values.length > 16) {
+    throw new TypeError("Invalid lifecycle recipients configuration");
+  }
+  return values.map((value: unknown) => {
+    if (
+      value === null ||
+      typeof value !== "object" ||
+      !("consumerId" in value) ||
+      typeof value.consumerId !== "string" ||
+      !("serverUrl" in value) ||
+      typeof value.serverUrl !== "string" ||
+      !("user" in value) ||
+      typeof value.user !== "string" ||
+      !("password" in value) ||
+      typeof value.password !== "string" ||
+      !("stream" in value) ||
+      typeof value.stream !== "string"
+    ) {
+      throw new TypeError("Invalid lifecycle recipient");
+    }
+    return {
+      consumerId: value.consumerId,
+      serverUrl: value.serverUrl,
+      user: value.user,
+      password: value.password,
+      stream: value.stream,
+      testMode,
+    };
+  });
 }
 
 function required(value: string | undefined, name: string): string {
@@ -104,6 +145,7 @@ export function serverConfiguration(
     databaseUrl,
     host: environment.IDENTITY_HOST ?? "127.0.0.1",
     port,
+    delivery: delivery(environment.IDENTITY_LIFECYCLE_RECIPIENTS_JSON, testMode),
     authentication: {
       issuer,
       authorityId: "keycloak-primary",

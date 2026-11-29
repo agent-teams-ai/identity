@@ -19,9 +19,13 @@
     "test": "pnpm -w test"
   },
   "dependencies": {
+    "@agent-teams/identity-contracts": "workspace:*",
+    "@bufbuild/protobuf": "catalog:",
     "@get-modular/assembly": "catalog:",
     "@get-modular/core": "catalog:",
     "@get-modular/resources": "catalog:",
+    "@nats-io/jetstream": "catalog:",
+    "@nats-io/transport-node": "catalog:",
     "jose": "catalog:",
     "pg": "catalog:",
     "uuid": "catalog:"

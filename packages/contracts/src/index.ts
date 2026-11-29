@@ -2,6 +2,9 @@ export {
   AccountEligibility,
   AccountEligibilitySchema,
   AccountReferenceSchema,
+  AccountLifecycleEventSchema,
+  AccountLifecycleEventKind,
+  AccountLifecycleEventKindSchema,
   AccountStatusEvidenceSchema,
   AdmissionProfile,
   AdmissionProfileSchema,
@@ -30,6 +33,7 @@ export {
 
 export type {
   AccountReference,
+  AccountLifecycleEvent,
   ClosureParticipantReference,
   ListPendingClosuresRequest,
   ListPendingClosuresResponse,

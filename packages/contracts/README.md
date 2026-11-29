@@ -112,3 +112,20 @@ roles/SCM permissions, coordinate concurrent refresh and handle provider
 logout/unknown external effects. No helper call upgrades product access.
 Consumer integration and a published signed SDK artifact remain separate
 qualification gates; this package is still private and version `0.0.0`.
+
+## Ordinary lifecycle envelope
+
+`AccountLifecycleEvent` version 1 carries the immutable event ID, exact account
+and authority incarnation, recipient, kind, occurrence time and three lossless
+64-bit counters. Account revisions need not be contiguous for one recipient.
+An event has no human admission, status-validity window, outbox claim, broker
+sequence or acknowledgement token. The recipient authenticates its configured
+transport, records its durable floor, then reconciles current evidence through
+the separately authorized status RPC.
+
+The shared `account-lifecycle-v1.json` vector is authored alongside both native
+language tests. Existing pinned generators still own only the three declared
+bindings. Unknown/default fields remain explicit in wire tests; a consumer must
+reject unsupported envelope contracts before changing its state. The
+[ordinary delivery runbook](../../docs/operations/lifecycle-delivery.md) states
+the static ownership and qualification limits.

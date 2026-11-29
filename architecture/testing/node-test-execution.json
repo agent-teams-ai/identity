@@ -186,6 +186,20 @@
       "file": ".test-build/apps/server/tests/features/http/connect-http.test.js",
       "names": ["incomplete HTTP bodies release sockets through one shared shutdown"],
       "kind": "test"
+    },
+    {
+      "file": ".test-build/packages/contracts/tests/features/protocol/wire.test.js",
+      "names": [
+        "identity v1 lifecycle envelope preserves recipient scope and noncontiguous 64-bit counters"
+      ],
+      "kind": "test"
+    },
+    {
+      "file": ".test-build/apps/server/tests/features/http/event-delivery.test.js",
+      "names": [
+        "delivery readiness retains uncertainty through empty polls until an acknowledged delivery"
+      ],
+      "kind": "test"
     }
   ],
   "exceptions": []

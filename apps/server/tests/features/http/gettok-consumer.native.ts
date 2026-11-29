@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
 import { startServer } from "../../../src/composition/server.root.js";
+import { createNativeNats } from "./native-nats.js";
 
 // This native entry owns the real Identity service while GetTok's production BFF,
 // PostgreSQL stores and browser run in its child test. All inputs target disposable
@@ -87,7 +88,9 @@ const interrupt = (): void => {
 process.once("SIGINT", interrupt);
 process.once("SIGTERM", interrupt);
 
+const broker = await createNativeNats(interruption.signal);
 const server = await startServer({
+  delivery: [broker.recipient],
   databaseUrl,
   host: "127.0.0.1",
   port: 18183,
@@ -107,6 +110,9 @@ const server = await startServer({
       { kind: "terminal-workload", clientId: "gettok-test-terminal", consumerId: "gettok" },
     ],
   },
+}).catch(async (error: unknown) => {
+  await broker.close();
+  throw error;
 });
 
 try {
@@ -130,8 +136,15 @@ try {
         cwd: resolve(gettok, "backend"),
         env: {
           ...process.env,
+          ...broker.environment,
           GETTOK_NATIVE_IDENTITY_URL: server.address,
           GETTOK_NATIVE_ORIGIN: "http://127.0.0.1:18182",
+          GETTOK_NATIVE_PROVIDER_SESSION_COMMAND: JSON.stringify([
+            process.execPath,
+            resolve(
+              ".test-build/apps/server/tests/features/http/provider-session-control.native.js",
+            ),
+          ]),
           GETTOK_NATIVE_LIFECYCLE_COMMAND: JSON.stringify([
             process.execPath,
             resolve(
@@ -185,6 +198,8 @@ try {
   let completed = 0;
   let browser = false;
   let closure = false;
+  let lifecycle = false;
+  let providerLogout = false;
   for (const line of stdout.trim().split("\n")) {
     const event: unknown = JSON.parse(line);
     assert.ok(event !== null && typeof event === "object" && "Action" in event);
@@ -208,11 +223,33 @@ try {
       ) {
         closure = true;
       }
+      if (
+        "Output" in event &&
+        typeof event.Output === "string" &&
+        event.Output.includes('"nativeGetTokLifecycle":"passed"')
+      ) {
+        lifecycle = true;
+      }
+      if (
+        "Output" in event &&
+        typeof event.Output === "string" &&
+        event.Output.includes('"nativeGetTokProviderLogout":"passed"')
+      ) {
+        providerLogout = true;
+      }
     }
   }
   assert.equal(completed, 1, "The exact native GetTok test must finish successfully once");
   assert.ok(browser, "The actual browser must publish its bounded completion witness");
   assert.ok(closure, "Actual terminal delivery must publish its bounded closure witness");
+  assert.ok(
+    lifecycle,
+    "Actual ordinary delivery must publish its durable inbox and ACK-loss witness",
+  );
+  assert.ok(
+    providerLogout,
+    "Native logout without notification must preserve the original horizon",
+  );
   process.stdout.write(
     `${JSON.stringify({
       nativeGetTokConsumer: "passed",
@@ -220,6 +257,9 @@ try {
       transport: "actual-connect-and-http",
       browser: "actual-chromium",
       terminalClosure: "passed",
+      ordinaryLifecycle: "passed",
+      broker: "actual-nats-jetstream",
+      providerNativeLogout: "original-horizon-with-fresh-active-status",
       independentContinuity: "not-admitted",
     })}\n`,
   );
@@ -227,7 +267,11 @@ try {
   try {
     assert.ok((await server.close()).complete, "Native Identity resources must close completely");
   } finally {
-    process.removeListener("SIGINT", interrupt);
-    process.removeListener("SIGTERM", interrupt);
+    try {
+      await broker.close();
+    } finally {
+      process.removeListener("SIGINT", interrupt);
+      process.removeListener("SIGTERM", interrupt);
+    }
   }
 }

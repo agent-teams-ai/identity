@@ -1,0 +1,15 @@
+{
+  "contractName": "identity.account.lifecycle",
+  "contractVersion": 1,
+  "eventId": "019acf27-a591-7000-8000-000000000002",
+  "account": {
+    "accountId": "019acf27-a591-7000-8000-000000000001",
+    "authorityIncarnation": "fixture-authority-v1"
+  },
+  "consumerId": "gettok",
+  "kind": "ACCOUNT_LIFECYCLE_EVENT_KIND_ELIGIBILITY_CHANGED",
+  "accountRevision": "9007199254740997",
+  "securityEpoch": "9007199254740993",
+  "attachmentGeneration": "9007199254740995",
+  "occurredAt": "2026-11-28T22:00:00.123Z"
+}

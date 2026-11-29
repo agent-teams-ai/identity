@@ -132,3 +132,67 @@ func TestClosureReceiptUnknownAndAbsentValuesRemainExplicit(t *testing.T) {
 		t.Fatal("an absent acknowledgement must not become accepted")
 	}
 }
+
+// TestLifecycleEventWireVector preserves the same immutable envelope used by TypeScript.
+func TestLifecycleEventWireVector(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/account-lifecycle-v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var value AccountLifecycleEvent
+	if err := protojson.Unmarshal(data, &value); err != nil {
+		t.Fatal(err)
+	}
+	if value.ContractName != "identity.account.lifecycle" || value.ContractVersion != 1 || value.EventId != "019acf27-a591-7000-8000-000000000002" {
+		t.Fatal("event contract or immutable identity changed")
+	}
+	if value.GetAccount().GetAccountId() != "019acf27-a591-7000-8000-000000000001" || value.GetAccount().GetAuthorityIncarnation() != "fixture-authority-v1" || value.ConsumerId != "gettok" {
+		t.Fatal("event account or recipient scope changed")
+	}
+	if value.Kind != AccountLifecycleEventKind_ACCOUNT_LIFECYCLE_EVENT_KIND_ELIGIBILITY_CHANGED || value.AccountRevision != 9007199254740997 || value.SecurityEpoch != 9007199254740993 || value.AttachmentGeneration != 9007199254740995 {
+		t.Fatal("event kind or a lossless counter changed")
+	}
+	if value.GetOccurredAt().GetNanos() != 123000000 {
+		t.Fatal("event occurrence precision changed")
+	}
+	wire, err := proto.Marshal(&value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded AccountLifecycleEvent
+	if err := proto.Unmarshal(wire, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if !proto.Equal(&value, &decoded) {
+		t.Fatal("binary round trip changed lifecycle facts")
+	}
+	encoded, err := protojson.Marshal(&value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rendered map[string]any
+	if err := json.Unmarshal(encoded, &rendered); err != nil {
+		t.Fatal(err)
+	}
+	if rendered["accountRevision"] != "9007199254740997" || rendered["securityEpoch"] != "9007199254740993" || rendered["attachmentGeneration"] != "9007199254740995" {
+		t.Fatal("event uint64 JSON must remain decimal strings")
+	}
+}
+
+// TestLifecycleEventUnknownAndAbsentValuesRemainExplicit never supplies missing lifecycle evidence.
+func TestLifecycleEventUnknownAndAbsentValuesRemainExplicit(t *testing.T) {
+	var unknown AccountLifecycleEvent
+	if err := protojson.Unmarshal([]byte(`{"kind":99}`), &unknown); err != nil {
+		t.Fatal(err)
+	}
+	if unknown.Kind != AccountLifecycleEventKind(99) {
+		t.Fatal("unknown event kind was coerced into a supported transition")
+	}
+	var absent AccountLifecycleEvent
+	if err := protojson.Unmarshal([]byte(`{}`), &absent); err != nil {
+		t.Fatal(err)
+	}
+	if absent.Kind != AccountLifecycleEventKind_ACCOUNT_LIFECYCLE_EVENT_KIND_UNSPECIFIED || absent.Account != nil || absent.OccurredAt != nil || absent.ContractVersion != 0 {
+		t.Fatal("missing lifecycle evidence must remain missing")
+	}
+}
