@@ -1,0 +1,160 @@
+name: Review Router neighboring E2E fixtures
+
+on:
+  push:
+    branches: [qualification/rr-neighbor-fixtures-20261129]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rr-neighbor-fixtures-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RR_QUALIFIED_COMMIT: a518fed7009a104412586434f81c4e7bd143bb9e
+  RR_QUALIFIED_TREE: 9110a46b2b1e45db1fd54ff4a1f8cb9815d4556b
+
+# Mirror the two owning jobs from this immutable consumer revision.
+# Only checkout coordinates, qualification runner selection and custody guards differ.
+# Their native tools, service digests, test commands and budgets are unchanged.
+jobs:
+  provider_accounts_c1:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.10@sha256:7958605b474b3d264a969cb3a123d6aa00ad1e1fe9da8a69984dabb704d93317
+        env:
+          POSTGRES_USER: fixture_owner
+          POSTGRES_DB: rr_gateway_test_c1_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U fixture_owner -d rr_gateway_test_c1_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://fixture_owner@127.0.0.1:5432/rr_gateway_test_c1_ci
+      RR_PROVIDER_ACCOUNTS_PG_TEST_URL: postgresql://fixture_owner@127.0.0.1:5432/rr_gateway_test_c1_ci
+      RR_PROVIDER_ACCOUNTS_PG_TEST: "1"
+      RR_PROVIDER_ACCOUNTS_DISPOSABLE_CLUSTER: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: 777genius/review-router-ai
+          ref: a518fed7009a104412586434f81c4e7bd143bb9e
+          persist-credentials: false
+      - name: Verify exact reviewed consumer
+        run: |
+          test "$(git rev-parse HEAD)" = "$RR_QUALIFIED_COMMIT"
+          test "$(git rev-parse HEAD^{tree})" = "$RR_QUALIFIED_TREE"
+          git diff --exit-code HEAD
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.21.0
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@11.28.7
+          node scripts/install-private-dependencies.mjs --frozen-lockfile
+      - name: Prepare pinned native TypeScript compiler
+        run: pnpm compiler:prepare
+      - name: Generate and validate actual Prisma schema
+        run: |
+          pnpm --filter @reviewrouter/platform-db db:generate
+          pnpm --filter @reviewrouter/platform-db exec prisma validate --config prisma.config.ts
+      - name: Qualify source boundaries and feature
+        run: |
+          pnpm architecture:check
+          pnpm --filter @reviewrouter/features-provider-accounts typecheck
+          pnpm --filter @reviewrouter/features-provider-accounts build
+          pnpm --filter @reviewrouter/features-provider-accounts test
+      - name: Use the disposable PostgreSQL client's psql
+        env:
+          PG_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/provider-accounts-bin"
+          printf '#!/bin/sh\nexec docker exec -i "%s" psql "$@"\n' "$PG_CONTAINER_ID" > "$RUNNER_TEMP/provider-accounts-bin/psql"
+          chmod 755 "$RUNNER_TEMP/provider-accounts-bin/psql"
+          echo "$RUNNER_TEMP/provider-accounts-bin" >> "$GITHUB_PATH"
+      - name: Apply all historical migrations and verify real PostgreSQL contracts
+        run: pnpm --filter @reviewrouter/features-provider-accounts test:postgres
+      - name: Verify final source custody
+        if: always()
+        run: |
+          test "$(git rev-parse HEAD)" = "$RR_QUALIFIED_COMMIT"
+          test "$(git rev-parse HEAD^{tree})" = "$RR_QUALIFIED_TREE"
+          git diff --exit-code HEAD
+
+  operator_grants_s:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.10@sha256:7958605b474b3d264a969cb3a123d6aa00ad1e1fe9da8a69984dabb704d93317
+        env:
+          POSTGRES_USER: fixture_owner
+          POSTGRES_DB: rr_gateway_test_s_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U fixture_owner -d rr_gateway_test_s_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      policy_postgres:
+        image: postgres:17.10@sha256:7958605b474b3d264a969cb3a123d6aa00ad1e1fe9da8a69984dabb704d93317
+        env:
+          POSTGRES_USER: fixture_owner
+          POSTGRES_DB: rr_gateway_test_c2b_policy_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: [5433:5432]
+        options: >-
+          --health-cmd "pg_isready -U fixture_owner -d rr_gateway_test_c2b_policy_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://fixture_owner@127.0.0.1:5432/rr_gateway_test_s_ci
+      RR_S_OPERATOR_GRANTS_PG_TEST_URL: postgresql://fixture_owner@127.0.0.1:5432/rr_gateway_test_s_ci
+      RR_S_OPERATOR_GRANTS_PG_TEST: "1"
+      RR_S_OPERATOR_GRANTS_DISPOSABLE_CLUSTER: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: 777genius/review-router-ai
+          ref: a518fed7009a104412586434f81c4e7bd143bb9e
+          persist-credentials: false
+      - name: Verify exact reviewed consumer
+        run: |
+          test "$(git rev-parse HEAD)" = "$RR_QUALIFIED_COMMIT"
+          test "$(git rev-parse HEAD^{tree})" = "$RR_QUALIFIED_TREE"
+          git diff --exit-code HEAD
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.21.0
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@11.28.7
+          node scripts/install-private-dependencies.mjs --frozen-lockfile
+      - name: Generate actual Prisma client
+        run: pnpm --filter @reviewrouter/platform-db db:generate
+      - name: Apply all historical migrations to disposable PostgreSQL
+        run: pnpm --filter @reviewrouter/platform-db db:migrate:deploy
+      - name: Qualify real PostgreSQL grants through controlled Gateway HTTP
+        run: pnpm exec vitest run apps/api/src/account-gateway-operator-grants.postgres.test.ts
+      - name: Qualify inherited policy and CAS in isolated PostgreSQL
+        env:
+          RR_REVIEW_CONFIG_GATEWAY_PG_TEST: "1"
+          RR_REVIEW_CONFIG_GATEWAY_DISPOSABLE_CLUSTER: "1"
+          RR_REVIEW_CONFIG_GATEWAY_PG_TEST_URL: postgresql://fixture_owner@127.0.0.1:5433/rr_gateway_test_c2b_policy_ci
+        run: pnpm exec vitest run packages/features/review-config/src/tests/gateway-configuration.postgres.test.ts
+      - name: Verify final source custody
+        if: always()
+        run: |
+          test "$(git rev-parse HEAD)" = "$RR_QUALIFIED_COMMIT"
+          test "$(git rev-parse HEAD^{tree})" = "$RR_QUALIFIED_TREE"
+          git diff --exit-code HEAD
