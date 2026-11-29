@@ -1,4 +1,4 @@
-# DRAFT: exact consumer 224241d2 and reviewed immutable Identity candidate 5b51856e.
+# DRAFT: exact consumer 25d62051 and reviewed immutable Identity candidate 5b51856e.
 # Joined runtime qualification remains pending; execution stays disabled until final review.
 # Materialize the public SDK and native fixture lock; no provider/browser/PG tests.
 name: Review Router Exact Identity SDK Materialization
@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      SOURCE_REVISION: 224241d2042e2650e9e446e261c40db918807b80
-      SOURCE_TREE: 8603bc24af5f814d27deb7f609d0ef9e26f50179
+      SOURCE_REVISION: 25d62051ca23acb5dfde99f0a07992d6d1d52e9a
+      SOURCE_TREE: 1e5bdb10bb50c05f4461537eaffb2fc552d84f82
       SOURCE_BLOB_COUNT: "5160"
       SOURCE_LOCK_BLOB_SHA: 146fdab844b5c5dd0c161574bf77bad37aee2649
       SOURCE_LOCK_SHA256: edbc4cb023fe36e5fae0d2be9eef5f83cd66568f0110f116285743b278eedbec
@@ -30,11 +30,11 @@ jobs:
       PRODUCER_REVISION: 5b51856e8936d2f345ff1219cfde548162c8208d
       PRODUCER_TREE: 05c6233e6c8890dc1b8868c95735ac55772578d6
       PRODUCER_BLOB_COUNT: "210"
-      INPUT_BLOB_SHA: 7e4363ecb79f3d34c0299b05bd5e64222d092a53
-      INPUT_SHA256: 1b9fd357f9845dbed43ed493b56586027e590903eb936e2a222ca20564b08fc1
-      INPUT_MANIFEST_SHA256: d4a4f7ea39ed596ac36b79f0922fa3ad39f498c129deaf414e724ccb3667bf67
-      INPUT_BYTES: "45666"
-      COMBINED_TREE: 8834f50fa8cb7465cab90a385d17a09349424b76
+      INPUT_BLOB_SHA: 966aa7613b6703f10dffd8d6e7146fa038271c5f
+      INPUT_SHA256: 5ad82b0ca0170639c5decf6ed4e327736156277649f1c4f000eceaf193d24c5e
+      INPUT_MANIFEST_SHA256: 0945c25285258f51a681ac66a031dbe85fd1b17af25e135996da24126a4c5a36
+      INPUT_BYTES: "46818"
+      COMBINED_TREE: 3004def5540821049a23d42fe71ebe92b0f92ec7
       REVIEW_ROUTER_REQUIRE_OFFLINE_PRISMA: "1"
       GOMAXPROCS: "2"
       GOMEMLIMIT: 2048MiB
@@ -42,6 +42,8 @@ jobs:
         .github/workflows/identity-r0-e2e.yml
         scripts/identity-r0-e2e/src/config.ts
       LINT_PATHS: |
+        packages/features/auth/src/infrastructure/prisma/central-session-records.ts
+        packages/features/auth/src/infrastructure/prisma/personal-workspace.ts
         packages/features/auth/src/infrastructure/prisma/prisma-central-session-store.ts
         packages/features/auth/src/infrastructure/prisma/prisma-central-session-transaction.ts
         packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts
@@ -111,7 +113,7 @@ jobs:
           assert paths == [".github/workflows/identity-r0-e2e.yml", "scripts/identity-r0-e2e/src/config.ts"]
           lock_path = "scripts/identity-r0-e2e/pnpm-lock.yaml"
           lint_paths = os.environ["LINT_PATHS"].splitlines()
-          assert lint_paths == ["packages/features/auth/src/infrastructure/prisma/prisma-central-session-store.ts","packages/features/auth/src/infrastructure/prisma/prisma-central-session-transaction.ts","packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts","scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts","scripts/identity-r0-e2e/src/closure.ts","scripts/identity-r0-e2e/src/live-proof-restart.ts","scripts/identity-r0-e2e/src/live-proof.ts","scripts/identity-r0-e2e/src/native.ts","scripts/identity-r0-e2e/src/realm.ts","scripts/identity-r0-e2e/src/source-custody.ts","scripts/identity-r0-e2e/src/transaction.ts"]
+          assert lint_paths == ["packages/features/auth/src/infrastructure/prisma/central-session-records.ts","packages/features/auth/src/infrastructure/prisma/personal-workspace.ts","packages/features/auth/src/infrastructure/prisma/prisma-central-session-store.ts","packages/features/auth/src/infrastructure/prisma/prisma-central-session-transaction.ts","packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts","scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts","scripts/identity-r0-e2e/src/closure.ts","scripts/identity-r0-e2e/src/live-proof-restart.ts","scripts/identity-r0-e2e/src/live-proof.ts","scripts/identity-r0-e2e/src/native.ts","scripts/identity-r0-e2e/src/realm.ts","scripts/identity-r0-e2e/src/source-custody.ts","scripts/identity-r0-e2e/src/transaction.ts"]
 
           def encoded(value):
               return (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode()
