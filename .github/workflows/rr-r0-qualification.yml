@@ -26,11 +26,11 @@ jobs:
       SOURCE_LOCK_BLOB_SHA: 146fdab844b5c5dd0c161574bf77bad37aee2649
       SOURCE_LOCK_SHA256: edbc4cb023fe36e5fae0d2be9eef5f83cd66568f0110f116285743b278eedbec
       SOURCE_BLOB_COUNT: "5162"
-      UI_COMBINED_TREE: d5b0cb75b741d6eed52e155222f2ef7c39a0b763
-      UI_BLOB_SHA: f3edd24287c793590c489d76fb02be7133694bf6
-      UI_SHA256: cf4bd2e64eae21a17e1a76e8a70fc6ce79567e7eedcb80dd66fc7742fda49369
-      UI_MANIFEST_SHA256: 6065a5d6942b4ab92a883dbe99f267bfa9728421347ea1de7949f771e47bd3a1
-      UI_BYTES: "102813"
+      UI_COMBINED_TREE: 99ebd4d91de52758432caa5c8e875c0b106b3650
+      UI_BLOB_SHA: 4470bb9903c16aee69691daeef3bf4e1210dc073
+      UI_SHA256: 3e0726caab548bb44455e0d68fd42628b496c3d22e89243295b7c6c489ae88fd
+      UI_MANIFEST_SHA256: 08e7fbe1a8c420015195912c5e5e4370dfbcdc90c2b1b301071159e1f01ebe1d
+      UI_BYTES: "107837"
       RETAINED_R4_BLOB_SHA: 14c74682ea4333937e0fefb8c58a6457e8f14f7a
       RETAINED_R4_SHA256: 91324ad00e4d07ea03cdedab04473e9513f85f0e5204a390e40611304e04f4e2
       RETAINED_R4_BYTES: "76382"
@@ -1228,9 +1228,22 @@ jobs:
           def validate_failure(value):
               if value is None:
                   return
-              assert set(value).issubset({"stage", "errorClass", "file", "line", "column", "frames"})
+              assert set(value).issubset({"stage", "errorClass", "file", "line", "column", "frames", "staleDisconnect"})
               assert value["stage"] in {"source-custody", "owned-database", "owning-migrations", "actual-web-process", "actual-browser-matrix", "server-network-observation", "source-after-cleanup"}
               assert value["errorClass"] in {"Error", "AssertionError", "TypeError", "TimeoutError", "AbortError", "UnknownError"}
+              if "staleDisconnect" in value:
+                  evidence = value["staleDisconnect"]
+                  assert value["stage"] == "actual-browser-matrix"
+                  assert isinstance(evidence, dict) and set(evidence) == {"code", "status"}
+                  code, status = evidence["code"], evidence["status"]
+                  pending_codes = {"forward-pending", "response-pending", "no-response"}
+                  redirect_codes = {"303-connected", "303-declined", "303-disconnected", "303-sign-in", "303-conflict", "303-expired", "303-unavailable", "303-other"}
+                  assert code in pending_codes | redirect_codes | {"not-303"}
+                  if code in pending_codes:
+                      assert status is None
+                  else:
+                      assert type(status) is int and 100 <= status <= 599
+                      assert (status == 303) if code in redirect_codes else (status != 303)
               if "file" in value:
                   assert value["file"] in {Path(path).name for path in paths if path.endswith(".ts")}
                   assert 1 <= value["line"] <= 9999999 and 1 <= value["column"] <= 9999999
