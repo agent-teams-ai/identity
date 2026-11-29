@@ -98,6 +98,9 @@ jobs:
           fi
           cp "$preflight_dir/topology.original.json" architecture/foundation/quality-source-topology.json
           capture build 180s log pnpm build
+          if test "$preflight_last_status" -eq 0; then
+            capture consumer-status-guard 30s log node --test .test-build/packages/contracts/tests/features/protocol/consumer-session.test.js
+          fi
           capture static 180s log pnpm check:static
           capture contracts 180s log pnpm contracts:check
           capture format-qualify 180s log pnpm format:qualify
@@ -135,7 +138,7 @@ jobs:
             < "$RUNNER_TEMP/identity-terminal-results.tsv" > "$preflight_dir/results.json"
           (
             cd "$preflight_dir"
-            for path in topology.original.json topology.projected.json topology.diff topology-compare.log project-topology.log build.log static.log contracts.log format-qualify.log format.log gofmt.diff buf.diff source.diff results.json; do
+            for path in topology.original.json topology.projected.json topology.diff topology-compare.log project-topology.log build.log consumer-status-guard.log static.log contracts.log format-qualify.log format.log gofmt.diff buf.diff source.diff results.json; do
               if test -f "$path"; then sha256sum "$path"; fi
             done
           ) | jq -Rn '[inputs | capture("^(?<sha256>[0-9a-f]{64})  (?<path>.+)$")]' \
@@ -159,6 +162,7 @@ jobs:
             ${{ runner.temp }}/identity-terminal-preflight/topology-compare.log
             ${{ runner.temp }}/identity-terminal-preflight/project-topology.log
             ${{ runner.temp }}/identity-terminal-preflight/build.log
+            ${{ runner.temp }}/identity-terminal-preflight/consumer-status-guard.log
             ${{ runner.temp }}/identity-terminal-preflight/static.log
             ${{ runner.temp }}/identity-terminal-preflight/contracts.log
             ${{ runner.temp }}/identity-terminal-preflight/format-qualify.log

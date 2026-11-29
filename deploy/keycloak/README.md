@@ -53,9 +53,10 @@ disposable `IDENTITY_TEST_CLIENT_SECRET`, `IDENTITY_TEST_WORKLOAD_SECRET`,
 
 The launcher rejects existing user tables instead of truncating a database.
 It verifies actual JVM/provider/database versions, applies the real Identity
-migration, imports the realm, bounds readiness, and runs both
+migration, imports the realm, bounds readiness, and runs
 `keycloak-profile.native.js` and `keycloak-service.native.js` from the
-compiled test graph. Provider cleanup is mandatory; a cleanup failure fails
+compiled test graph. The default native route also requires the signing-key
+overlap fixture below. Provider cleanup is mandatory; a cleanup failure fails
 the command. A fresh CI job is required after a completed lifecycle test,
 which deliberately closes the native fixture subject.
 
@@ -76,6 +77,22 @@ consumer policies and receipts, denial before attachment, and global
 lifecycle revocation observed by both consumers. This is not a second
 production integration or browser SSO qualification.
 
+The ordinary native-authentication lane also runs `replicated-closure.native.js`.
+It starts two separate public `apps/server/dist/main.js` processes against the
+same PostgreSQL and Keycloak, using the CLI's `keycloak-primary` authority and
+the existing `keycloak-test-v1` TEST incarnation. Concurrent self-resolution
+retains one exact receipt, proof and deadline. A bounded loopback proxy forwards
+one terminal report unchanged, observes the real `accepted=true` response and
+its committed PostgreSQL row, then drops the downstream TCP connection before
+returning any response. The same terminal credential, participant tuple and
+outcome must replay through the surviving and restarted authority processes.
+Pending/repair pages are searched for that account without altering prior
+fixture records; conflicting outcomes and the original closed-account login
+remain denied. The fixture must join its proxy sockets and every owned process
+group before emitting success. This is authority process/transport evidence;
+GetTok local-fence convergence after response loss remains a separate consumer
+scenario. The new exact-head native execution is required before qualification.
+
 The human client also admits the exact GetTok TEST callback
 `http://127.0.0.1:18182/api/v1/auth/central/callback`. Its assigned default
 scopes keep `identity.resolve:self` when the BFF explicitly requests
@@ -88,6 +105,51 @@ most 300 seconds. Machine status does not extend that deadline or prove
 instant provider logout. Upstream refresh and durable native logout are
 separate qualification requirements before lengthening the admitted lease.
 
+## Signing-key overlap fixture
+
+`keycloak-rotation.native.ts` obtains a real human PKCE credential and warms two
+independently created production verifiers in one process. It then uses a
+launcher-generated disposable bootstrap admin client to add one higher-priority
+`rsa-generated` provider through the actual
+Keycloak Admin API. Keycloak owns key generation and storage. The fixture never
+exports a private key, changes an existing provider or retires an old key.
+The same real login flow must issue a token with a different `kid`; both
+warm production verifiers must accept it after refreshing issuer keys and keep
+accepting the original unexpired token. Unknown, tampered and malformed tokens
+must remain unauthenticated.
+
+The fixture sends 64 distinct unknown-key credentials to each verifier concurrently
+inside its initial cooldown, then repeats that bounded burst after the real
+cooldown elapses. All 256 attempts must be denied. The first burst must add no
+JWKS requests; the second must add exactly two successful exchanges, for four
+HTTP exchanges including the two independent initial cache fills. Both original
+and rotated credentials must then verify without another fetch. Passive native
+Undici diagnostics count actual sends and HTTP 200 responses only for the exact
+Keycloak certs endpoint. The observers inspect method, origin, path and status;
+they do not inspect credentials, headers or bodies, and unsubscribe on failure
+as well as success. Fetch, key material and signature verification stay with
+the production adapter and provider.
+
+The existing verifier has a 30-second refresh cooldown, a 300-second cache
+maximum age and a three-second fetch timeout. The fixture uses the real clock,
+bounded waits from the later warm fill and a 60-second process deadline; it does
+not claim immediate rotation admission. Only the default `pnpm test:native-authentication` route
+runs this scenario, avoiding repetition in the GetTok consumer lane. The entire
+disposable provider is stopped by the existing launcher on success or failure.
+
+The exact 26.8.2 owners are the
+[component Admin API](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/services/resources/admin/ComponentResource.java),
+[generated RSA factory](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/keys/GeneratedRsaKeyProviderFactory.java)
+and [key selection](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/keys/DefaultKeyManager.java).
+The pinned [Node 26.11.1 diagnostic channels](https://github.com/nodejs/node/blob/v26.11.1/deps/undici/src/docs/docs/api/DiagnosticsChannel.md)
+observe the native HTTP exchanges without patching the client. The existing
+[jose 6.2.18 resolver](https://github.com/panva/jose/blob/v6.2.18/src/jwks/remote.ts)
+owns each cache, cooldown and shared refresh flight.
+A passing run qualifies disposable overlap, two independent warm caches and finite
+unknown-key burst suppression. It does not establish an operational load target.
+Production rotation scheduling, overlap duration, retirement, compromise response and
+multi-process key distribution remain pending operational policy and qualification.
+
 ## Stronger profile remains closed
 
 This realm does not claim D3-A independent continuity. Keycloak's native
@@ -96,3 +158,59 @@ previously-admitted-factor invariant after factor loss. `acr`, `amr` or a
 theme cannot substitute for this enforcement. See the
 [qualification decision record](../../docs/reviews/keycloak-profile-qualification-2026-11-26.md)
 for the bounded implementation options and required falsifying scenarios.
+
+## Direct GitHub/GitLab broker setup — operator-only, initially disabled
+
+GetTok already distinguishes the allowlisted `github` and `gitlab`
+`identity_provider_hint` values. Keycloak's actual identity providers are
+separate resources: a list of aliases in a consumer does not configure them.
+The optional create-only command below prepares **disabled** Keycloak GitHub
+and GitLab provider instances, using the built-in `github` and `gitlab`
+provider IDs. It stores no external provider tokens and does not trust matching
+email as a shared-account ownership claim.
+
+The exact realm must already contain an operator-reviewed custom first-broker
+login flow. The provisioning program requires its exact alias and refuses to
+use an implicit stock flow. It also rejects preexisting aliases rather than
+overwriting another provider's secrets or changing its policy. It validates
+the entire proposed pair before any mutation, reads back the bounded provider
+list after creation and fails explicitly on a partial outcome. Partial
+creation leaves providers disabled for secure operator reconciliation.
+No mutation runs when mandatory inputs are missing or invalid.
+
+Supply these values as secret environment settings from the owning deployment
+environment, **not** committed files, shell arguments or CI TEST fixtures:
+`KEYCLOAK_ADMIN_BASE_URL`, `KEYCLOAK_REALM`,
+`KEYCLOAK_ADMIN_ACCESS_TOKEN`, `KEYCLOAK_FIRST_BROKER_FLOW`,
+`GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`,
+`GITLAB_OAUTH_CLIENT_ID` and `GITLAB_OAUTH_CLIENT_SECRET`.
+Use `pnpm broker:provision` with the pinned Node runtime. The admin URL
+requires HTTPS. Test-only loopback HTTP is available to the imported module's
+explicit test configuration, never to the operator CLI.
+
+After reviewing each actual Keycloak provider config, the custom first-broker
+flow, native redirect/callback, immutable provider identifiers and the account
+linking policy, qualify real GitHub and GitLab OAuth applications independently
+before enabling each provider. Verify the correct broker callback URI in each
+provider's OAuth app; never infer consent or repository permissions from login.
+The command intentionally has **no enable switch**, no automatic account
+linking by email and no provider update/delete operation. Mock-admin unit tests
+prove request shape and fail-closed behavior; they do not qualify Keycloak
+Admin REST behavior, real social login, MFA or production rollout.
+
+## Real Keycloak Admin REST TEST qualification
+
+The separate native optional TEST profile (`IDENTITY_TEST_NATIVE_BROKER_ADMIN=true`)
+uses a disposable master-realm bootstrap service account created by the
+Keycloak launcher on fresh `keycloak_test` PostgreSQL. It creates an isolated,
+**empty and non-production** first-broker test flow, prepares both provider
+entries disabled through the real Admin REST API, verifies their stored state,
+and rejects replay. No external GitHub/GitLab login is attempted; the empty
+test flow must **never** be enabled for real users. The ordinary native
+provider and GetTok suites still execute and prove their own login boundaries.
+The runner prints only coarse status and cannot publish admin access tokens.
+
+This optional check qualifies only Keycloak REST representation and disabled
+provisioning under the exact current archive. It does not qualify the custom
+first-broker flow for production, actual provider callback/consent, protected
+organizational proof or the central authority's independent-factor profile.

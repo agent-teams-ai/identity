@@ -2,10 +2,8 @@ import type {
   AccountClosureApi,
   AccountClosureDependencies,
 } from "../../application/ports/account-closure.js";
-import {
-  listClosureParticipants,
-  reportClosureReceipt,
-} from "../../application/use-cases/participate-in-closure.js";
+import { listClosureParticipants } from "../../application/use-cases/list-closure-participants.js";
+import { reportClosureReceipt } from "../../application/use-cases/report-closure-receipt.js";
 
 export function createAccountClosures(deps: AccountClosureDependencies): AccountClosureApi {
   if (
