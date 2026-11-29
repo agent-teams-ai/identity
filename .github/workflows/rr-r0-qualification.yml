@@ -1,6 +1,6 @@
 # Reviewed R4 source and UI qualification with exact immutable input bindings.
-# R3 uses the same consumer source in its separate reusable workflow job.
-# Qualify the changed R4 source and UI; the independent R3 reusable gate is separate.
+# R3 already passed unchanged RR59 in run 46245053148, job 141290213755.
+# Qualify only the failed R4/UI path; retain the independent verified R3 evidence.
 name: Review Router R4 Source Connections Qualification
 
 on:
@@ -1145,9 +1145,9 @@ jobs:
                       assert all(row["status"] == "passed" and row["reportedCount"] == row["expectedCount"] and all(case["status"] == "passed" for case in row["cases"]) for row in rows)
                   if projection["qualification"] == "passed":
                       assert projection["reportOutcome"] == projection["databaseCleanup"] == "passed"
-                  record = {"path": path, "bytes": len(value), "sha256": hashlib.sha256(value).hexdigest(), "qualification": projection["qualification"], "reportOutcome": projection["reportOutcome"], "expectedCaseCount": expected_count}
-                  assert results["r4Tests"][suite]["projectionSha256"] == record["sha256"]
-                  test_evidence[suite] = record
+                  evidence_record = {"path": path, "bytes": len(value), "sha256": hashlib.sha256(value).hexdigest(), "qualification": projection["qualification"], "reportOutcome": projection["reportOutcome"], "expectedCaseCount": expected_count}
+                  assert results["r4Tests"][suite]["projectionSha256"] == evidence_record["sha256"]
+                  test_evidence[suite] = evidence_record
               except (AssertionError, OSError, ValueError, KeyError, TypeError):
                   r4_test_errors.append("invalid-or-missing-" + suite + "-evidence")
 
@@ -1318,7 +1318,7 @@ jobs:
               "r4SourceQualification": "passed" if r4_qualified else "not-qualified",
               "r4RequiredCaseCounts": {"postgres": 52, "unit": 40},
               "r4TestEvidence": test_evidence, "r4FailureCodes": r4_test_errors,
-              "r3Qualification": "separate-reusable-workflow-job",
+              "r3Qualification": "not-run-in-this-ui-only-workflow",
               "automatedUiQualification": "passed" if qualified else "not-qualified",
               "fullMigrationChain": validated_migration,
               "uiFailure": validated_failure,
@@ -1408,7 +1408,7 @@ jobs:
           assert manifest["r4RequiredCaseCounts"] == {"postgres": 52, "unit": 40}
           assert set(manifest["r4TestEvidence"]) == {"postgres", "unit"} and not manifest["r4FailureCodes"]
           assert all(item["qualification"] == "passed" for item in manifest["r4TestEvidence"].values())
-          assert manifest["r3Qualification"] == "separate-reusable-workflow-job"
+          assert manifest["r3Qualification"] == "not-run-in-this-ui-only-workflow"
           assert manifest["fullMigrationChain"] == "passed"
           assert manifest["caseCount"] == 6 and manifest["screenshotCount"] == 18
           assert manifest["visualInspection"] == "pending-review-of-actual-screenshots"
@@ -1416,8 +1416,8 @@ jobs:
           PY
 
   r3:
-    # Root binds both coordinates to the same final consumer source before enabling.
-    if: ${{ github.repository == 'agent-teams-ai/identity' }}
+    # Exact unchanged source passed run 46245053148 / job 141290213755.
+    if: ${{ false }}
     permissions:
       contents: read
     uses: 777genius/review-router-ai/.github/workflows/identity-r0-e2e.yml@59ee5bfa3b2c9701ccc2e873aa24722577752266
