@@ -363,7 +363,12 @@ try {
         ? ["packages/identity/tests/features/account/keycloak-rotation.native.js"]
         : []),
       "apps/server/tests/features/http/keycloak-service.native.js",
-      ...(!withGetTok ? ["apps/server/tests/features/http/replicated-closure.native.js"] : []),
+      ...(!withGetTok
+        ? [
+            "apps/server/tests/features/http/outbox-publication.native.js",
+            "apps/server/tests/features/http/replicated-closure.native.js",
+          ]
+        : []),
       ...(withGetTok ? ["apps/server/tests/features/http/gettok-consumer.native.js"] : []),
     ]) {
       const result = await run(
@@ -378,6 +383,37 @@ try {
             ? 60_000
             : 180_000,
       );
+      if (entry.endsWith("/outbox-publication.native.js")) {
+        const witnesses = result.stdout.split(/\r?\n/u).flatMap((line) => {
+          try {
+            const value: unknown = JSON.parse(line);
+            return typeof value === "object" &&
+              value !== null &&
+              "nativeIdentityPublication" in value
+              ? [value]
+              : [];
+          } catch {
+            return [];
+          }
+        });
+        assert.deepEqual(
+          witnesses,
+          [
+            {
+              nativeIdentityPublication: "passed",
+              transport: "actual-nats-jetstream-and-postgresql",
+              lostPubAck: "after-stored-broker-message",
+              outboxLease: "original-real-expiry",
+              replay: "same-event-body-and-stream-sequence",
+              duplicatePubAck: true,
+              reconstructedPublicHost: true,
+              originalAdmission: "unchanged-and-still-live",
+              cleanup: "complete",
+            },
+          ],
+          "Real durable PubAck loss, lease expiry, duplicate settlement and cleanup are mandatory",
+        );
+      }
       if (entry.endsWith("/replicated-closure.native.js")) {
         const witness: unknown = JSON.parse(result.stdout);
         assert.deepEqual(

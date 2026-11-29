@@ -96,6 +96,37 @@ claim another HTTP process or provider channel. Native materialization, actual
 protocol parity, functional tests and joined runtime execution remain separate
 receipts tied to their exact source pair.
 
+### Producer PubAck loss
+
+The separate `outbox-publication.native.ts` case runs in the ordinary native
+authentication lane. It uses the same verified broker binary and real provider,
+but owns a fresh stream/account and a randomly named schema inside the guarded
+`identity_test` database. The existing migration is applied unchanged. The
+GetTok and D8 case budgets remain unchanged.
+
+One public Host admits a real human and publishes the resulting outbox event.
+A bounded TCP relay reads the matching real PubAck, independently verifies the
+stored broker bytes and still-unsettled SQL claim, and only then closes both
+sockets before forwarding any reply. That positive observation must precede
+the unchanged publisher timeout. The first Host must expose failed readiness
+and leave the event, claim generation and original lease unchanged.
+
+After that Host and relay have closed, a new public Host initially observes the
+same live lease. Only the real database clock can make the event eligible again.
+The second publication must retain the event ID and body, receive a real
+`duplicate=true` PubAck with the original stream sequence, and then settle SQL.
+The independent stream readback must still contain exactly one message. The
+entire original admission receipt is compared unchanged, and both original
+returned deadlines must still be live. No SQL clock, lease or receipt is edited
+by the fixture.
+
+The closed-shape `nativeIdentityPublication` witness is emitted only after both
+Hosts, the relay sockets, broker connections/process and the exclusively owned
+schema have been released. This is in-process Host reconstruction, not a
+multi-process deployment or automatic broker recovery claim. Source, strict
+compilation and native execution remain separate qualification receipts; the
+new scenario has no successful runtime receipt until it actually executes.
+
 ## Pinned upstream inputs
 
 - NATS server `2.15.3`, source
