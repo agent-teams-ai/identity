@@ -150,6 +150,43 @@ unknown-key burst suppression. It does not establish an operational load target.
 Production rotation scheduling, overlap duration, retirement, compromise response and
 multi-process key distribution remain pending operational policy and qualification.
 
+## Native session notification loss in the GetTok join
+
+The ordinary GetTok native case gives one new login a 30-second TEST token.
+Its compiled producer command requires the exact loopback `identity-test`
+realm and `gettok-test-bff` client, checks that the client originally inherits
+the realm's 300-second lifetime, and changes only `access.token.lifespan`.
+The consumer registers cleanup before that mutation and restores the absent
+attribute immediately after issuance, with complete client readback. Every
+previously issued token and session keeps its original expiry. The static realm,
+production policy and existing 180-second native test budget are unchanged.
+
+The command verifies the fresh login's actual `sid` belongs to the fixture user
+and client, removes that exact native session, then confirms its absence while
+all other original native sessions remain. This client has no back-channel
+destination or native adapter URL. The scenario therefore qualifies absence of
+notification; it does not qualify signed logout-token handling. The command also
+reads the one original Identity receipt through a guarded, read-only connection
+to `identity_test` and returns only its digest and original proof deadline.
+
+GetTok continues genuine workload status reads after native deletion. The
+account remains ACTIVE with the same revision, security epoch, attachment and
+cutoffs; its new observation windows extend past the old human proof. The
+original cookie still authenticates before that proof expires, then an explicit
+replay of the same server-issued cookie returns 401 after its original deadline.
+The test retains the exact local session, its unrevoked state, authority receipt,
+local owner and balance. Missing provider commands, cleanup or the bounded
+`nativeGetTokProviderLogout` completion witness fail the join.
+
+The pinned Keycloak owners are
+[single-session deletion](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/services/resources/admin/RealmAdminResource.java),
+[user-session readback](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/services/resources/admin/UserResource.java)
+and [client token expiry](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/protocol/oidc/TokenManager.java).
+The shortened duration bounds this disposable test. Production D8 control
+scope, the numerical lost-delivery horizon and supported notification mechanisms
+remain owner decisions. This source requires execution with the matching
+producer harness and consumer commits before any native qualification claim.
+
 ## Stronger profile remains closed
 
 This realm does not claim D3-A independent continuity. Keycloak's native

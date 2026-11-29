@@ -36,6 +36,12 @@ catalogs:
     '@get-modular/resources':
       specifier: 0.2.2
       version: 0.2.2
+    '@nats-io/jetstream':
+      specifier: 3.5.0
+      version: 3.5.0
+    '@nats-io/transport-node':
+      specifier: 3.5.0
+      version: 3.5.0
     '@types/node':
       specifier: 26.6.11
       version: 26.6.11
@@ -60,6 +66,9 @@ catalogs:
     yaml:
       specifier: 2.9.0
       version: 2.9.0
+
+patchedDependencies:
+  '@nats-io/nats-core@3.5.0': 0175d7c7af502ab0b9d632b82b6bbf39da53deb5ae9f5811fc90cd6ec58655db
 
 importers:
 
@@ -134,6 +143,13 @@ importers:
       uuid:
         specifier: 'catalog:'
         version: 14.0.3
+    devDependencies:
+      '@nats-io/jetstream':
+        specifier: 'catalog:'
+        version: 3.5.0
+      '@nats-io/transport-node':
+        specifier: 'catalog:'
+        version: 3.5.0
 
   packages/contracts:
     dependencies:
@@ -143,6 +159,12 @@ importers:
 
   packages/identity:
     dependencies:
+      '@agent-teams/identity-contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@bufbuild/protobuf':
+        specifier: 'catalog:'
+        version: 2.17.0
       '@get-modular/assembly':
         specifier: 'catalog:'
         version: 0.8.0
@@ -152,6 +174,12 @@ importers:
       '@get-modular/resources':
         specifier: 'catalog:'
         version: 0.2.2
+      '@nats-io/jetstream':
+        specifier: 'catalog:'
+        version: 3.5.0
+      '@nats-io/transport-node':
+        specifier: 'catalog:'
+        version: 3.5.0
       jose:
         specifier: 'catalog:'
         version: 6.2.18
@@ -391,6 +419,26 @@ packages:
     peerDependencies:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
+
+  '@nats-io/jetstream@3.5.0':
+    resolution: {integrity: sha512-+auzo9mYvcsqq+H1ZBdSslkiPF96W4zbqpAT9Ni6ComcaA+j9cLpGGYYWpDqJCRrArZ8AxVAYvd7IxukZ/9z7w==}
+    engines: {node: '>= 22'}
+
+  '@nats-io/nats-core@3.5.0':
+    resolution: {integrity: sha512-iHsKhlzINdpL27pxvbHhBLRs4mnAKDfYrXMReBDNqvhKb/yVxz+Vz2rXujBAUiMsfOXFzixUK4Uu/qNnDRjZvA==}
+    engines: {node: '>= 22'}
+
+  '@nats-io/nkeys@2.1.0':
+    resolution: {integrity: sha512-vLMgwfPouG2Utp3hHUfdmMVEGEQ202tLES/pOAOfTJR5hwWGymm2mKuo3UMYv9kNw7awpcTBfEAljFqZcFm1lA==}
+    engines: {node: '>=18.0.0'}
+
+  '@nats-io/nuid@3.1.0':
+    resolution: {integrity: sha512-NC+JksVZl0zwpwsO6aIvsivqcqzgI2db0gCris/bSdZx56CdyniphijTfcjieUpR4HwZEiiid67NEviQ16sveA==}
+    engines: {node: '>= 20'}
+
+  '@nats-io/transport-node@3.5.0':
+    resolution: {integrity: sha512-5Ebt62tnQsrrb3p+aHJt0+zRHAkxbUhhD+8HnHNBTYRgXJ2X2LgvOD19EiiAISdW7yR4IQSmsdvpfX+I5oG5ew==}
+    engines: {node: '>= 22'}
 
   '@oven/bun-darwin-aarch64@1.4.3':
     resolution: {integrity: sha512-u2wAM9RzqyF4baO5oFVhcFUVWO1CCMLG6yC5/aPWCYGZPfL5ULMbeHt+0/3I0h3yaPx1m+PKSANO/61jPtDZcQ==}
@@ -1727,6 +1775,9 @@ packages:
     engines: {node: '>=16.20.0'}
     hasBin: true
 
+  tweetnacl@1.0.3:
+    resolution: {integrity: sha512-6rt+RN7aOi1nGMyC4Xa5DdYiukl2UWCbcJft7YhxReBGQD7OAM8Pbxw6YMo4r2diNEA8FEmu32YOn9rhaiE5yw==}
+
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
     engines: {node: '>= 0.8.0'}
@@ -2001,6 +2052,27 @@ snapshots:
       '@emnapi/runtime': 1.11.2
       '@tybys/wasm-util': 0.10.5
     optional: true
+
+  '@nats-io/jetstream@3.5.0':
+    dependencies:
+      '@nats-io/nats-core': 3.5.0(patch_hash=0175d7c7af502ab0b9d632b82b6bbf39da53deb5ae9f5811fc90cd6ec58655db)
+
+  '@nats-io/nats-core@3.5.0(patch_hash=0175d7c7af502ab0b9d632b82b6bbf39da53deb5ae9f5811fc90cd6ec58655db)':
+    dependencies:
+      '@nats-io/nkeys': 2.1.0
+      '@nats-io/nuid': 3.1.0
+
+  '@nats-io/nkeys@2.1.0':
+    dependencies:
+      tweetnacl: 1.0.3
+
+  '@nats-io/nuid@3.1.0': {}
+
+  '@nats-io/transport-node@3.5.0':
+    dependencies:
+      '@nats-io/nats-core': 3.5.0(patch_hash=0175d7c7af502ab0b9d632b82b6bbf39da53deb5ae9f5811fc90cd6ec58655db)
+      '@nats-io/nkeys': 2.1.0
+      '@nats-io/nuid': 3.1.0
 
   '@oven/bun-darwin-aarch64@1.4.3':
     optional: true
@@ -3048,6 +3120,8 @@ snapshots:
       '@tsrs/linux-x64-gnu': 0.18.0-ts7.1.0-dev.20260929
       '@tsrs/linux-x64-musl': 0.18.0-ts7.1.0-dev.20260929
     optional: true
+
+  tweetnacl@1.0.3: {}
 
   type-check@0.4.0:
     dependencies:

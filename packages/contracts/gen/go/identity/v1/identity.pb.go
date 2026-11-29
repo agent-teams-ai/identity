@@ -79,6 +79,55 @@ func (ClosureReceiptOutcome) EnumDescriptor() ([]byte, []int) {
 	return file_identity_v1_identity_proto_rawDescGZIP(), []int{0}
 }
 
+type AccountLifecycleEventKind int32
+
+const (
+	AccountLifecycleEventKind_ACCOUNT_LIFECYCLE_EVENT_KIND_UNSPECIFIED         AccountLifecycleEventKind = 0
+	AccountLifecycleEventKind_ACCOUNT_LIFECYCLE_EVENT_KIND_ATTACHED            AccountLifecycleEventKind = 1
+	AccountLifecycleEventKind_ACCOUNT_LIFECYCLE_EVENT_KIND_ELIGIBILITY_CHANGED AccountLifecycleEventKind = 2
+)
+
+// Enum value maps for AccountLifecycleEventKind.
+var (
+	AccountLifecycleEventKind_name = map[int32]string{
+		0: "ACCOUNT_LIFECYCLE_EVENT_KIND_UNSPECIFIED",
+		1: "ACCOUNT_LIFECYCLE_EVENT_KIND_ATTACHED",
+		2: "ACCOUNT_LIFECYCLE_EVENT_KIND_ELIGIBILITY_CHANGED",
+	}
+	AccountLifecycleEventKind_value = map[string]int32{
+		"ACCOUNT_LIFECYCLE_EVENT_KIND_UNSPECIFIED":         0,
+		"ACCOUNT_LIFECYCLE_EVENT_KIND_ATTACHED":            1,
+		"ACCOUNT_LIFECYCLE_EVENT_KIND_ELIGIBILITY_CHANGED": 2,
+	}
+)
+
+func (x AccountLifecycleEventKind) Enum() *AccountLifecycleEventKind {
+	p := new(AccountLifecycleEventKind)
+	*p = x
+	return p
+}
+
+func (x AccountLifecycleEventKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AccountLifecycleEventKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_identity_v1_identity_proto_enumTypes[1].Descriptor()
+}
+
+func (AccountLifecycleEventKind) Type() protoreflect.EnumType {
+	return &file_identity_v1_identity_proto_enumTypes[1]
+}
+
+func (x AccountLifecycleEventKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AccountLifecycleEventKind.Descriptor instead.
+func (AccountLifecycleEventKind) EnumDescriptor() ([]byte, []int) {
+	return file_identity_v1_identity_proto_rawDescGZIP(), []int{1}
+}
+
 type AccountEligibility int32
 
 const (
@@ -115,11 +164,11 @@ func (x AccountEligibility) String() string {
 }
 
 func (AccountEligibility) Descriptor() protoreflect.EnumDescriptor {
-	return file_identity_v1_identity_proto_enumTypes[1].Descriptor()
+	return file_identity_v1_identity_proto_enumTypes[2].Descriptor()
 }
 
 func (AccountEligibility) Type() protoreflect.EnumType {
-	return &file_identity_v1_identity_proto_enumTypes[1]
+	return &file_identity_v1_identity_proto_enumTypes[2]
 }
 
 func (x AccountEligibility) Number() protoreflect.EnumNumber {
@@ -128,7 +177,7 @@ func (x AccountEligibility) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AccountEligibility.Descriptor instead.
 func (AccountEligibility) EnumDescriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{1}
+	return file_identity_v1_identity_proto_rawDescGZIP(), []int{2}
 }
 
 type AdmissionProfile int32
@@ -166,11 +215,11 @@ func (x AdmissionProfile) String() string {
 }
 
 func (AdmissionProfile) Descriptor() protoreflect.EnumDescriptor {
-	return file_identity_v1_identity_proto_enumTypes[2].Descriptor()
+	return file_identity_v1_identity_proto_enumTypes[3].Descriptor()
 }
 
 func (AdmissionProfile) Type() protoreflect.EnumType {
-	return &file_identity_v1_identity_proto_enumTypes[2]
+	return &file_identity_v1_identity_proto_enumTypes[3]
 }
 
 func (x AdmissionProfile) Number() protoreflect.EnumNumber {
@@ -179,7 +228,7 @@ func (x AdmissionProfile) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AdmissionProfile.Descriptor instead.
 func (AdmissionProfile) EnumDescriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{2}
+	return file_identity_v1_identity_proto_rawDescGZIP(), []int{3}
 }
 
 // Stable, non-sensitive Connect error detail. Unknown reasons fail closed.
@@ -238,11 +287,11 @@ func (x IdentityErrorReason) String() string {
 }
 
 func (IdentityErrorReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_identity_v1_identity_proto_enumTypes[3].Descriptor()
+	return file_identity_v1_identity_proto_enumTypes[4].Descriptor()
 }
 
 func (IdentityErrorReason) Type() protoreflect.EnumType {
-	return &file_identity_v1_identity_proto_enumTypes[3]
+	return &file_identity_v1_identity_proto_enumTypes[4]
 }
 
 func (x IdentityErrorReason) Number() protoreflect.EnumNumber {
@@ -251,7 +300,7 @@ func (x IdentityErrorReason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use IdentityErrorReason.Descriptor instead.
 func (IdentityErrorReason) EnumDescriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{3}
+	return file_identity_v1_identity_proto_rawDescGZIP(), []int{4}
 }
 
 type ListPendingClosuresRequest struct {
@@ -905,6 +954,128 @@ func (x *AccountReference) GetAuthorityIncarnation() string {
 	return ""
 }
 
+// Ordinary recipient-scoped lifecycle envelope for the internal TEST candidate.
+// The admitted contract name is identity.account.lifecycle and version is 1.
+// Event and account IDs use canonical lowercase UUIDs. Counters are positive
+// signed-64 values; occurrence is positive UTC time with millisecond precision.
+// Account revision is not contiguous for an individual recipient. No event
+// field supplies a status lease, human admission, claim token or acknowledgement.
+type AccountLifecycleEvent struct {
+	state                protoimpl.MessageState    `protogen:"open.v1"`
+	ContractName         string                    `protobuf:"bytes,1,opt,name=contract_name,json=contractName,proto3" json:"contract_name,omitempty"`
+	ContractVersion      uint32                    `protobuf:"varint,2,opt,name=contract_version,json=contractVersion,proto3" json:"contract_version,omitempty"`
+	EventId              string                    `protobuf:"bytes,3,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	Account              *AccountReference         `protobuf:"bytes,4,opt,name=account,proto3" json:"account,omitempty"`
+	ConsumerId           string                    `protobuf:"bytes,5,opt,name=consumer_id,json=consumerId,proto3" json:"consumer_id,omitempty"`
+	Kind                 AccountLifecycleEventKind `protobuf:"varint,6,opt,name=kind,proto3,enum=identity.v1.AccountLifecycleEventKind" json:"kind,omitempty"`
+	AccountRevision      uint64                    `protobuf:"varint,7,opt,name=account_revision,json=accountRevision,proto3" json:"account_revision,omitempty"`
+	SecurityEpoch        uint64                    `protobuf:"varint,8,opt,name=security_epoch,json=securityEpoch,proto3" json:"security_epoch,omitempty"`
+	AttachmentGeneration uint64                    `protobuf:"varint,9,opt,name=attachment_generation,json=attachmentGeneration,proto3" json:"attachment_generation,omitempty"`
+	OccurredAt           *timestamppb.Timestamp    `protobuf:"bytes,10,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *AccountLifecycleEvent) Reset() {
+	*x = AccountLifecycleEvent{}
+	mi := &file_identity_v1_identity_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccountLifecycleEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccountLifecycleEvent) ProtoMessage() {}
+
+func (x *AccountLifecycleEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_v1_identity_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccountLifecycleEvent.ProtoReflect.Descriptor instead.
+func (*AccountLifecycleEvent) Descriptor() ([]byte, []int) {
+	return file_identity_v1_identity_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *AccountLifecycleEvent) GetContractName() string {
+	if x != nil {
+		return x.ContractName
+	}
+	return ""
+}
+
+func (x *AccountLifecycleEvent) GetContractVersion() uint32 {
+	if x != nil {
+		return x.ContractVersion
+	}
+	return 0
+}
+
+func (x *AccountLifecycleEvent) GetEventId() string {
+	if x != nil {
+		return x.EventId
+	}
+	return ""
+}
+
+func (x *AccountLifecycleEvent) GetAccount() *AccountReference {
+	if x != nil {
+		return x.Account
+	}
+	return nil
+}
+
+func (x *AccountLifecycleEvent) GetConsumerId() string {
+	if x != nil {
+		return x.ConsumerId
+	}
+	return ""
+}
+
+func (x *AccountLifecycleEvent) GetKind() AccountLifecycleEventKind {
+	if x != nil {
+		return x.Kind
+	}
+	return AccountLifecycleEventKind_ACCOUNT_LIFECYCLE_EVENT_KIND_UNSPECIFIED
+}
+
+func (x *AccountLifecycleEvent) GetAccountRevision() uint64 {
+	if x != nil {
+		return x.AccountRevision
+	}
+	return 0
+}
+
+func (x *AccountLifecycleEvent) GetSecurityEpoch() uint64 {
+	if x != nil {
+		return x.SecurityEpoch
+	}
+	return 0
+}
+
+func (x *AccountLifecycleEvent) GetAttachmentGeneration() uint64 {
+	if x != nil {
+		return x.AttachmentGeneration
+	}
+	return 0
+}
+
+func (x *AccountLifecycleEvent) GetOccurredAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.OccurredAt
+	}
+	return nil
+}
+
 type ResolveSelfResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Status        *AccountStatusEvidence `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
@@ -915,7 +1086,7 @@ type ResolveSelfResponse struct {
 
 func (x *ResolveSelfResponse) Reset() {
 	*x = ResolveSelfResponse{}
-	mi := &file_identity_v1_identity_proto_msgTypes[13]
+	mi := &file_identity_v1_identity_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -927,7 +1098,7 @@ func (x *ResolveSelfResponse) String() string {
 func (*ResolveSelfResponse) ProtoMessage() {}
 
 func (x *ResolveSelfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_v1_identity_proto_msgTypes[13]
+	mi := &file_identity_v1_identity_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -940,7 +1111,7 @@ func (x *ResolveSelfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveSelfResponse.ProtoReflect.Descriptor instead.
 func (*ResolveSelfResponse) Descriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{13}
+	return file_identity_v1_identity_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ResolveSelfResponse) GetStatus() *AccountStatusEvidence {
@@ -979,7 +1150,7 @@ type AccountStatusEvidence struct {
 
 func (x *AccountStatusEvidence) Reset() {
 	*x = AccountStatusEvidence{}
-	mi := &file_identity_v1_identity_proto_msgTypes[14]
+	mi := &file_identity_v1_identity_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -991,7 +1162,7 @@ func (x *AccountStatusEvidence) String() string {
 func (*AccountStatusEvidence) ProtoMessage() {}
 
 func (x *AccountStatusEvidence) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_v1_identity_proto_msgTypes[14]
+	mi := &file_identity_v1_identity_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1004,7 +1175,7 @@ func (x *AccountStatusEvidence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountStatusEvidence.ProtoReflect.Descriptor instead.
 func (*AccountStatusEvidence) Descriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{14}
+	return file_identity_v1_identity_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *AccountStatusEvidence) GetAccount() *AccountReference {
@@ -1097,7 +1268,7 @@ type SessionAdmission struct {
 
 func (x *SessionAdmission) Reset() {
 	*x = SessionAdmission{}
-	mi := &file_identity_v1_identity_proto_msgTypes[15]
+	mi := &file_identity_v1_identity_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1109,7 +1280,7 @@ func (x *SessionAdmission) String() string {
 func (*SessionAdmission) ProtoMessage() {}
 
 func (x *SessionAdmission) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_v1_identity_proto_msgTypes[15]
+	mi := &file_identity_v1_identity_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1122,7 +1293,7 @@ func (x *SessionAdmission) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionAdmission.ProtoReflect.Descriptor instead.
 func (*SessionAdmission) Descriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{15}
+	return file_identity_v1_identity_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SessionAdmission) GetAuthoritySessionId() string {
@@ -1176,7 +1347,7 @@ type IdentityErrorDetail struct {
 
 func (x *IdentityErrorDetail) Reset() {
 	*x = IdentityErrorDetail{}
-	mi := &file_identity_v1_identity_proto_msgTypes[16]
+	mi := &file_identity_v1_identity_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1188,7 +1359,7 @@ func (x *IdentityErrorDetail) String() string {
 func (*IdentityErrorDetail) ProtoMessage() {}
 
 func (x *IdentityErrorDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_v1_identity_proto_msgTypes[16]
+	mi := &file_identity_v1_identity_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1201,7 +1372,7 @@ func (x *IdentityErrorDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IdentityErrorDetail.ProtoReflect.Descriptor instead.
 func (*IdentityErrorDetail) Descriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{16}
+	return file_identity_v1_identity_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *IdentityErrorDetail) GetReason() IdentityErrorReason {
@@ -1250,7 +1421,21 @@ const file_identity_v1_identity_proto_rawDesc = "" +
 	"\x10AccountReference\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x123\n" +
-	"\x15authority_incarnation\x18\x02 \x01(\tR\x14authorityIncarnation\"\x8e\x01\n" +
+	"\x15authority_incarnation\x18\x02 \x01(\tR\x14authorityIncarnation\"\xdc\x03\n" +
+	"\x15AccountLifecycleEvent\x12#\n" +
+	"\rcontract_name\x18\x01 \x01(\tR\fcontractName\x12)\n" +
+	"\x10contract_version\x18\x02 \x01(\rR\x0fcontractVersion\x12\x19\n" +
+	"\bevent_id\x18\x03 \x01(\tR\aeventId\x127\n" +
+	"\aaccount\x18\x04 \x01(\v2\x1d.identity.v1.AccountReferenceR\aaccount\x12\x1f\n" +
+	"\vconsumer_id\x18\x05 \x01(\tR\n" +
+	"consumerId\x12:\n" +
+	"\x04kind\x18\x06 \x01(\x0e2&.identity.v1.AccountLifecycleEventKindR\x04kind\x12)\n" +
+	"\x10account_revision\x18\a \x01(\x04R\x0faccountRevision\x12%\n" +
+	"\x0esecurity_epoch\x18\b \x01(\x04R\rsecurityEpoch\x123\n" +
+	"\x15attachment_generation\x18\t \x01(\x04R\x14attachmentGeneration\x12;\n" +
+	"\voccurred_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"occurredAt\"\x8e\x01\n" +
 	"\x13ResolveSelfResponse\x12:\n" +
 	"\x06status\x18\x01 \x01(\v2\".identity.v1.AccountStatusEvidenceR\x06status\x12;\n" +
 	"\tadmission\x18\x02 \x01(\v2\x1d.identity.v1.SessionAdmissionR\tadmission\"\xd3\x04\n" +
@@ -1284,7 +1469,11 @@ const file_identity_v1_identity_proto_rawDesc = "" +
 	"'CLOSURE_RECEIPT_OUTCOME_NOT_PROVISIONED\x10\x01\x12\"\n" +
 	"\x1eCLOSURE_RECEIPT_OUTCOME_ERASED\x10\x02\x12.\n" +
 	"*CLOSURE_RECEIPT_OUTCOME_RETAINED_BY_POLICY\x10\x03\x12+\n" +
-	"'CLOSURE_RECEIPT_OUTCOME_REPAIR_REQUIRED\x10\x04*\x9c\x01\n" +
+	"'CLOSURE_RECEIPT_OUTCOME_REPAIR_REQUIRED\x10\x04*\xaa\x01\n" +
+	"\x19AccountLifecycleEventKind\x12,\n" +
+	"(ACCOUNT_LIFECYCLE_EVENT_KIND_UNSPECIFIED\x10\x00\x12)\n" +
+	"%ACCOUNT_LIFECYCLE_EVENT_KIND_ATTACHED\x10\x01\x124\n" +
+	"0ACCOUNT_LIFECYCLE_EVENT_KIND_ELIGIBILITY_CHANGED\x10\x02*\x9c\x01\n" +
 	"\x12AccountEligibility\x12#\n" +
 	"\x1fACCOUNT_ELIGIBILITY_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aACCOUNT_ELIGIBILITY_ACTIVE\x10\x01\x12!\n" +
@@ -1326,70 +1515,75 @@ func file_identity_v1_identity_proto_rawDescGZIP() []byte {
 	return file_identity_v1_identity_proto_rawDescData
 }
 
-var file_identity_v1_identity_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_identity_v1_identity_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_identity_v1_identity_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_identity_v1_identity_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_identity_v1_identity_proto_goTypes = []any{
 	(ClosureReceiptOutcome)(0),                 // 0: identity.v1.ClosureReceiptOutcome
-	(AccountEligibility)(0),                    // 1: identity.v1.AccountEligibility
-	(AdmissionProfile)(0),                      // 2: identity.v1.AdmissionProfile
-	(IdentityErrorReason)(0),                   // 3: identity.v1.IdentityErrorReason
-	(*ListPendingClosuresRequest)(nil),         // 4: identity.v1.ListPendingClosuresRequest
-	(*ListPendingClosuresResponse)(nil),        // 5: identity.v1.ListPendingClosuresResponse
-	(*ListRepairRequiredClosuresRequest)(nil),  // 6: identity.v1.ListRepairRequiredClosuresRequest
-	(*ListRepairRequiredClosuresResponse)(nil), // 7: identity.v1.ListRepairRequiredClosuresResponse
-	(*ClosureParticipantReference)(nil),        // 8: identity.v1.ClosureParticipantReference
-	(*ReportClosureRequest)(nil),               // 9: identity.v1.ReportClosureRequest
-	(*ReportClosureResponse)(nil),              // 10: identity.v1.ReportClosureResponse
-	(*ResolveSelfRequest)(nil),                 // 11: identity.v1.ResolveSelfRequest
-	(*GetSelfStatusRequest)(nil),               // 12: identity.v1.GetSelfStatusRequest
-	(*GetSelfStatusResponse)(nil),              // 13: identity.v1.GetSelfStatusResponse
-	(*GetAccountStatusRequest)(nil),            // 14: identity.v1.GetAccountStatusRequest
-	(*GetAccountStatusResponse)(nil),           // 15: identity.v1.GetAccountStatusResponse
-	(*AccountReference)(nil),                   // 16: identity.v1.AccountReference
-	(*ResolveSelfResponse)(nil),                // 17: identity.v1.ResolveSelfResponse
-	(*AccountStatusEvidence)(nil),              // 18: identity.v1.AccountStatusEvidence
-	(*SessionAdmission)(nil),                   // 19: identity.v1.SessionAdmission
-	(*IdentityErrorDetail)(nil),                // 20: identity.v1.IdentityErrorDetail
-	(*timestamppb.Timestamp)(nil),              // 21: google.protobuf.Timestamp
+	(AccountLifecycleEventKind)(0),             // 1: identity.v1.AccountLifecycleEventKind
+	(AccountEligibility)(0),                    // 2: identity.v1.AccountEligibility
+	(AdmissionProfile)(0),                      // 3: identity.v1.AdmissionProfile
+	(IdentityErrorReason)(0),                   // 4: identity.v1.IdentityErrorReason
+	(*ListPendingClosuresRequest)(nil),         // 5: identity.v1.ListPendingClosuresRequest
+	(*ListPendingClosuresResponse)(nil),        // 6: identity.v1.ListPendingClosuresResponse
+	(*ListRepairRequiredClosuresRequest)(nil),  // 7: identity.v1.ListRepairRequiredClosuresRequest
+	(*ListRepairRequiredClosuresResponse)(nil), // 8: identity.v1.ListRepairRequiredClosuresResponse
+	(*ClosureParticipantReference)(nil),        // 9: identity.v1.ClosureParticipantReference
+	(*ReportClosureRequest)(nil),               // 10: identity.v1.ReportClosureRequest
+	(*ReportClosureResponse)(nil),              // 11: identity.v1.ReportClosureResponse
+	(*ResolveSelfRequest)(nil),                 // 12: identity.v1.ResolveSelfRequest
+	(*GetSelfStatusRequest)(nil),               // 13: identity.v1.GetSelfStatusRequest
+	(*GetSelfStatusResponse)(nil),              // 14: identity.v1.GetSelfStatusResponse
+	(*GetAccountStatusRequest)(nil),            // 15: identity.v1.GetAccountStatusRequest
+	(*GetAccountStatusResponse)(nil),           // 16: identity.v1.GetAccountStatusResponse
+	(*AccountReference)(nil),                   // 17: identity.v1.AccountReference
+	(*AccountLifecycleEvent)(nil),              // 18: identity.v1.AccountLifecycleEvent
+	(*ResolveSelfResponse)(nil),                // 19: identity.v1.ResolveSelfResponse
+	(*AccountStatusEvidence)(nil),              // 20: identity.v1.AccountStatusEvidence
+	(*SessionAdmission)(nil),                   // 21: identity.v1.SessionAdmission
+	(*IdentityErrorDetail)(nil),                // 22: identity.v1.IdentityErrorDetail
+	(*timestamppb.Timestamp)(nil),              // 23: google.protobuf.Timestamp
 }
 var file_identity_v1_identity_proto_depIdxs = []int32{
-	8,  // 0: identity.v1.ListPendingClosuresResponse.participants:type_name -> identity.v1.ClosureParticipantReference
-	8,  // 1: identity.v1.ListRepairRequiredClosuresResponse.participants:type_name -> identity.v1.ClosureParticipantReference
-	16, // 2: identity.v1.ClosureParticipantReference.account:type_name -> identity.v1.AccountReference
-	8,  // 3: identity.v1.ReportClosureRequest.participant:type_name -> identity.v1.ClosureParticipantReference
+	9,  // 0: identity.v1.ListPendingClosuresResponse.participants:type_name -> identity.v1.ClosureParticipantReference
+	9,  // 1: identity.v1.ListRepairRequiredClosuresResponse.participants:type_name -> identity.v1.ClosureParticipantReference
+	17, // 2: identity.v1.ClosureParticipantReference.account:type_name -> identity.v1.AccountReference
+	9,  // 3: identity.v1.ReportClosureRequest.participant:type_name -> identity.v1.ClosureParticipantReference
 	0,  // 4: identity.v1.ReportClosureRequest.outcome:type_name -> identity.v1.ClosureReceiptOutcome
-	18, // 5: identity.v1.GetSelfStatusResponse.status:type_name -> identity.v1.AccountStatusEvidence
-	16, // 6: identity.v1.GetAccountStatusRequest.account:type_name -> identity.v1.AccountReference
-	18, // 7: identity.v1.GetAccountStatusResponse.status:type_name -> identity.v1.AccountStatusEvidence
-	18, // 8: identity.v1.ResolveSelfResponse.status:type_name -> identity.v1.AccountStatusEvidence
-	19, // 9: identity.v1.ResolveSelfResponse.admission:type_name -> identity.v1.SessionAdmission
-	16, // 10: identity.v1.AccountStatusEvidence.account:type_name -> identity.v1.AccountReference
-	1,  // 11: identity.v1.AccountStatusEvidence.eligibility:type_name -> identity.v1.AccountEligibility
-	21, // 12: identity.v1.AccountStatusEvidence.authentication_cutoff:type_name -> google.protobuf.Timestamp
-	21, // 13: identity.v1.AccountStatusEvidence.reattachment_cutoff:type_name -> google.protobuf.Timestamp
-	21, // 14: identity.v1.AccountStatusEvidence.observed_at:type_name -> google.protobuf.Timestamp
-	21, // 15: identity.v1.AccountStatusEvidence.valid_until:type_name -> google.protobuf.Timestamp
-	2,  // 16: identity.v1.SessionAdmission.profile:type_name -> identity.v1.AdmissionProfile
-	21, // 17: identity.v1.SessionAdmission.authenticated_at:type_name -> google.protobuf.Timestamp
-	21, // 18: identity.v1.SessionAdmission.valid_until:type_name -> google.protobuf.Timestamp
-	3,  // 19: identity.v1.IdentityErrorDetail.reason:type_name -> identity.v1.IdentityErrorReason
-	11, // 20: identity.v1.IdentityService.ResolveSelf:input_type -> identity.v1.ResolveSelfRequest
-	12, // 21: identity.v1.IdentityService.GetSelfStatus:input_type -> identity.v1.GetSelfStatusRequest
-	14, // 22: identity.v1.IdentityService.GetAccountStatus:input_type -> identity.v1.GetAccountStatusRequest
-	4,  // 23: identity.v1.IdentityClosureService.ListPendingClosures:input_type -> identity.v1.ListPendingClosuresRequest
-	6,  // 24: identity.v1.IdentityClosureService.ListRepairRequiredClosures:input_type -> identity.v1.ListRepairRequiredClosuresRequest
-	9,  // 25: identity.v1.IdentityClosureService.ReportClosure:input_type -> identity.v1.ReportClosureRequest
-	17, // 26: identity.v1.IdentityService.ResolveSelf:output_type -> identity.v1.ResolveSelfResponse
-	13, // 27: identity.v1.IdentityService.GetSelfStatus:output_type -> identity.v1.GetSelfStatusResponse
-	15, // 28: identity.v1.IdentityService.GetAccountStatus:output_type -> identity.v1.GetAccountStatusResponse
-	5,  // 29: identity.v1.IdentityClosureService.ListPendingClosures:output_type -> identity.v1.ListPendingClosuresResponse
-	7,  // 30: identity.v1.IdentityClosureService.ListRepairRequiredClosures:output_type -> identity.v1.ListRepairRequiredClosuresResponse
-	10, // 31: identity.v1.IdentityClosureService.ReportClosure:output_type -> identity.v1.ReportClosureResponse
-	26, // [26:32] is the sub-list for method output_type
-	20, // [20:26] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	20, // 5: identity.v1.GetSelfStatusResponse.status:type_name -> identity.v1.AccountStatusEvidence
+	17, // 6: identity.v1.GetAccountStatusRequest.account:type_name -> identity.v1.AccountReference
+	20, // 7: identity.v1.GetAccountStatusResponse.status:type_name -> identity.v1.AccountStatusEvidence
+	17, // 8: identity.v1.AccountLifecycleEvent.account:type_name -> identity.v1.AccountReference
+	1,  // 9: identity.v1.AccountLifecycleEvent.kind:type_name -> identity.v1.AccountLifecycleEventKind
+	23, // 10: identity.v1.AccountLifecycleEvent.occurred_at:type_name -> google.protobuf.Timestamp
+	20, // 11: identity.v1.ResolveSelfResponse.status:type_name -> identity.v1.AccountStatusEvidence
+	21, // 12: identity.v1.ResolveSelfResponse.admission:type_name -> identity.v1.SessionAdmission
+	17, // 13: identity.v1.AccountStatusEvidence.account:type_name -> identity.v1.AccountReference
+	2,  // 14: identity.v1.AccountStatusEvidence.eligibility:type_name -> identity.v1.AccountEligibility
+	23, // 15: identity.v1.AccountStatusEvidence.authentication_cutoff:type_name -> google.protobuf.Timestamp
+	23, // 16: identity.v1.AccountStatusEvidence.reattachment_cutoff:type_name -> google.protobuf.Timestamp
+	23, // 17: identity.v1.AccountStatusEvidence.observed_at:type_name -> google.protobuf.Timestamp
+	23, // 18: identity.v1.AccountStatusEvidence.valid_until:type_name -> google.protobuf.Timestamp
+	3,  // 19: identity.v1.SessionAdmission.profile:type_name -> identity.v1.AdmissionProfile
+	23, // 20: identity.v1.SessionAdmission.authenticated_at:type_name -> google.protobuf.Timestamp
+	23, // 21: identity.v1.SessionAdmission.valid_until:type_name -> google.protobuf.Timestamp
+	4,  // 22: identity.v1.IdentityErrorDetail.reason:type_name -> identity.v1.IdentityErrorReason
+	12, // 23: identity.v1.IdentityService.ResolveSelf:input_type -> identity.v1.ResolveSelfRequest
+	13, // 24: identity.v1.IdentityService.GetSelfStatus:input_type -> identity.v1.GetSelfStatusRequest
+	15, // 25: identity.v1.IdentityService.GetAccountStatus:input_type -> identity.v1.GetAccountStatusRequest
+	5,  // 26: identity.v1.IdentityClosureService.ListPendingClosures:input_type -> identity.v1.ListPendingClosuresRequest
+	7,  // 27: identity.v1.IdentityClosureService.ListRepairRequiredClosures:input_type -> identity.v1.ListRepairRequiredClosuresRequest
+	10, // 28: identity.v1.IdentityClosureService.ReportClosure:input_type -> identity.v1.ReportClosureRequest
+	19, // 29: identity.v1.IdentityService.ResolveSelf:output_type -> identity.v1.ResolveSelfResponse
+	14, // 30: identity.v1.IdentityService.GetSelfStatus:output_type -> identity.v1.GetSelfStatusResponse
+	16, // 31: identity.v1.IdentityService.GetAccountStatus:output_type -> identity.v1.GetAccountStatusResponse
+	6,  // 32: identity.v1.IdentityClosureService.ListPendingClosures:output_type -> identity.v1.ListPendingClosuresResponse
+	8,  // 33: identity.v1.IdentityClosureService.ListRepairRequiredClosures:output_type -> identity.v1.ListRepairRequiredClosuresResponse
+	11, // 34: identity.v1.IdentityClosureService.ReportClosure:output_type -> identity.v1.ReportClosureResponse
+	29, // [29:35] is the sub-list for method output_type
+	23, // [23:29] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_identity_v1_identity_proto_init() }
@@ -1402,8 +1596,8 @@ func file_identity_v1_identity_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_identity_v1_identity_proto_rawDesc), len(file_identity_v1_identity_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   17,
+			NumEnums:      5,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

@@ -1,0 +1,42 @@
+diff --git a/lib/core.d.ts b/lib/core.d.ts
+--- a/lib/core.d.ts
++++ b/lib/core.d.ts
+@@ -369,7 +369,7 @@
+     /**
+      * ServerInfo to the currently connected server or undefined
+      */
+-    info?: ServerInfo;
++    info?: ServerInfo | undefined;
+     /**
+      * Returns a promise that can be used to monitor if the client closes.
+      * The promise can resolve an Error if the reason for the close was
+@@ -566,7 +566,7 @@
+     /**
+      * Possible headers that may have been set by the server or the publisher.
+      */
+-    headers?: MsgHdrs;
++    headers?: MsgHdrs | undefined;
+     /**
+      * Convenience to publish a response to the {@link reply} subject in the
+      * message - this is the same as doing `nc.publish(msg.reply, ...)`.
+diff --git a/lib/esm/core.d.ts b/lib/esm/core.d.ts
+--- a/lib/esm/core.d.ts
++++ b/lib/esm/core.d.ts
+@@ -369,7 +369,7 @@
+     /**
+      * ServerInfo to the currently connected server or undefined
+      */
+-    info?: ServerInfo;
++    info?: ServerInfo | undefined;
+     /**
+      * Returns a promise that can be used to monitor if the client closes.
+      * The promise can resolve an Error if the reason for the close was
+@@ -566,7 +566,7 @@
+     /**
+      * Possible headers that may have been set by the server or the publisher.
+      */
+-    headers?: MsgHdrs;
++    headers?: MsgHdrs | undefined;
+     /**
+      * Convenience to publish a response to the {@link reply} subject in the
+      * message - this is the same as doing `nc.publish(msg.reply, ...)`.

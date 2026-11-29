@@ -3,6 +3,7 @@ import {
   AccountApiContract,
   AccountAuthenticationContract,
   AccountClosureContract,
+  AccountEventDeliveryContract,
 } from "./account.contracts.js";
 
 export const accountDeclaration = declareModule({
@@ -13,6 +14,7 @@ export const accountDeclaration = declareModule({
     AccountApiContract.provide(),
     AccountAuthenticationContract.provide(),
     AccountClosureContract.provide(),
+    AccountEventDeliveryContract.provide(),
   ],
   slots: [],
 });

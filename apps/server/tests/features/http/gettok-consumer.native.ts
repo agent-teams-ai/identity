@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
 import { startServer } from "../../../src/composition/server.root.js";
+import { createNativeNats } from "./native-nats.js";
 
 // This native entry owns the real Identity service while GetTok's production BFF,
 // PostgreSQL stores and browser run in its child test. All inputs target disposable
@@ -66,6 +67,119 @@ const nativeFailureKinds = (output: string): string[] => {
   }
   return [...kinds];
 };
+// Failure reports contain only fixed fixture phases and bounded observations.
+type NativeProviderFailure = {
+  action: string;
+  stage: string;
+  httpStatus: number;
+  sessionCount: number;
+  receiptCount: number;
+  afterDelete: boolean;
+};
+const nativeProviderStages = new Set([
+  "configuration",
+  "admin-token",
+  "client-lookup",
+  "client-read",
+  "client-policy",
+  "lifetime-state",
+  "lifetime-write",
+  "lifetime-readback",
+  "user-read",
+  "sessions-read",
+  "session-shape",
+  "sessions-unique",
+  "receipt-configuration",
+  "receipt-query",
+  "receipt-count",
+  "receipt-proof",
+  "restore-required",
+  "session-present",
+  "session-client",
+  "session-other",
+  "session-delete",
+  "session-survivors",
+  "session-absent",
+  "arguments",
+  "realm-profile",
+]);
+const nativeProviderObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const nativeProviderInteger = (value: unknown, minimum: number, maximum: number): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= minimum && value <= maximum;
+const nativeProviderFailureRecord = (value: unknown): NativeProviderFailure | undefined => {
+  if (
+    !nativeProviderObject(value) ||
+    Object.keys(value).length !== 7 ||
+    value.nativeProviderControlFailure !== 1 ||
+    typeof value.action !== "string" ||
+    !["shorten", "restore", "logout", "verify"].includes(value.action) ||
+    typeof value.stage !== "string" ||
+    !nativeProviderStages.has(value.stage) ||
+    !nativeProviderInteger(value.httpStatus, 0, 599) ||
+    (value.httpStatus !== 0 && value.httpStatus < 100) ||
+    !nativeProviderInteger(value.sessionCount, -1, 33) ||
+    !nativeProviderInteger(value.receiptCount, -1, 2) ||
+    typeof value.afterDelete !== "boolean"
+  ) {
+    return undefined;
+  }
+  return {
+    action: value.action,
+    stage: value.stage,
+    httpStatus: value.httpStatus,
+    sessionCount: value.sessionCount,
+    receiptCount: value.receiptCount,
+    afterDelete: value.afterDelete,
+  };
+};
+const nativeProviderFailureOutput = (line: string): string | undefined => {
+  let event: unknown;
+  try {
+    event = JSON.parse(line);
+  } catch {
+    return undefined;
+  }
+  if (
+    !nativeProviderObject(event) ||
+    event.Action !== "output" ||
+    event.Package !== "github.com/TokenFlux/TokenRouter/internal/app" ||
+    event.Test !== "TestCentralNativeBFFCookieFlow" ||
+    typeof event.Output !== "string"
+  ) {
+    return undefined;
+  }
+  const match = /^[ \t]+identity_central_integration_test\.go:\d+: (\{[^\r\n]+\})\r?\n?$/u.exec(
+    event.Output,
+  );
+  const encoded = match?.[1];
+  return encoded !== undefined && encoded.length <= 1024 ? encoded : undefined;
+};
+// Reproject only the exact native test's already bounded command diagnostics.
+const nativeProviderFailures = (output: string): NativeProviderFailure[] => {
+  const reports: NativeProviderFailure[] = [];
+  for (const line of output.split("\n")) {
+    const encoded = nativeProviderFailureOutput(line);
+    if (encoded === undefined) {
+      continue;
+    }
+    let value: unknown;
+    try {
+      value = JSON.parse(encoded);
+    } catch {
+      continue;
+    }
+    const report = nativeProviderFailureRecord(value);
+    if (report === undefined) {
+      continue;
+    }
+    if (reports.length === 4) {
+      return [];
+    }
+    reports.push(report);
+  }
+  return reports;
+};
 const databaseUrl = required("IDENTITY_TEST_DATABASE_URL");
 const database = new URL(databaseUrl);
 assert.ok(
@@ -87,7 +201,9 @@ const interrupt = (): void => {
 process.once("SIGINT", interrupt);
 process.once("SIGTERM", interrupt);
 
+const broker = await createNativeNats(interruption.signal);
 const server = await startServer({
+  delivery: [broker.recipient],
   databaseUrl,
   host: "127.0.0.1",
   port: 18183,
@@ -107,6 +223,9 @@ const server = await startServer({
       { kind: "terminal-workload", clientId: "gettok-test-terminal", consumerId: "gettok" },
     ],
   },
+}).catch(async (error: unknown) => {
+  await broker.close();
+  throw error;
 });
 
 try {
@@ -130,8 +249,15 @@ try {
         cwd: resolve(gettok, "backend"),
         env: {
           ...process.env,
+          ...broker.environment,
           GETTOK_NATIVE_IDENTITY_URL: server.address,
           GETTOK_NATIVE_ORIGIN: "http://127.0.0.1:18182",
+          GETTOK_NATIVE_PROVIDER_SESSION_COMMAND: JSON.stringify([
+            process.execPath,
+            resolve(
+              ".test-build/apps/server/tests/features/http/provider-session-control.native.js",
+            ),
+          ]),
           GETTOK_NATIVE_LIFECYCLE_COMMAND: JSON.stringify([
             process.execPath,
             resolve(
@@ -166,6 +292,7 @@ try {
         nativeGetTokConsumer: "failed",
         diagnostics: directory,
         failureKinds: nativeFailureKinds(diagnostic("stdout")),
+        providerControlFailures: nativeProviderFailures(diagnostic("stdout")),
         locations: [...new Set(output.match(/[\w./-]+\.go:\d+(?::\d+)?/g) ?? [])],
         stages: [
           ...new Set(
@@ -185,6 +312,8 @@ try {
   let completed = 0;
   let browser = false;
   let closure = false;
+  let lifecycle = false;
+  let providerLogout = false;
   for (const line of stdout.trim().split("\n")) {
     const event: unknown = JSON.parse(line);
     assert.ok(event !== null && typeof event === "object" && "Action" in event);
@@ -208,11 +337,33 @@ try {
       ) {
         closure = true;
       }
+      if (
+        "Output" in event &&
+        typeof event.Output === "string" &&
+        event.Output.includes('"nativeGetTokLifecycle":"passed"')
+      ) {
+        lifecycle = true;
+      }
+      if (
+        "Output" in event &&
+        typeof event.Output === "string" &&
+        event.Output.includes('"nativeGetTokProviderLogout":"passed"')
+      ) {
+        providerLogout = true;
+      }
     }
   }
   assert.equal(completed, 1, "The exact native GetTok test must finish successfully once");
   assert.ok(browser, "The actual browser must publish its bounded completion witness");
   assert.ok(closure, "Actual terminal delivery must publish its bounded closure witness");
+  assert.ok(
+    lifecycle,
+    "Actual ordinary delivery must publish its durable inbox and ACK-loss witness",
+  );
+  assert.ok(
+    providerLogout,
+    "Native logout without notification must preserve the original horizon",
+  );
   process.stdout.write(
     `${JSON.stringify({
       nativeGetTokConsumer: "passed",
@@ -220,6 +371,9 @@ try {
       transport: "actual-connect-and-http",
       browser: "actual-chromium",
       terminalClosure: "passed",
+      ordinaryLifecycle: "passed",
+      broker: "actual-nats-jetstream",
+      providerNativeLogout: "original-horizon-with-fresh-active-status",
       independentContinuity: "not-admitted",
     })}\n`,
   );
@@ -227,7 +381,11 @@ try {
   try {
     assert.ok((await server.close()).complete, "Native Identity resources must close completely");
   } finally {
-    process.removeListener("SIGINT", interrupt);
-    process.removeListener("SIGTERM", interrupt);
+    try {
+      await broker.close();
+    } finally {
+      process.removeListener("SIGINT", interrupt);
+      process.removeListener("SIGTERM", interrupt);
+    }
   }
 }

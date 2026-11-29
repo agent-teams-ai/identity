@@ -30,6 +30,8 @@ const requireNativeTests = (output: string): void => {
     "TestUnknownAndAbsentValuesDoNotBecomeActiveEvidence",
     "TestClosureReceiptWireVector",
     "TestClosureReceiptUnknownAndAbsentValuesRemainExplicit",
+    "TestLifecycleEventWireVector",
+    "TestLifecycleEventUnknownAndAbsentValuesRemainExplicit",
   ]);
   for (const line of output.split("\n")) {
     const event: unknown = JSON.parse(line);

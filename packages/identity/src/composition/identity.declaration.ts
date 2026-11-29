@@ -4,6 +4,7 @@ import {
   AccountApiContract,
   AccountAuthenticationContract,
   AccountClosureContract,
+  AccountEventDeliveryContract,
 } from "../features/account/composition/account.contracts.js";
 
 export const identityDeclaration = declareModule({
@@ -15,5 +16,6 @@ export const identityDeclaration = declareModule({
     AccountApiContract.slot("accounts", required()),
     AccountAuthenticationContract.slot("authentication", required()),
     AccountClosureContract.slot("closures", required()),
+    AccountEventDeliveryContract.slot("events", required()),
   ],
 });

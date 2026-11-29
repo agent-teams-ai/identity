@@ -5,6 +5,8 @@ import { test } from "node:test";
 import { fromBinary, fromJson, fromJsonString, toBinary, toJson } from "@bufbuild/protobuf";
 import {
   AccountEligibility,
+  AccountLifecycleEventKind,
+  AccountLifecycleEventSchema,
   AccountStatusEvidenceSchema,
   ClosureReceiptOutcome,
   ReportClosureRequestSchema,
@@ -71,4 +73,39 @@ await test("identity v1 closure receipt preserves exact generations and unknown 
   assert.equal(absent.participant, undefined);
   assert.equal(absent.outcome, ClosureReceiptOutcome.UNSPECIFIED);
   assert.equal(fromJson(ReportClosureResponseSchema, {}).accepted, false);
+});
+
+await test("identity v1 lifecycle envelope preserves recipient scope and noncontiguous 64-bit counters", async () => {
+  const fixture = await readFile(
+    resolve(process.cwd(), "packages/contracts/gen/go/testdata/account-lifecycle-v1.json"),
+    "utf8",
+  );
+  const value = fromJsonString(AccountLifecycleEventSchema, fixture);
+  assert.equal(value.contractName, "identity.account.lifecycle");
+  assert.equal(value.contractVersion, 1);
+  assert.equal(value.eventId, "019acf27-a591-7000-8000-000000000002");
+  assert.equal(value.account?.accountId, "019acf27-a591-7000-8000-000000000001");
+  assert.equal(value.account.authorityIncarnation, "fixture-authority-v1");
+  assert.equal(value.consumerId, "gettok");
+  assert.equal(value.kind, AccountLifecycleEventKind.ELIGIBILITY_CHANGED);
+  assert.equal(value.accountRevision, 9_007_199_254_740_997n);
+  assert.equal(value.securityEpoch, 9_007_199_254_740_993n);
+  assert.equal(value.attachmentGeneration, 9_007_199_254_740_995n);
+  assert.equal(value.occurredAt?.nanos, 123_000_000);
+  const decoded = fromBinary(
+    AccountLifecycleEventSchema,
+    toBinary(AccountLifecycleEventSchema, value),
+  );
+  assert.deepEqual(decoded, value);
+  const rendered = toJson(AccountLifecycleEventSchema, decoded);
+  assert.ok(rendered !== null && typeof rendered === "object" && !Array.isArray(rendered));
+  assert.equal(rendered["accountRevision"], "9007199254740997");
+  assert.equal(rendered["securityEpoch"], "9007199254740993");
+  assert.equal(rendered["attachmentGeneration"], "9007199254740995");
+  assert.equal(fromJson(AccountLifecycleEventSchema, { kind: 99 }).kind, 99);
+  const absent = fromJson(AccountLifecycleEventSchema, {});
+  assert.equal(absent.kind, AccountLifecycleEventKind.UNSPECIFIED);
+  assert.equal(absent.account, undefined);
+  assert.equal(absent.occurredAt, undefined);
+  assert.equal(absent.contractVersion, 0);
 });

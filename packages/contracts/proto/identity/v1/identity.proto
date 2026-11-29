@@ -114,6 +114,31 @@ message AccountReference {
   string authority_incarnation = 2;
 }
 
+// Ordinary recipient-scoped lifecycle envelope for the internal TEST candidate.
+// The admitted contract name is identity.account.lifecycle and version is 1.
+// Event and account IDs use canonical lowercase UUIDs. Counters are positive
+// signed-64 values; occurrence is positive UTC time with millisecond precision.
+// Account revision is not contiguous for an individual recipient. No event
+// field supplies a status lease, human admission, claim token or acknowledgement.
+message AccountLifecycleEvent {
+  string contract_name = 1;
+  uint32 contract_version = 2;
+  string event_id = 3;
+  AccountReference account = 4;
+  string consumer_id = 5;
+  AccountLifecycleEventKind kind = 6;
+  uint64 account_revision = 7;
+  uint64 security_epoch = 8;
+  uint64 attachment_generation = 9;
+  google.protobuf.Timestamp occurred_at = 10;
+}
+
+enum AccountLifecycleEventKind {
+  ACCOUNT_LIFECYCLE_EVENT_KIND_UNSPECIFIED = 0;
+  ACCOUNT_LIFECYCLE_EVENT_KIND_ATTACHED = 1;
+  ACCOUNT_LIFECYCLE_EVENT_KIND_ELIGIBILITY_CHANGED = 2;
+}
+
 message ResolveSelfResponse {
   AccountStatusEvidence status = 1;
   SessionAdmission admission = 2;
