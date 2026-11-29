@@ -1,8 +1,9 @@
 # This qualification workflow applies one reviewed, immutable consumer patch to
-# the exact canonical parent and runs the owning Wire and formatting commands.
-# It writes no repository refs and grants no runtime or SSO acceptance. The
-# resulting full files and input-to-output diff remain available for review.
-name: GetTok canonical Wire and formatting
+# the exact canonical parent and runs only the owning formatting and documentation
+# commands. Verified native Ent and Wire outputs remain immutable inputs; neither
+# generator is rerun. This job writes no refs and grants no runtime or SSO
+# acceptance. Full files and input-to-output differences remain reviewable.
+name: GetTok canonical formatting
 
 on:
   push:
@@ -13,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  generate:
+  format:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -25,11 +26,11 @@ jobs:
       GOWORK: "off"
       GOMAXPROCS: "2"
       GOFLAGS: -p=2
-      SOURCE_BLOB: 4006aa015f0715b8ba776e69562d2514683ccbf3
-      SOURCE_BYTES: "404718"
-      SOURCE_SHA256: 7423ae69f7da81442ceb5fb6c18dfd3eac2f45394b58cf1bf234caef3769fa8a
+      SOURCE_BLOB: b09e45c4f22ed44a9573b3a6206ee20b58d50f29
+      SOURCE_BYTES: "409105"
+      SOURCE_SHA256: 68a10f997a913dc6e40cb6b2dc94bfa4ec706152614dabdc9aba2424be3e1337
       GETTOK_PARENT: 4ced45bb1854eb3296015fb4b092b64a8c263b46
-      GETTOK_INPUT_TREE: a30a56fae5309c7e75704c6318faaae78f1bcbae
+      GETTOK_INPUT_TREE: 538a724407352dc17578750a0738dee380127645
     steps:
       - name: Check out the exact canonical consumer parent
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,17 +80,17 @@ jobs:
           manifest = source["manifest"]
           assert manifest["parent"] == os.environ["GETTOK_PARENT"]
           assert manifest["parentTree"] == git("rev-parse", "HEAD^{tree}").decode().strip()
-          assert manifest["tree"] == os.environ["GETTOK_INPUT_TREE"] and len(manifest["paths"]) == 157
+          assert manifest["tree"] == os.environ["GETTOK_INPUT_TREE"] and len(manifest["paths"]) == 158
           encoded = source["patch"]
           assert encoded["encoding"] == "gzip+base64"
-          assert encoded["gzipBytes"] == 270065 and encoded["bytes"] == 1028046
+          assert encoded["gzipBytes"] == 273094 and encoded["bytes"] == 1039800
           compressed = base64.b64decode(encoded["data"], validate=True)
           assert len(compressed) == encoded["gzipBytes"] < 300000
-          assert hashlib.sha256(compressed).hexdigest() == encoded["gzipSha256"] == "4bb79bc52d46e0758a9876893353af3a755403b3a6a6e661a35440cb676f62ce"
+          assert hashlib.sha256(compressed).hexdigest() == encoded["gzipSha256"] == "763ab30190d4924ddea0f7f33e2f8e8bb9dab216f81b2ecc9a7e5b178992cc04"
           with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
               patch = stream.read(1100001)
           assert len(patch) == encoded["bytes"] < 1100000
-          assert hashlib.sha256(patch).hexdigest() == encoded["sha256"] == "3175964e402b7a2625a133ce02de1e519836d6be1915f5fb923b3e1a705d6194"
+          assert hashlib.sha256(patch).hexdigest() == encoded["sha256"] == "f4baab57fd13a97d8f7f78437021e8f3b34b73fa5f1f8f5d8b9655ac58530d59"
           patch_path = evidence / "source.patch"
           patch_path.write_bytes(patch)
           (evidence / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -108,7 +109,10 @@ jobs:
               assert hashlib.sha256(data).hexdigest() == entry["sha256"]
               assert hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest() == entry["gitBlob"]
               assert ("100755" if file.stat().st_mode & 0o111 else "100644") == entry["mode"]
-          print("Verified exact canonical parent, 157 file hashes/modes and complete input tree " + manifest["tree"])
+          wire = (root / "backend/internal/app/wire_gen.go").read_bytes()
+          assert hashlib.sha256(wire).hexdigest() == "d978c3c87d169fe7486e199db7fe8c7df0a66cc2c26e5e98a7abc0127fd9250f"
+          assert hashlib.sha1(b"blob " + str(len(wire)).encode() + b"\0" + wire).hexdigest() == "c8878e20eb121e07f238829f879fc223ba2b5c80"
+          print("Verified exact canonical parent, 158 file hashes/modes and complete input tree " + manifest["tree"])
           PY
       - name: Install the canonical Go toolchain
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -162,57 +166,15 @@ jobs:
               "pnpm": version("pnpm", "--version"),
               "golangci": version("golangci-lint", "version", "--short"),
               "prettier": version("pnpm", "--dir", "frontend", "exec", "prettier", "--version"),
-              "wire": version("go", "-C", "backend", "list", "-m", "-f", "{{.Version}}", "github.com/google/wire"),
+              "wireModule": version("go", "-C", "backend", "list", "-m", "-f", "{{.Version}}", "github.com/google/wire"),
           }
           assert versions["go"] == "go version go1.27.4 linux/amd64"
           assert versions["node"] == "v26.12.1" and versions["pnpm"] == "12.9.1"
           assert versions["golangci"].lstrip("v") == "2.14.0"
-          assert versions["prettier"] == "3.9.10" and versions["wire"] == "v0.7.0"
+          assert versions["prettier"] == "3.9.10" and versions["wireModule"] == "v0.7.0"
           (Path(os.environ["RUNNER_TEMP"]) / "gettok-source/tool-versions.json").write_text(json.dumps(versions, indent=2) + "\n")
           print(json.dumps(versions, indent=2))
           PY
-      - name: Materialize the pinned Wire command checksum
-        id: wire_dependencies
-        working-directory: gettok/backend
-        run: |
-          set -euo pipefail
-          go mod download -json github.com/google/subcommands@v1.2.0 > "$RUNNER_TEMP/gettok-source/wire-tool-dependency.json"
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          import os
-          import subprocess
-
-          tree = os.environ["GETTOK_INPUT_TREE"]
-          before_mod = subprocess.check_output(["git", "show", tree + ":backend/go.mod"])
-          assert Path("go.mod").read_bytes() == before_mod, "Tool preparation changed the selected graph"
-          before_sum = subprocess.check_output(["git", "show", tree + ":backend/go.sum"]).decode().splitlines()
-          module = json.loads((Path(os.environ["RUNNER_TEMP"]) / "gettok-source/wire-tool-dependency.json").read_text())
-          assert not module.get("Error")
-          assert module["Path"] == "github.com/google/subcommands" and module["Version"] == "v1.2.0"
-          assert module["Sum"] == "h1:vWQspBTo2nEqTUFita5/KeEWlUL8kQObDFbub/EN9oE="
-          assert module["GoModSum"] == "h1:ZjhPrFU+Olkh9WazFPsl27BQ4UPiG37m3yTrtFlrHVk="
-          expected = [
-              module["Path"] + " " + module["Version"] + " " + module["Sum"],
-              module["Path"] + " " + module["Version"] + "/go.mod " + module["GoModSum"],
-          ]
-          after_sum = Path("go.sum").read_text().splitlines()
-          assert set(before_sum) <= set(after_sum) <= set(before_sum) | set(expected), "Unexpected download checksum drift"
-          # Explicit-version downloads can populate only the native module cache.
-          # Record exactly their verified checksums without reordering existing groups.
-          for line in expected:
-              if line not in after_sum:
-                  index = next((i for i, entry in enumerate(after_sum) if entry.split()[0] > module["Path"]), len(after_sum))
-                  after_sum.insert(index, line)
-          assert set(after_sum) == set(before_sum) | set(expected), "Unexpected checksum preparation drift"
-          assert len(after_sum) == len(set(after_sum)), "Duplicate checksum entry"
-          Path("go.sum").write_text("\n".join(after_sum) + "\n")
-          print("Recorded only the two verified native Wire command checksums; go.mod is unchanged")
-          PY
-      - name: Run the owning Wire generator
-        id: wire
-        working-directory: gettok/backend
-        run: go generate ./cmd/server
       - name: Apply the owning complete formatters
         id: format
         run: make fmt
@@ -227,8 +189,6 @@ jobs:
         id: evidence
         env:
           TOOLS_OUTCOME: ${{ steps.tools.outcome }}
-          WIRE_DEPENDENCIES_OUTCOME: ${{ steps.wire_dependencies.outcome }}
-          WIRE_OUTCOME: ${{ steps.wire.outcome }}
           FORMAT_OUTCOME: ${{ steps.format.outcome }}
           FORMAT_CHECK_OUTCOME: ${{ steps.format_check.outcome }}
           DOCS_OUTCOME: ${{ steps.docs.outcome }}
@@ -244,11 +204,11 @@ jobs:
 
           root = Path.cwd()
           source_dir = Path(os.environ["RUNNER_TEMP"]) / "gettok-source"
-          output = Path(os.environ["RUNNER_TEMP"]) / "gettok-generation-evidence"
+          output = Path(os.environ["RUNNER_TEMP"]) / "gettok-format-evidence"
           output.mkdir()
           source = json.loads((source_dir / "manifest.json").read_text())
           expected = {entry["path"]: entry for entry in source["paths"]}
-          allowed = set(expected) | {"backend/internal/app/wire_gen.go"}
+          allowed = set(expected)
           index_env = {**os.environ, "GIT_INDEX_FILE": str(Path(os.environ["RUNNER_TEMP"]) / "gettok-result.index")}
           git = lambda *args: subprocess.check_output(["git", *args], cwd=root, env=index_env)
           git("read-tree", "HEAD")
@@ -271,12 +231,12 @@ jobs:
                   continue
               if ("100755" if file.stat().st_mode & 0o111 else "100644") != entry["mode"]:
                   violations.append("changed reviewed input mode: " + path)
-              if not path.startswith("backend/ent/"):
+              if not (path.startswith("backend/ent/") or path == "backend/internal/app/wire_gen.go"):
                   continue
               data = file.read_bytes()
               digest = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
               if digest != entry["gitBlob"]:
-                  violations.append("changed verified Ent output or schema: " + path)
+                  violations.append("changed verified native generator output or schema: " + path)
           files = []
           for path in changed:
               file = root / path
@@ -299,9 +259,13 @@ jobs:
           receipt = {
               "repository": "get-tok/get-tok", "parent": source["parent"], "inputTree": source["tree"], "resultTree": tree,
               "sourceBlob": os.environ["SOURCE_BLOB"], "sourceSha256": os.environ["SOURCE_SHA256"],
-              "scope": "Actual Wire generation, owning make fmt/fmt-check and documentation qualification only; no application test or SSO acceptance claim",
+              "retainedNativeGenerators": {
+                  "ent": {"run": 46272769174, "artifact": 15314518634, "archiveSha256": "10490e9d25e9f5d99ec228b6b4d866bfface2a0ffb54e0a87dfbecb230bd86f0"},
+                  "wire": {"run": 46275742316, "artifact": 15315981356, "archiveSha256": "248a12e39f41071a3e78b8ec09d3f7d29ffa9745636967b8313f57f12a76303e", "gitBlob": "c8878e20eb121e07f238829f879fc223ba2b5c80", "sha256": "d978c3c87d169fe7486e199db7fe8c7df0a66cc2c26e5e98a7abc0127fd9250f"},
+              },
+              "scope": "Owning make fmt/fmt-check and documentation qualification only. Ent and Wire retain separately verified native outputs without rerunning either generator; no application test or SSO acceptance claim",
               "tools": json.loads(versions_path.read_text()) if versions_path.exists() else None,
-              "outcomes": {name: os.environ[name] for name in ("TOOLS_OUTCOME", "WIRE_DEPENDENCIES_OUTCOME", "WIRE_OUTCOME", "FORMAT_OUTCOME", "FORMAT_CHECK_OUTCOME", "DOCS_OUTCOME")},
+              "outcomes": {name: os.environ[name] for name in ("TOOLS_OUTCOME", "FORMAT_OUTCOME", "FORMAT_CHECK_OUTCOME", "DOCS_OUTCOME")},
               "scopeViolations": violations, "files": files,
           }
           (output / "manifest.json").write_text(json.dumps(receipt, indent=2) + "\n")
@@ -312,8 +276,8 @@ jobs:
         if: always() && steps.source.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: gettok-canonical-generation-4ced45bb
-          path: ${{ runner.temp }}/gettok-generation-evidence
+          name: gettok-canonical-format-4ced45bb
+          path: ${{ runner.temp }}/gettok-format-evidence
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
