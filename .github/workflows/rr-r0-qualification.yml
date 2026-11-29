@@ -1,6 +1,7 @@
-# Native preparation of one reviewed R4 source candidate; no production/provider activation.
-# The only generated source output is pnpm's importer lock. Ordinary PR gates remain independent.
-name: Review Router R4 Native Preparation
+# DRAFT: FORMAT ONLY. Exact materialized R4 and seventeen-file source are bound.
+# Execution stays disabled until independent helper review and root enablement.
+# No compiler, database, provider, browser, or functional E2E qualification runs here.
+name: Review Router R3 Review Source Formatting
 
 on:
   push:
@@ -14,125 +15,93 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  prepare:
-    if: github.repository == 'agent-teams-ai/identity'
+  format:
+    # Final immutable source binding is fixed; independent review precedes enablement.
+    if: ${{ github.repository == 'agent-teams-ai/identity' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
-    services:
-      postgres:
-        image: postgres:17.5-bookworm@sha256:fbcea1bd13b6a882cd6caa6b58db3ae5c102efe50ec625b3e2a5cbc50db5bfe4
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: postgres
-        ports: [5432:5432]
-        options: >-
-          --health-cmd "pg_isready -U postgres -d postgres"
-          --health-interval 10s --health-timeout 5s --health-retries 10
+    timeout-minutes: 35
     env:
-      SOURCE_REVISION: 459903062f0a30829953c10d51184894b8d39909
-      SOURCE_TREE: 8ee4c11609f7b3f37559bfecddd19434b5cfba5f
-      CANDIDATE_BLOB_SHA: e2367c9b281bfd6efc3ab46b0d3b29937ef94ec2
-      CANDIDATE_SHA256: 9618a5b7b307b48bcb5d5bb38bfe0936b6690ee6afebaeca35e5f848e433bd5d
-      REVIEWED_MANIFEST_SHA256: 5a1308a83f36bc0804e9f1208c0f81c4a53e2141fd01515ac7196dcd5a5dffc3
-      CANDIDATE_TREE_BEFORE_LOCK: a5c45da1c785b6509875b20b57a814393d3da44e
-      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres?schema=public
-      AUTH_TEST_POSTGRES_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
-      GITHUB_AUTH_REQUIRE_POSTGRES: "1"
-      REVIEW_ROUTER_WEBHOOK_FENCE_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/rr_webhook_fence_test
-      REVIEW_ROUTER_REQUIRE_OFFLINE_PRISMA: "1"
-      GOMAXPROCS: "2"
-      GOMEMLIMIT: "2048MiB"
-      CANDIDATE_PATHS: |
-        ai-docs/architecture/30-auth-provider-boundary.md
-        ai-docs/deployments/2026-11-29-identity-r4-github-consent.md
+      SOURCE_REVISION: f7ce5f86e86d2716afd2a016c3f23f25dc3b5b42
+      SOURCE_TREE: 30df4cf34b5ceefd76215b795d6c6432bedd7a4f
+      SOURCE_LOCK_BLOB_SHA: 146fdab844b5c5dd0c161574bf77bad37aee2649
+      SOURCE_LOCK_SHA256: edbc4cb023fe36e5fae0d2be9eef5f83cd66568f0110f116285743b278eedbec
+      SOURCE_BLOB_COUNT: "5160"
+      COMBINED_TREE: fbf15d149e68aa14bc03a936de35b68785af5e1e
+      INPUT_BLOB_SHA: 60b055bbda4e8d4a85f7b3be561b7c60fb485f6d
+      INPUT_SHA256: 5c355e8b0b0d058a115c87a498e426dd1e8153eca10ea5a80dd370f0016f0c9e
+      INPUT_MANIFEST_SHA256: 18bdf665524dd1e62d7eb6ebe30dd717178f389e45f4dca50df8eb092eef460e
+      INPUT_BYTES: "490325"
+      FORMAT_PATHS: |
+        .github/workflows/identity-r0-e2e.yml
+        ai-docs/deployments/2026-11-28-identity-r0-compatibility.md
+        ai-docs/deployments/2026-11-29-identity-r3-live-proof.md
+        ai-docs/deployments/2026-11-29-identity-r5-terminal-closure.md
         ai-docs/deployments/README.md
-        apps/web/app/action-toast.tsx
-        apps/web/app/api/auth/[...nextauth]/route.ts
-        apps/web/app/api/connections/github/begin/route.ts
-        apps/web/app/api/connections/github/callback/route.ts
-        apps/web/app/api/connections/github/disconnect/route.ts
-        apps/web/app/connect-source-dialog.tsx
-        apps/web/app/connections/page.tsx
-        apps/web/app/dashboard/dashboard-workspace-page.tsx
-        apps/web/app/github-sign-in-button.tsx
-        apps/web/src/auth/auth-options.test.ts
-        apps/web/src/auth/auth-options.ts
-        apps/web/src/auth/auth-route.test.ts
-        apps/web/src/auth/auth-route.ts
-        apps/web/src/auth/browser-sign-out.test.ts
-        apps/web/src/auth/browser-sign-out.ts
-        apps/web/src/auth/next-auth.d.ts
-        apps/web/src/server/dashboard-mutations.ts
-        apps/web/src/server/dashboard-user-source.test.ts
-        apps/web/src/server/dashboard-user-source.ts
-        apps/web/src/server/github-connection-http.test.ts
-        apps/web/src/server/github-connection-http.ts
-        apps/web/src/server/github-connection.ts
-        apps/web/src/server/github-user-authorization.postgres.test.ts
-        apps/web/src/server/github-user-authorization.test.ts
-        eslint.config.mjs
-        packages/features/auth/package.json
-        packages/features/auth/src/application/ports/github-connection-port.ts
-        packages/features/auth/src/application/use-cases/begin-github-connection.ts
-        packages/features/auth/src/application/use-cases/complete-github-connection.ts
-        packages/features/auth/src/application/use-cases/disconnect-github-connection.ts
-        packages/features/auth/src/domain/github-connection.ts
-        packages/features/auth/src/github-connection.ts
-        packages/features/auth/src/index.ts
-        packages/features/auth/src/infrastructure/github/github-user-authorization-token-check.ts
-        packages/features/auth/src/infrastructure/github/github-user-authorization.ts
-        packages/features/auth/src/infrastructure/github/openid-github-connection-oauth.ts
-        packages/features/auth/src/infrastructure/prisma/external-identity-owner.ts
-        packages/features/auth/src/infrastructure/prisma/github-connection-records.ts
-        packages/features/auth/src/infrastructure/prisma/prisma-github-connection-grant.ts
-        packages/features/auth/src/infrastructure/prisma/prisma-github-connection-store.ts
-        packages/features/auth/src/infrastructure/prisma/prisma-user-repository.ts
-        packages/features/auth/src/tests/github-connection-oauth-fixture.ts
-        packages/features/auth/src/tests/github-connection-postgres-fixture.ts
-        packages/features/auth/src/tests/github-connection-races.postgres.test.ts
-        packages/features/auth/src/tests/github-connection.postgres.test.ts
-        packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts
-        packages/features/auth/src/tests/prisma-user-repository.test.ts
-        packages/features/github-installations/package.json
-        packages/features/github-installations/src/infrastructure/prisma/prisma-installation-workspace-owner-grant.ts
-        packages/features/github-installations/src/tests/fenced-installation-webhook.postgres.test.ts
-        packages/features/github-installations/src/tests/prisma-installation-workspace-owner-grant.test.ts
-        packages/platform/db/prisma/migrations/000170_github_connection_consent/migration.sql
-        packages/platform/db/prisma/schema.prisma
+        packages/features/auth/src/infrastructure/prisma/prisma-central-session-store.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-central-session-transaction.ts
+        packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts
+        scripts/identity-r0-e2e/README.md
+        scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts
+        scripts/identity-r0-e2e/src/closure.ts
+        scripts/identity-r0-e2e/src/live-proof-restart.ts
+        scripts/identity-r0-e2e/src/live-proof.ts
+        scripts/identity-r0-e2e/src/native.ts
+        scripts/identity-r0-e2e/src/realm.ts
+        scripts/identity-r0-e2e/src/source-custody.ts
+        scripts/identity-r0-e2e/src/transaction.ts
     steps:
-      - name: Check out the exact reviewed consumer baseline
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: 777genius/review-router-ai
-          ref: 459903062f0a30829953c10d51184894b8d39909
-          path: review-router
-          persist-credentials: false
-      - name: Verify complete baseline and the closed source candidate before mutation
-        id: inputs
-        env:
-          CANDIDATE_READ_TOKEN: ${{ github.token }}
+      - name: Refuse unresolved or moving source coordinates
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$CANDIDATE_BLOB_SHA" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$CANDIDATE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$GITHUB_REPOSITORY" == agent-teams-ai/identity ]]
+          [[ "$GITHUB_REF" == refs/heads/qualification/rr-r0-20261128 ]]
+          [[ "$SOURCE_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$SOURCE_TREE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$SOURCE_LOCK_BLOB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$SOURCE_LOCK_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$COMBINED_TREE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$SOURCE_BLOB_COUNT" == 5160 ]]
+          [[ "$INPUT_BLOB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$INPUT_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$INPUT_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$INPUT_BYTES" == 490325 ]]
+
+      - name: Check out the exact natively materialized R4 source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 777genius/review-router-ai
+          ref: ${{ env.SOURCE_REVISION }}
+          path: review-router
+          persist-credentials: false
+
+      - name: Verify all baseline blobs and the exact R3 overlay
+        id: inputs
+        env:
+          SOURCE_READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
-            --connect-timeout 10 --max-time 60 --max-filesize 4194304 \
-            -H "Authorization: Bearer $CANDIDATE_READ_TOKEN" \
+            --connect-timeout 10 --max-time 60 --max-filesize 2097152 \
+            -H "Authorization: Bearer $SOURCE_READ_TOKEN" \
             -H 'Accept: application/vnd.github+json' \
             -H 'X-GitHub-Api-Version: 2022-11-28' \
-            --output "$RUNNER_TEMP/rr-r4-candidate-response.json" \
-            "https://api.github.com/repos/777genius/review-router-ai/git/blobs/$CANDIDATE_BLOB_SHA"
-          unset CANDIDATE_READ_TOKEN
+            --output "$RUNNER_TEMP/rr-r3-format-input-response.json" \
+            "https://api.github.com/repos/777genius/review-router-ai/git/blobs/$INPUT_BLOB_SHA"
+          unset SOURCE_READ_TOKEN
           python3 - <<'PY'
           import base64, hashlib, json, os, stat, subprocess
           from pathlib import Path
 
           root = Path("review-router").resolve()
           temporary = Path(os.environ["RUNNER_TEMP"])
-          artifact = temporary / "rr-r4-native-preparation"
+          artifact = temporary / "rr-r3-format-evidence"
           artifact.mkdir()
+          paths = os.environ["FORMAT_PATHS"].splitlines()
+          expected_paths = [".github/workflows/identity-r0-e2e.yml","ai-docs/deployments/2026-11-28-identity-r0-compatibility.md","ai-docs/deployments/2026-11-29-identity-r3-live-proof.md","ai-docs/deployments/2026-11-29-identity-r5-terminal-closure.md","ai-docs/deployments/README.md","packages/features/auth/src/infrastructure/prisma/prisma-central-session-store.ts","packages/features/auth/src/infrastructure/prisma/prisma-central-session-transaction.ts","packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts","scripts/identity-r0-e2e/README.md","scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts","scripts/identity-r0-e2e/src/closure.ts","scripts/identity-r0-e2e/src/live-proof-restart.ts","scripts/identity-r0-e2e/src/live-proof.ts","scripts/identity-r0-e2e/src/native.ts","scripts/identity-r0-e2e/src/realm.ts","scripts/identity-r0-e2e/src/source-custody.ts","scripts/identity-r0-e2e/src/transaction.ts"]
+          assert len(paths) == len(set(paths)) == 17
+          assert paths == sorted(paths) == expected_paths
 
           def encoded(value):
               return (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode()
@@ -144,8 +113,8 @@ jobs:
               return subprocess.check_output(["git", *args], cwd=root)
 
           def safe(path):
-              target = root / path
               assert path and not Path(path).is_absolute() and ".." not in Path(path).parts
+              target = root / path
               assert not any(parent.is_symlink() for parent in [target, *target.parents])
               return target
 
@@ -166,28 +135,14 @@ jobs:
                   return hashlib.sha1(b"tree " + str(len(data)).encode() + b"\0" + data).hexdigest()
               return digest(tree)
 
-          response = json.loads((temporary / "rr-r4-candidate-response.json").read_bytes())
-          assert response["encoding"] == "base64" and response["sha"] == os.environ["CANDIDATE_BLOB_SHA"]
-          candidate_bytes = base64.b64decode("".join(response["content"].split()), validate=True)
-          assert len(candidate_bytes) == 774424
-          assert blob(candidate_bytes) == os.environ["CANDIDATE_BLOB_SHA"]
-          assert hashlib.sha256(candidate_bytes).hexdigest() == os.environ["CANDIDATE_SHA256"]
-          candidate = json.loads(candidate_bytes)
-          assert set(candidate) == {"schemaVersion", "repository", "baseCommit", "baseTree", "files"}
-          assert candidate["schemaVersion"] == 1 and candidate["repository"] == "777genius/review-router-ai"
-          assert candidate["baseCommit"] == os.environ["SOURCE_REVISION"]
-          assert candidate["baseTree"] == os.environ["SOURCE_TREE"]
-          paths = os.environ["CANDIDATE_PATHS"].splitlines()
-          assert len(paths) == len(set(paths)) == len(candidate["files"]) == 56
-          assert {item["path"] for item in candidate["files"]} == set(paths)
-          assert git("rev-parse", "HEAD").decode().strip() == candidate["baseCommit"]
-          assert git("rev-parse", "HEAD^{tree}").decode().strip() == candidate["baseTree"]
+          assert git("rev-parse", "HEAD").decode().strip() == os.environ["SOURCE_REVISION"]
+          assert git("rev-parse", "HEAD^{tree}").decode().strip() == os.environ["SOURCE_TREE"]
           assert not git("status", "--porcelain")
           original = {}
-          for entry in git("ls-tree", "-rz", "HEAD").split(b"\0"):
-              if not entry:
+          for item in git("ls-tree", "-rz", "HEAD").split(b"\0"):
+              if not item:
                   continue
-              metadata, encoded_path = entry.split(b"\t", 1)
+              metadata, encoded_path = item.split(b"\t", 1)
               mode, kind, identity = metadata.decode().split()
               path = encoded_path.decode()
               assert kind == "blob" and mode in {"100644", "100755"}
@@ -196,41 +151,85 @@ jobs:
               data = target.read_bytes()
               assert blob(data) == identity
               original[path] = {"mode": mode, "gitBlobSha": identity, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
-          assert len(original) == 5129 and tree_digest(original) == candidate["baseTree"]
+          assert len(original) == int(os.environ["SOURCE_BLOB_COUNT"]) == 5160
+          assert tree_digest(original) == os.environ["SOURCE_TREE"]
+          assert original["pnpm-lock.yaml"]["gitBlobSha"] == os.environ["SOURCE_LOCK_BLOB_SHA"]
+          assert original["pnpm-lock.yaml"]["sha256"] == os.environ["SOURCE_LOCK_SHA256"]
+
+          response = json.loads((temporary / "rr-r3-format-input-response.json").read_bytes())
+          assert response["encoding"] == "base64" and response["sha"] == os.environ["INPUT_BLOB_SHA"]
+          data = base64.b64decode("".join(response["content"].split()), validate=True)
+          assert len(data) == int(os.environ["INPUT_BYTES"]) <= 1048576
+          assert blob(data) == os.environ["INPUT_BLOB_SHA"]
+          assert hashlib.sha256(data).hexdigest() == os.environ["INPUT_SHA256"]
+          envelope = json.loads(data)
+          assert set(envelope) == {"manifest", "manifestSha256", "payload", "r4IndexVariant", "reviewReport", "patch", "r4IndexPatch", "formatterObservation"}
+          manifest = envelope["manifest"]
+          compact = json.dumps(manifest, separators=(",", ":"), ensure_ascii=False).encode()
+          assert envelope["manifestSha256"] == hashlib.sha256(compact).hexdigest() == os.environ["INPUT_MANIFEST_SHA256"]
+          assert manifest["repository"] == "777genius/review-router-ai"
+          assert manifest["baseCommit"] == "a7a64ea1eb0f1cc8b4e3f85aafa4da40da9bb6be"
+          assert manifest["baseTree"] == "8ee4c11609f7b3f37559bfecddd19434b5cfba5f"
+          assert manifest["baseBlobCount"] == manifest["sourceBlobCount"] == 5129
+          assert manifest["unchangedBaseBlobCount"] == 5112
+          assert manifest["preNativeTree"] == "0915ea0147e0a9a33c07b1a95d60cfd5605a4d59"
+          payload = envelope["payload"]
+          assert set(payload) == {"repository", "baseCommit", "files"}
+          assert payload["repository"] == manifest["repository"] and payload["baseCommit"] == manifest["baseCommit"]
+          assert len(payload["files"]) == len(manifest["files"]) == 17
+          assert sorted(item["path"] for item in payload["files"]) == paths
+          assert sorted(item["path"] for item in manifest["files"]) == paths
+          reviewed = {item["path"]: item for item in manifest["files"]}
+          variant = envelope["r4IndexVariant"]
+          assert variant["path"] == "ai-docs/deployments/README.md"
+          assert {key: value for key, value in variant.items() if key != "content"} == manifest["r4IndexVariant"]
+          assert variant["oldBlobSha"] == "66cde839853b4b6bbdc1612a856204f241e74537"
           proposed = dict(original)
+          effective = []
           submitted = []
-          for item in candidate["files"]:
+          for item in sorted(payload["files"], key=lambda value: value["path"]):
               assert set(item) == {"path", "oldBlobSha", "content"} and isinstance(item["content"], str)
               path = item["path"]
-              target = safe(path)
-              previous = original.get(path)
-              assert item["oldBlobSha"] == (previous["gitBlobSha"] if previous else None)
-              if previous:
-                  assert previous["mode"] == "100644"
-              else:
-                  assert not target.exists()
-                  assert subprocess.run(["git", "check-ignore", "-q", "--", path], cwd=root).returncode == 1
-              data = item["content"].encode()
-              assert len(data) <= 262144
-              record = {"mode": "100644", "gitBlobSha": blob(data), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+              source = item["content"].encode()
+              declared = reviewed[path]
+              assert len(source) == declared["bytes"] <= 262144
+              assert blob(source) == declared["blobSha"] and hashlib.sha256(source).hexdigest() == declared["sha256"]
+              assert item["oldBlobSha"] == declared["oldBlobSha"]
+              assert path in original and original[path]["mode"] == declared["mode"] == "100644"
+              selected = variant if path == variant["path"] else item
+              if path == variant["path"]:
+                  assert isinstance(variant["content"], str)
+                  source = variant["content"].encode()
+                  assert len(source) == variant["bytes"] <= 262144
+                  assert blob(source) == variant["blobSha"] and hashlib.sha256(source).hexdigest() == variant["sha256"]
+              assert original[path]["gitBlobSha"] == selected["oldBlobSha"]
+              record = {"mode": "100644", "gitBlobSha": blob(source), "sha256": hashlib.sha256(source).hexdigest(), "bytes": len(source)}
               proposed[path] = record
-              submitted.append({"path": path, "oldBlobSha": item["oldBlobSha"], **record})
-          assert len(proposed) == 5160 and tree_digest(proposed) == os.environ["CANDIDATE_TREE_BEFORE_LOCK"]
-          assert sum(path not in paths for path in original) == 5104
+              submitted.append({"path": path, "oldBlobSha": selected["oldBlobSha"], **record})
+              effective.append({"path": path, "oldBlobSha": selected["oldBlobSha"], "content": source.decode()})
+          assert len(proposed) == 5160
+          assert tree_digest(proposed) == os.environ["COMBINED_TREE"]
           inputs = {
-              "helperCommit": os.environ["GITHUB_SHA"], "repository": candidate["repository"],
-              "consumerCommit": candidate["baseCommit"], "consumerTree": candidate["baseTree"],
-              "candidateBlobSha": os.environ["CANDIDATE_BLOB_SHA"], "candidateSha256": os.environ["CANDIDATE_SHA256"],
-              "reviewedManifestSha256": os.environ["REVIEWED_MANIFEST_SHA256"],
-              "candidateTreeBeforeNativeLock": os.environ["CANDIDATE_TREE_BEFORE_LOCK"],
-              "original": original, "submitted": submitted,
+              "helperCommit": os.environ["GITHUB_SHA"],
+              "repository": "777genius/review-router-ai",
+              "consumerCommit": os.environ["SOURCE_REVISION"],
+              "consumerTree": os.environ["SOURCE_TREE"],
+              "consumerLockBlobSha": os.environ["SOURCE_LOCK_BLOB_SHA"],
+              "consumerLockSha256": os.environ["SOURCE_LOCK_SHA256"],
+              "reviewInputBlobSha": os.environ["INPUT_BLOB_SHA"],
+              "reviewInputSha256": os.environ["INPUT_SHA256"],
+              "reviewManifestSha256": os.environ["INPUT_MANIFEST_SHA256"],
+              "effectiveTreeBeforeFormatting": os.environ["COMBINED_TREE"],
+              "indexVariantApplied": True,
+              "original": original,
+              "submitted": submitted,
           }
-          # No candidate source is written until the original frozen tool install completes.
-          for name, data in [("source-inputs.json", encoded(inputs)), ("candidate-input.json", candidate_bytes)]:
-              assert len(data) <= 4194304
-              (artifact / name).write_bytes(data)
-          (temporary / "rr-r4-base-lock.yaml").write_bytes(safe("pnpm-lock.yaml").read_bytes())
+          effective_payload = {"repository": inputs["repository"], "baseCommit": inputs["consumerCommit"], "files": effective}
+          for name, value in [("source-inputs.json", encoded(inputs)), ("candidate-input.json", data), ("effective-input.json", encoded(effective_payload))]:
+              assert len(value) <= 4194304
+              (artifact / name).write_bytes(value)
           PY
+
       - name: Install the exact Node runtime
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -242,34 +241,31 @@ jobs:
         with:
           version: 11.28.7
           package_json_file: review-router/package.json
-          dest: ~/rr-r4-consumer-pnpm
+          dest: ~/rr-r3-format-pnpm
           run_install: false
-      - name: Generate the importer lock and execute the selected native source gates
+      - name: Format only the seventeen reviewed public source paths
         id: native
         env:
-          RR_R4_PNPM: ${{ steps.pnpm.outputs.bin_dest }}/pnpm
+          RR_FORMAT_PNPM: ${{ steps.pnpm.outputs.bin_dest }}/pnpm
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, json, os, re, selectors, signal, stat, subprocess, time
+          import hashlib, json, os, selectors, signal, stat, subprocess, time
           from pathlib import Path
 
           root = Path("review-router").resolve()
           temporary = Path(os.environ["RUNNER_TEMP"])
-          artifact = temporary / "rr-r4-native-preparation"
+          artifact = temporary / "rr-r3-format-evidence"
           inputs = json.loads((artifact / "source-inputs.json").read_bytes())
-          candidate = json.loads((artifact / "candidate-input.json").read_bytes())
-          paths = os.environ["CANDIDATE_PATHS"].splitlines()
-          pnpm = os.environ["RR_R4_PNPM"]
+          effective = json.loads((artifact / "effective-input.json").read_bytes())
+          paths = os.environ["FORMAT_PATHS"].splitlines()
+          pnpm = os.environ["RR_FORMAT_PNPM"]
           os.environ["PATH"] = str(Path(pnpm).parent) + os.pathsep + os.environ["PATH"]
-          assert not any(os.environ.get(name) for name in ["SUBSCRIPTION_RUNTIME_DEPLOY_KEY_B64", "GIT_SSH_COMMAND", "GIT_SSH_VARIANT", "CANDIDATE_READ_TOKEN"])
-          results = {
-              "phases": [], "preparation": "not-qualified", "nativeLock": "not-run",
-              "selectedTests": {"status": "not-run"}, "postgresCleanup": "not-run",
-              "ordinaryRepositoryGates": "not-run", "realGitHubBrowserConsent": "not-run",
-              "centralIdentityR3E2E": "not-run", "deployment": "not-run",
-          }
+          assert not any(os.environ.get(name) for name in ["SUBSCRIPTION_RUNTIME_DEPLOY_KEY_B64", "GIT_SSH_COMMAND", "GIT_SSH_VARIANT", "SOURCE_READ_TOKEN", "NODE_OPTIONS"])
+          audit = temporary / "rr-r3-format-parser-audit.jsonl"
+          assert not audit.exists()
+          results = {"phases": [], "sourceApplied": False, "formatQualified": False, "nativeStrict": "not-run", "postgres": "not-run", "unit": "not-run", "browser": "not-run", "functionalE2E": "not-run"}
 
           def save():
               data = (json.dumps(results, indent=2) + "\n").encode()
@@ -388,169 +384,45 @@ jobs:
               return bytes(captured), facts
 
           def phase(name, command, budget=600, guarded=False):
-              before = time.monotonic()
               environment = dict(os.environ)
               if guarded:
                   environment["NODE_OPTIONS"] = "--import=" + str(root / "scripts/local-checks/lint-format-native-load-guard.ts")
-                  environment["REVIEWROUTER_NATIVE_FORMAT_AUDIT"] = str(temporary / "rr-r4-native-parser-audit.jsonl")
+                  environment["REVIEWROUTER_NATIVE_FORMAT_AUDIT"] = str(audit)
+              started = time.monotonic()
               data, facts = capture_command(command, root, budget, environment)
-              (temporary / ("rr-r4-" + name + ".log")).write_bytes(data)
-              record = {"name": name, "command": command, "durationMs": round((time.monotonic() - before) * 1000), "capture": facts}
+              (temporary / ("rr-r3-format-" + name + ".log")).write_bytes(data)
+              record = {"name": name, "command": command, "durationMs": round((time.monotonic() - started) * 1000), "capture": facts, "capturedSha256": hashlib.sha256(data).hexdigest()}
+              if facts["exitCode"] != 0 and name in {"literal-format-write", "literal-format-check", "source-diff-check"}:
+                  # Only reviewed public source formatter/whitespace diagnostics.
+                  record["publicSourceDiagnostic"] = data.decode("utf8", errors="replace")
               results["phases"].append(record)
               save()
-              print("RR_R4_NATIVE_PHASE=" + json.dumps({"name": name, **facts}, separators=(",", ":")), flush=True)
-              if facts["exitCode"] != 0:
-                  # Compilation/format diagnostics contain public source only. Runtime
-                  # test failures are represented by closed case/stack metadata below.
-                  if name in {"format-check", "auth-build", "outbox-build", "installation-build", "shared-build", "database-build", "auth-strict", "installation-strict", "web-strict", "changed-lint", "architecture", "subscription-runtime-prepare", "prisma-native-engines", "offline-prisma-generate", "prisma-schema-validate"}:
-                      diagnostic = data.decode("utf8", errors="replace")
-                      assert len(diagnostic.encode()) <= 262144
-                      record["publicSourceDiagnostic"] = diagnostic
-                      save()
-              assert facts["exitCode"] == 0 and facts["outputComplete"], "Native phase failed: " + name
+              print("RR_R3_FORMAT_PHASE=" + json.dumps({"name": name, **facts}, separators=(",", ":")), flush=True)
+              assert facts["exitCode"] == 0 and facts["outputComplete"], "Source formatting phase failed: " + name
               return data.decode("utf8").strip()
 
           def blob(data):
               return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 
-          def require_file(path, record):
-              target = root / path
-              assert target.is_file() and not any(parent.is_symlink() for parent in [target, *target.parents])
-              data = target.read_bytes()
-              assert blob(data) == record["gitBlobSha"] and hashlib.sha256(data).hexdigest() == record["sha256"]
-              assert len(data) == record["bytes"] and stat.S_IMODE(target.stat().st_mode) == int(record["mode"][-3:], 8)
-
-          def verify_source():
-              owned = {item["path"]: item for item in inputs["submitted"]}
-              for path, record in inputs["original"].items():
-                  if path != "pnpm-lock.yaml":
-                      require_file(path, owned.get(path, record))
-              for path, record in owned.items():
-                  require_file(path, record)
-
-          TEST_FILES = {
-              "packages/features/auth/src/tests/github-connection.postgres.test.ts": 13,
-              "packages/features/auth/src/tests/github-connection-races.postgres.test.ts": 9,
-              "packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts": 12,
-              "packages/features/auth/src/tests/prisma-user-repository.test.ts": 3,
-              "apps/web/src/server/github-user-authorization.postgres.test.ts": 8,
-              "apps/web/src/server/github-user-authorization.test.ts": 10,
-              "apps/web/src/server/github-connection-http.test.ts": 2,
-              "apps/web/src/server/dashboard-user-source.test.ts": 2,
-              "apps/web/src/auth/auth-options.test.ts": 3,
-              "apps/web/src/auth/auth-route.test.ts": 3,
-              "apps/web/src/auth/browser-sign-out.test.ts": 2,
-              "packages/features/github-installations/src/tests/prisma-installation-workspace-owner-grant.test.ts": 4,
-              "packages/features/github-installations/src/tests/fenced-installation-webhook.postgres.test.ts": 8,
-          }
-          test_json = temporary / "rr-r4-selected-vitest.json"
-
-          def test_summary():
-              summary = {"status": "not-qualified", "files": [], "expectedCount": sum(TEST_FILES.values())}
-              if not test_json.is_file():
-                  return summary
-              data = test_json.read_bytes()
-              assert len(data) <= 2097152
-              report = json.loads(data)
-              summary["rawJsonSha256"] = hashlib.sha256(data).hexdigest()
-              seen = set()
-              passed = True
-              for file in report["testResults"]:
-                  path = Path(file["name"]).resolve().relative_to(root).as_posix()
-                  assert path in TEST_FILES and path not in seen
-                  seen.add(path)
-                  cases = file["assertionResults"]
-                  actual = []
-                  for case in cases:
-                      name = case["fullName"]
-                      assert isinstance(name, str) and len(name) <= 1024
-                      status = case["status"]
-                      assert status in {"passed", "failed", "pending", "todo", "skipped"}
-                      frames = []
-                      for message in case.get("failureMessages", []):
-                          assert isinstance(message, str)
-                          for match in re.findall(r"(?:apps|packages)/[A-Za-z0-9_./@\[\]-]+\.(?:ts|tsx):[0-9]+(?::[0-9]+)?", message):
-                              if match not in frames:
-                                  frames.append(match)
-                      actual.append({"name": name, "status": status, "sourceFrames": frames[:12]})
-                  file_passed = file["status"] == "passed" and len(cases) == TEST_FILES[path] and all(case["status"] == "passed" for case in cases)
-                  passed = passed and file_passed
-                  summary["files"].append({"path": path, "status": "passed" if file_passed else "not-qualified", "cases": actual})
-              passed = passed and seen == set(TEST_FILES) and report.get("success") is True
-              passed = passed and report["numTotalTests"] == report["numPassedTests"] == 79 and report["numFailedTests"] == report["numPendingTests"] == report.get("numTodoTests", 0) == 0
-              summary["status"] = "passed" if passed else "not-qualified"
-              return summary
-
-          lock_guard = r'''
-          import assert from "node:assert/strict";
-          import { readFileSync } from "node:fs";
-          import { parse } from "yaml";
-          const before = parse(readFileSync(process.env.RUNNER_TEMP + "/rr-r4-base-lock.yaml", "utf8"));
-          const after = parse(readFileSync("pnpm-lock.yaml", "utf8"));
-          const importer = "packages/features/auth";
-          assert.equal(before.importers[importer].dependencies["openid-client"], undefined);
-          assert.deepEqual(after.importers[importer].dependencies["openid-client"], { specifier: "5.7.1", version: "5.7.1" });
-          assert.ok(before.packages["openid-client@5.7.1"]);
-          assert.ok(before.snapshots["openid-client@5.7.1"]);
-          delete after.importers[importer].dependencies["openid-client"];
-          const installation = "packages/features/github-installations";
-          assert.equal(before.importers[installation].dependencies["@reviewrouter/features-auth"], undefined);
-          assert.deepEqual(after.importers[installation].dependencies["@reviewrouter/features-auth"], { specifier: "workspace:*", version: "link:../auth" });
-          delete after.importers[installation].dependencies["@reviewrouter/features-auth"];
-          assert.deepEqual(after, before);
-          console.log("native-importer-only-lock-confirmed");
-          '''
-          pg_census = r'''
-          import assert from "node:assert/strict";
-          import { Client } from "pg";
-          const db = new Client({ connectionString: process.env.AUTH_TEST_POSTGRES_ADMIN_URL, connectionTimeoutMillis: 2000, query_timeout: 3000 });
-          await db.connect();
-          try {
-            const version = await db.query("SHOW server_version_num");
-            assert.equal(version.rows[0].server_version_num, "170005");
-            const rows = await db.query("SELECT datname FROM pg_database ORDER BY datname");
-            console.log(JSON.stringify({ version: "17.5", databases: rows.rows.map(row => row.datname) }));
-          } finally { await db.end(); }
-          '''
-
-          webhook_database = r'''
-          import assert from "node:assert/strict";
-          import { Client } from "pg";
-          const name = "rr_webhook_fence_test";
-          const mode = process.argv.at(-1);
-          assert.ok(mode === "create" || mode === "drop");
-          const adminUrl = new URL(process.env.AUTH_TEST_POSTGRES_ADMIN_URL);
-          assert.ok(["postgres:", "postgresql:"].includes(adminUrl.protocol));
-          assert.equal(adminUrl.hostname, "127.0.0.1");
-          assert.equal(adminUrl.pathname, "/postgres");
-          assert.equal(adminUrl.search + adminUrl.hash, "");
-          const target = new URL(process.env.REVIEW_ROUTER_WEBHOOK_FENCE_TEST_DATABASE_URL);
-          const expected = new URL(adminUrl);
-          expected.pathname = "/" + name;
-          assert.equal(target.toString(), expected.toString());
-          const admin = new Client({ connectionString: adminUrl.toString(), connectionTimeoutMillis: 2000, query_timeout: 3000 });
-          await admin.connect();
-          try {
-            assert.equal((await admin.query("SHOW server_version_num")).rows[0].server_version_num, "170005");
-            const existing = await admin.query("SELECT datname FROM pg_database WHERE datname=$1", [name]);
-            if (mode === "create") {
-              assert.equal(existing.rows.length, 0);
-              await admin.query('CREATE DATABASE "rr_webhook_fence_test"');
-            } else {
-              assert.equal(existing.rows.length, 1);
-              const test = new Client({ connectionString: target.toString(), connectionTimeoutMillis: 2000, query_timeout: 3000 });
-              await test.connect();
-              try {
-                assert.equal((await test.query("SELECT current_database() AS name")).rows[0].name, name);
-                const schemas = await test.query("SELECT nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' AND nspname NOT IN ('public','information_schema')");
-                assert.deepEqual(schemas.rows, []);
-              } finally { await test.end(); }
-              // No FORCE: leaked test connections or schema ownership fail qualification.
-              await admin.query('DROP DATABASE "rr_webhook_fence_test"');
-            }
-            console.log(JSON.stringify({ database: name, operation: mode, completed: true }));
-          } finally { await admin.end(); }
-          '''
+          def verify_source(allow_formatted=False):
+              expected = dict(inputs["original"])
+              if results["sourceApplied"]:
+                  expected.update({item["path"]: item for item in inputs["submitted"]})
+              assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip() == inputs["consumerCommit"]
+              assert not subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=root)
+              current_paths = set(subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0")) - {""}
+              assert current_paths == set(expected)
+              for path, record in expected.items():
+                  target = root / path
+                  assert target.is_file() and not any(parent.is_symlink() for parent in [target, *target.parents])
+                  assert stat.S_IMODE(target.stat().st_mode) == int(record["mode"][-3:], 8)
+                  data = target.read_bytes()
+                  if allow_formatted and path in paths:
+                      assert 0 < len(data) <= 262144
+                      data.decode("utf8")
+                      continue
+                  assert blob(data) == record["gitBlobSha"] and hashlib.sha256(data).hexdigest() == record["sha256"]
+                  assert len(data) == record["bytes"]
 
           try:
               versions = {
@@ -558,102 +430,48 @@ jobs:
                   "pnpm": phase("pnpm-version", [pnpm, "--version"], 30),
               }
               assert versions == {"node": "v26.11.1", "pnpm": "11.28.7"}
-              results["toolVersions"] = versions
-              phase("baseline-frozen-install", [pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], 1200)
-              for path, record in inputs["original"].items():
-                  require_file(path, record)
-              # Every old file was verified again after the immutable baseline install.
-              for item in candidate["files"]:
-                  target = root / item["path"]
-                  assert not any(parent.is_symlink() for parent in [target, *target.parents])
-                  if item["oldBlobSha"] is None:
-                      assert not target.exists()
-                  target.parent.mkdir(parents=True, exist_ok=True)
-                  target.write_text(item["content"])
-                  target.chmod(0o644)
+              phase("frozen-install", [pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], 1200)
               verify_source()
-              results["candidateApplied"] = True
-              save()
-              phase("native-importer-lock", [pnpm, "install", "--lockfile-only", "--no-frozen-lockfile", "--ignore-scripts"], 900)
-              phase("importer-lock-only-guard", ["node", "--input-type=module", "--eval", lock_guard], 30)
-              lock_digest = hashlib.sha256((root / "pnpm-lock.yaml").read_bytes()).hexdigest()
-              results["nativeLock"] = "generated-and-guarded"
-              results["nativeLockSha256"] = lock_digest
-              save()
-              phase("candidate-frozen-install", [pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], 1200)
-              assert hashlib.sha256((root / "pnpm-lock.yaml").read_bytes()).hexdigest() == lock_digest
-              verify_source()
-              exact_packages = {
+              for path, version in {
                   "node_modules/prettier/package.json": "3.8.3",
                   "node_modules/@prettier/plugin-oxc/package.json": "0.2.4",
-                  "node_modules/vitest/package.json": "4.1.10",
-                  "node_modules/prisma/package.json": "7.9.0",
-                  "apps/web/node_modules/next/package.json": "16.4.6",
-                  "apps/web/node_modules/next-auth/package.json": "4.24.15",
-                  "packages/features/auth/node_modules/openid-client/package.json": "5.7.1",
-              }
-              for path, version in exact_packages.items():
-                  actual = json.loads((root / path).read_bytes())
-                  assert actual["version"] == version, path
-                  versions[actual["name"]] = version
-              format_paths = [path for path in paths if Path(path).suffix in {".ts", ".tsx", ".json", ".mjs", ".md"}]
-              assert len(format_paths) == 54
-              phase("format-check", [pnpm, "exec", "prettier", "--check", *format_paths], 300, True)
-              phase("native-compiler-prepare", [pnpm, "compiler:prepare"], 600)
-              compiler = json.loads((root / "scripts/local-checks/native/node_modules/typescript-native/package.json").read_bytes())
-              assert compiler["name"] == "typescript" and compiler["version"] == "7.0.2"
-              versions["typescript-native"] = compiler["version"]
-              phase("subscription-runtime-prepare", [pnpm, "subscription-runtime:prepare"], 900, True)
-              phase("prisma-native-engines", [pnpm, "rebuild", "@prisma/engines", "prisma", "esbuild"], 300)
-              phase("offline-prisma-generate", [pnpm, "db:generate:offline"], 300)
-              phase("prisma-schema-validate", [pnpm, "--filter", "@reviewrouter/platform-db", "exec", "prisma", "validate", "--config", "prisma.config.ts"], 120)
-              phase("shared-build", [pnpm, "--filter", "@reviewrouter/shared", "build"], 300, True)
-              phase("database-build", ["node", "scripts/local-checks/compiler-cli.ts", "--native", "-p", "packages/platform/db/tsconfig.build.json"], 300, True)
-              phase("auth-build", [pnpm, "--filter", "@reviewrouter/features-auth", "build"], 300, True)
-              phase("outbox-build", [pnpm, "--filter", "@reviewrouter/features-outbox", "build"], 300, True)
-              phase("installation-build", [pnpm, "--filter", "@reviewrouter/features-github-installations", "build"], 300, True)
-              phase("web-typegen", [pnpm, "--dir", "apps/web", "exec", "next", "typegen"], 300)
-              phase("auth-strict", [pnpm, "--filter", "@reviewrouter/features-auth", "typecheck"], 300, True)
-              phase("installation-strict", [pnpm, "--filter", "@reviewrouter/features-github-installations", "typecheck"], 300, True)
-              phase("web-strict", [pnpm, "--filter", "@reviewrouter/web", "typecheck"], 600, True)
-              lint_paths = [path for path in paths if Path(path).suffix in {".ts", ".tsx", ".mjs"}]
-              phase("changed-lint", [pnpm, "exec", "eslint", *lint_paths], 600, True)
-              phase("architecture", [pnpm, "architecture:check"], 900, True)
-              before = json.loads(phase("postgres-before", ["node", "--input-type=module", "--eval", pg_census], 30))
-              results["postgresBefore"] = before
+              }.items():
+                  installed = json.loads((root / path).read_bytes())
+                  assert installed["version"] == version, path
+                  versions[installed["name"]] = version
+              results["toolVersions"] = versions
+              assert sorted(item["path"] for item in effective["files"]) == paths
+              for item in effective["files"]:
+                  target = root / item["path"]
+                  assert target.is_file() and not any(parent.is_symlink() for parent in [target, *target.parents])
+                  assert blob(target.read_bytes()) == item["oldBlobSha"]
+                  target.write_text(item["content"], encoding="utf8")
+              results["sourceApplied"] = True
               save()
-              assert "rr_webhook_fence_test" not in before["databases"]
-              try:
-                  phase("webhook-database-create", ["node", "--input-type=module", "--eval", webhook_database, "create"], 30)
-                  phase("selected-tests", [pnpm, "exec", "vitest", "run", "--no-file-parallelism", "--maxWorkers=1", "--reporter=json", "--outputFile=" + str(test_json), *TEST_FILES], 600)
-                  results["selectedTests"] = test_summary()
-                  save()
-                  assert results["selectedTests"]["status"] == "passed"
-              finally:
-                  try:
-                      results["selectedTests"] = test_summary()
-                  except (AssertionError, OSError, ValueError, KeyError, TypeError):
-                      results["selectedTests"] = {"status": "not-qualified", "metadata": "invalid-or-incomplete-test-report"}
-                  save()
-                  webhook_dropped = False
-                  try:
-                      phase("webhook-database-drop", ["node", "--input-type=module", "--eval", webhook_database, "drop"], 30)
-                      webhook_dropped = True
-                  finally:
-                      after = json.loads(phase("postgres-after", ["node", "--input-type=module", "--eval", pg_census], 30))
-                      results["postgresAfter"] = after
-                      results["postgresCleanup"] = "passed" if webhook_dropped and after == before else "not-qualified"
-                      save()
-                      assert webhook_dropped and after == before, "Disposable test database cleanup incomplete"
-              phase("diff-check", ["git", "diff", "--check"], 30)
               verify_source()
-              assert hashlib.sha256((root / "pnpm-lock.yaml").read_bytes()).hexdigest() == lock_digest
-              phase("final-format-check", [pnpm, "exec", "prettier", "--check", *format_paths], 300, True)
-              results["preparation"] = "passed"
+              phase("literal-format-write", [pnpm, "exec", "prettier", "--config", ".prettierrc.json", "--write", *paths], 300, True)
+              verify_source(True)
+              phase("literal-format-check", [pnpm, "exec", "prettier", "--config", ".prettierrc.json", "--check", *paths], 300, True)
+              phase("source-diff-check", ["git", "diff", "--check", "--", *paths], 30)
+              verify_source(True)
+              assert audit.is_file() and not audit.is_symlink() and audit.stat().st_size <= 1048576
+              audit_bytes = audit.read_bytes()
+              events = [json.loads(line) for line in audit_bytes.decode().splitlines()]
+              assert events and all(item["event"] in {"guard-installed", "formatter-module", "native-typescript-module"} for item in events)
+              assert any(item["event"] == "guard-installed" and item["nodeVersion"] == "v26.11.1" for item in events)
+              assert any(item["event"] == "formatter-module" and "/node_modules/@prettier/plugin-oxc/" in item["url"] for item in events)
+              assert any(item["event"] == "formatter-module" and "/node_modules/oxc-parser/" in item["url"] for item in events)
+              (artifact / "parser-audit.jsonl").write_bytes(audit_bytes)
+              results["parserGuard"] = "passed"
+              results["formatQualified"] = True
+          except Exception as error:
+              results["failureClass"] = type(error).__name__
+              raise
           finally:
               save()
           PY
-      - name: Seal source and generated lock custody, retaining actual partial failures
+
+      - name: Seal bounded format-only evidence without hiding failure
         id: seal
         if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
         env:
@@ -662,42 +480,23 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import base64, hashlib, json, os, secrets, stat, subprocess
+          import base64, difflib, hashlib, json, os, secrets, stat, subprocess
           from pathlib import Path
 
           root = Path("review-router").resolve()
-          temporary = Path(os.environ["RUNNER_TEMP"])
-          artifact = temporary / "rr-r4-native-preparation"
+          artifact = Path(os.environ["RUNNER_TEMP"]) / "rr-r3-format-evidence"
           inputs = json.loads((artifact / "source-inputs.json").read_bytes())
-          candidate = json.loads((artifact / "candidate-input.json").read_bytes())
-          results_path = artifact / "native-results.json"
-          results = json.loads(results_path.read_bytes()) if results_path.is_file() else {"phases": [], "preparation": "not-qualified", "nativeLock": "not-run"}
-          paths = os.environ["CANDIDATE_PATHS"].splitlines()
-          owned = {item["path"]: item for item in inputs["submitted"]}
-          source_applied = results.get("candidateApplied") is True
+          effective = json.loads((artifact / "effective-input.json").read_bytes())
+          paths = os.environ["FORMAT_PATHS"].splitlines()
+          native_path = artifact / "native-results.json"
+          native = json.loads(native_path.read_bytes()) if native_path.is_file() else {}
           failures = []
-          observed = {}
 
           def encoded(value):
               return (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode()
 
           def blob(data):
               return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
-
-          def safe(path):
-              target = root / path
-              assert path and not Path(path).is_absolute() and ".." not in Path(path).parts
-              assert target.is_file() and not any(parent.is_symlink() for parent in [target, *target.parents])
-              return target
-
-          def record(path, include_content=False):
-              target = safe(path)
-              data = target.read_bytes()
-              result = {"path": path, "mode": "100" + oct(stat.S_IMODE(target.stat().st_mode))[2:], "gitBlobSha": blob(data), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
-              if include_content:
-                  assert len(data) <= 1048576
-                  result["content"] = data.decode()
-              return result
 
           def tree_digest(files):
               tree = {}
@@ -716,135 +515,150 @@ jobs:
                   return hashlib.sha1(b"tree " + str(len(data)).encode() + b"\0" + data).hexdigest()
               return digest(tree)
 
-          assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root).decode().strip() == inputs["consumerCommit"]
-          assert subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=root).decode().strip() == inputs["consumerTree"]
-          assert subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode == 0
-          expected = dict(inputs["original"])
-          if source_applied:
-              expected.update(owned)
-          for path, previous in expected.items():
-              try:
-                  actual = record(path)
-                  observed[path] = {key: actual[key] for key in ["mode", "gitBlobSha", "sha256", "bytes"]}
-                  if path != "pnpm-lock.yaml":
-                      assert all(actual[key] == previous[key] for key in ["mode", "gitBlobSha", "sha256", "bytes"])
-              except (AssertionError, OSError, ValueError):
-                  failures.append(path)
-          extra = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=root)
-          for value in extra.split(b"\0"):
-              if value:
-                  path = value.decode()
-                  if path not in paths or not source_applied:
-                      failures.append("unexpected:" + path)
-
-          phase_names = [
-              "node-version", "pnpm-version", "baseline-frozen-install", "native-importer-lock", "importer-lock-only-guard",
-              "candidate-frozen-install", "format-check", "native-compiler-prepare", "subscription-runtime-prepare", "prisma-native-engines", "offline-prisma-generate", "prisma-schema-validate",
-              "shared-build", "database-build", "auth-build", "outbox-build", "installation-build", "web-typegen", "auth-strict", "installation-strict", "web-strict", "changed-lint", "architecture",
-              "postgres-before", "webhook-database-create", "selected-tests", "webhook-database-drop", "postgres-after", "diff-check", "final-format-check",
-          ]
-          phases = results["phases"]
-          names = [item["name"] for item in phases]
-          assert len(names) == len(set(names)) and all(name in phase_names for name in names)
-          phase_by_name = {item["name"]: item for item in phases}
-          def successful(name):
-              capture = phase_by_name.get(name, {}).get("capture", {})
-              return capture.get("exitCode") == 0 and capture.get("outputComplete") is True and capture.get("ownedGroupDrained") is True and capture.get("forcedKill") is False
-
-          lock_generated = source_applied and results.get("nativeLock") == "generated-and-guarded" and successful("importer-lock-only-guard")
-          native_lock = None
-          if lock_generated:
-              native_lock = record("pnpm-lock.yaml", True)
-              assert native_lock["mode"] == "100644"
-              assert native_lock["sha256"] == results["nativeLockSha256"]
-              native_lock["oldBlobSha"] = inputs["original"]["pnpm-lock.yaml"]["gitBlobSha"]
-              native = artifact / "native"
-              native.mkdir(exist_ok=True)
-              (native / "pnpm-lock.yaml").write_text(native_lock["content"])
-          elif observed.get("pnpm-lock.yaml") != inputs["original"]["pnpm-lock.yaml"]:
-              failures.append("unqualified-native-lock")
-
-          source_custody = not failures and len(observed) == (5160 if source_applied else 5129)
-          observations = {
-              "candidateApplied": source_applied,
-              "sourceCustody": "passed" if source_custody else "failed",
-              "sourceTreeBeforeNativeLock": inputs["candidateTreeBeforeNativeLock"],
-              "observedTree": tree_digest(observed) if source_custody else None,
-              "files": observed, "failures": failures,
-          }
-          (artifact / "source-observations.json").write_bytes(encoded(observations))
-          preparation = (
-              os.environ["NATIVE_OUTCOME"] == "success" and results.get("preparation") == "passed" and
-              source_applied and source_custody and native_lock is not None and names == phase_names and
-              all(successful(name) for name in phase_names) and results.get("selectedTests", {}).get("status") == "passed" and
-              results.get("postgresCleanup") == "passed"
-          )
-          recovery = None
-          if source_applied and source_custody and native_lock is not None:
-              # The only generated source output is the actual native importer lock.
-              recovery = {
-                  "schemaVersion": 1, "repository": "777genius/review-router-ai", "baseCommit": inputs["consumerCommit"],
-                  "helperCommit": os.environ["GITHUB_SHA"], "candidateInputBlob": inputs["candidateBlobSha"],
-                  "sourceCustody": "passed", "nativeLock": "generated-and-guarded",
-                  "nativePreparation": "passed" if preparation else "not-qualified",
-                  "ordinaryRepositoryGates": "not-run", "realGitHubBrowserConsent": "not-run",
-                  "files": candidate["files"], "nativeLockFile": native_lock,
-                  "candidateTree": observations["observedTree"],
-              }
-              recovery_bytes = (json.dumps(recovery, separators=(",", ":"), ensure_ascii=True) + "\n").encode()
-              assert len(recovery_bytes) <= 2097152
-              (artifact / "public-source-recovery.json").write_bytes(recovery_bytes)
-
-          manifest = {
-              "schemaVersion": 1, "helperCommit": os.environ["GITHUB_SHA"], "consumerCommit": inputs["consumerCommit"],
-              "consumerTree": inputs["consumerTree"], "candidateInputBlob": inputs["candidateBlobSha"],
-              "candidateInputSha256": inputs["candidateSha256"], "reviewedManifestSha256": inputs["reviewedManifestSha256"],
-              "sourceCustody": "passed" if source_custody else "failed", "nativePreparation": "passed" if preparation else "not-qualified",
-              "nativeLock": "generated-and-guarded" if native_lock else "not-qualified", "candidateTree": observations["observedTree"],
-              "newPostgresCases": "passed" if preparation else "not-qualified", "newPostgresCaseCount": 23,
-              "affectedPostgresCaseCount": 27, "selectedUnitCaseCount": 29,
-              "ordinaryRepositoryGates": "not-run", "realGitHubBrowserConsent": "not-run", "centralIdentityR3E2E": "not-run", "deployment": "not-run",
-              "failures": failures, "expectedPhases": phase_names, "outputs": [],
-          }
-          allowed = {"source-inputs.json", "candidate-input.json", "native-results.json", "source-observations.json", "native/pnpm-lock.yaml", "public-source-recovery.json"}
-          for target in sorted(artifact.rglob("*")):
-              assert not target.is_symlink()
-              if target.is_dir():
-                  assert target == artifact / "native"
+          current = {}
+          unexpected = []
+          for path, baseline in inputs["original"].items():
+              target = root / path
+              if not target.is_file() or any(parent.is_symlink() for parent in [target, *target.parents]):
+                  failures.append({"check": "source-file", "path": path})
                   continue
-              path = target.relative_to(artifact).as_posix()
-              assert target.is_file() and path in allowed
+              data = target.read_bytes()
+              mode = "100" + format(stat.S_IMODE(target.stat().st_mode), "03o")
+              record = {"mode": mode, "gitBlobSha": blob(data), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+              current[path] = record
+              if mode != baseline["mode"] or (path not in paths and record != baseline):
+                  unexpected.append(path)
+          head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+          tracked = set(subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0")) - {""}
+          untracked = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=root)
+          source_custody = head == inputs["consumerCommit"] and len(current) == len(inputs["original"]) == 5160 and tracked == set(inputs["original"]) and not untracked and not unexpected and not failures
+          if not source_custody:
+              failures.append({"check": "complete-source-custody", "unexpectedTrackedPaths": unexpected, "untrackedPresent": bool(untracked)})
+          changed = sorted(path for path, record in current.items() if record != inputs["original"][path])
+          observations = {
+              "baselineCommit": inputs["consumerCommit"],
+              "baselineTree": inputs["consumerTree"],
+              "sourceBlobCount": len(current),
+              "unchangedOutsideScope": sum(current.get(path) == record for path, record in inputs["original"].items() if path not in paths),
+              "sourceCustody": "passed" if source_custody else "failed",
+              "changedPaths": changed,
+              "tree": tree_digest(current) if len(current) == 5160 else None,
+              "files": current,
+          }
+          observation_bytes = encoded(observations)
+          assert len(observation_bytes) <= 4194304
+          (artifact / "source-observations.json").write_bytes(observation_bytes)
+
+          expected_phases = ["node-version", "pnpm-version", "frozen-install", "literal-format-write", "literal-format-check", "source-diff-check"]
+          phases = native.get("phases", [])
+          captures_complete = len(phases) == len(expected_phases) and [item.get("name") for item in phases] == expected_phases
+          if captures_complete:
+              for item in phases:
+                  capture = item["capture"]
+                  captures_complete = captures_complete and capture["exitCode"] == 0 and capture["commandReturnCode"] == 0 and capture["outputComplete"] and capture["capturedBytes"] == capture["observedBytes"] <= 262144 and not capture["outputOverflow"] and not capture["timedOut"] and not capture["forcedKill"] and capture["ownedGroupDrained"]
+          expected_versions = {"node": "v26.11.1", "pnpm": "11.28.7", "prettier": "3.8.3", "@prettier/plugin-oxc": "0.2.4"}
+          exact_scope = changed == paths and observations["unchangedOutsideScope"] == 5143
+          qualified = os.environ["NATIVE_OUTCOME"] == "success" and source_custody and exact_scope and captures_complete and native.get("toolVersions") == expected_versions and native.get("sourceApplied") is True and native.get("formatQualified") is True and native.get("parserGuard") == "passed"
+          qualified = qualified and all(native.get(key) == "not-run" for key in ["nativeStrict", "postgres", "unit", "browser", "functionalE2E"])
+          if not qualified:
+              failures.append({"check": "format-only-qualification", "nativeOutcome": os.environ["NATIVE_OUTCOME"], "requiredPhasesComplete": bool(captures_complete), "exactScope": exact_scope})
+
+          recovery = None
+          if source_custody and native.get("sourceApplied") is True:
+              records = []
+              output_files = []
+              submitted = {item["path"]: item for item in effective["files"]}
+              diff = []
+              for path in paths:
+                  data = (root / path).read_bytes()
+                  assert 0 < len(data) <= 262144
+                  content = data.decode("utf8")
+                  output_files.append({"path": path, "oldBlobSha": inputs["original"][path]["gitBlobSha"], "content": content})
+                  records.append({"path": path, "oldBlobSha": inputs["original"][path]["gitBlobSha"], "submittedBlobSha": next(item["gitBlobSha"] for item in inputs["submitted"] if item["path"] == path), **current[path]})
+                  diff.extend(difflib.unified_diff(submitted[path]["content"].splitlines(keepends=True), content.splitlines(keepends=True), fromfile="submitted/" + path, tofile="formatted/" + path))
+              payload = {"repository": inputs["repository"], "baseCommit": inputs["consumerCommit"], "files": output_files}
+              recovery = {
+                  "schemaVersion": 1,
+                  "operation": "owner-native-literal-prettier-format-only",
+                  "formatQualified": bool(qualified),
+                  "nativeStrict": "not-run", "postgres": "not-run", "unit": "not-run", "browser": "not-run", "functionalE2E": "not-run",
+                  "helperCommit": os.environ["GITHUB_SHA"],
+                  "inputBlobSha": inputs["reviewInputBlobSha"],
+                  "inputSha256": inputs["reviewInputSha256"],
+                  "inputManifestSha256": inputs["reviewManifestSha256"],
+                  "baseCommit": inputs["consumerCommit"], "baseTree": inputs["consumerTree"],
+                  "baseLockBlobSha": inputs["consumerLockBlobSha"], "baseLockSha256": inputs["consumerLockSha256"],
+                  "sourceBlobCount": 5160, "unchangedOutsideScope": observations["unchangedOutsideScope"],
+                  "effectiveTreeBeforeFormatting": inputs["effectiveTreeBeforeFormatting"],
+                  "formattedTree": observations["tree"],
+                  "indexVariantApplied": True,
+                  "files": records,
+                  "payload": payload,
+              }
+              recovery_bytes = encoded(recovery)
+              diff_bytes = "".join(diff).encode()
+              assert len(recovery_bytes) <= 2097152 and len(diff_bytes) <= 1048576
+              (artifact / "public-formatted-source.json").write_bytes(recovery_bytes)
+              (artifact / "formatter.diff").write_bytes(diff_bytes)
+
+          allowed = {"source-inputs.json", "candidate-input.json", "effective-input.json", "native-results.json", "parser-audit.jsonl", "source-observations.json", "public-formatted-source.json", "formatter.diff"}
+          manifest = {
+              "schemaVersion": 1,
+              "operation": "owner-native-literal-prettier-format-only",
+              "helperCommit": os.environ["GITHUB_SHA"],
+              "consumerCommit": inputs["consumerCommit"], "consumerTree": inputs["consumerTree"],
+              "consumerLockBlobSha": inputs["consumerLockBlobSha"], "consumerLockSha256": inputs["consumerLockSha256"],
+              "inputBlobSha": inputs["reviewInputBlobSha"], "inputSha256": inputs["reviewInputSha256"],
+              "inputManifestSha256": inputs["reviewManifestSha256"],
+              "effectiveTreeBeforeFormatting": inputs["effectiveTreeBeforeFormatting"],
+              "formattedTree": observations["tree"],
+              "sourceCustody": "passed" if source_custody else "failed",
+              "formatQualification": "passed" if qualified else "not-qualified",
+              "nativeStrict": "not-run", "postgres": "not-run", "unit": "not-run", "browser": "not-run", "functionalE2E": "not-run",
+              "requiredPathCount": 17, "observedPathCount": len(recovery["files"]) if recovery else 0,
+              "expectedPhases": expected_phases, "failures": failures,
+              "outputs": [],
+          }
+          for target in sorted(artifact.iterdir()):
+              assert target.is_file() and not target.is_symlink() and target.name in allowed
               data = target.read_bytes()
               assert len(data) <= 4194304
-              manifest["outputs"].append({"path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "gitBlobSha": blob(data)})
-          manifest_bytes = encoded(manifest)
-          assert sum(item["bytes"] for item in manifest["outputs"]) + len(manifest_bytes) <= 16777216
-          (artifact / "manifest.json").write_bytes(manifest_bytes)
+              manifest["outputs"].append({"path": target.name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "gitBlobSha": blob(data)})
+          assert sum(item["bytes"] for item in manifest["outputs"]) <= 16777216
+          (artifact / "manifest.json").write_bytes(encoded(manifest))
+
           if recovery is not None:
-              recovery_data = (artifact / "public-source-recovery.json").read_bytes()
-              encoded_source = base64.b64encode(recovery_data).decode("ascii")
-              chunks = [encoded_source[index:index + 8192] for index in range(0, len(encoded_source), 8192)]
-              metadata = {"file": "public-source-recovery.json", "encoding": "base64", "sha256": hashlib.sha256(recovery_data).hexdigest(), "bytes": len(recovery_data), "total": len(chunks)}
-              records = ["RR_R4_PREPARATION_SOURCE_FILE=" + json.dumps(metadata, separators=(",", ":"))]
-              records.extend("RR_R4_PREPARATION_SOURCE_CHUNK=" + json.dumps({**metadata, "part": part, "data": data}, separators=(",", ":")) for part, data in enumerate(chunks, 1))
-              assert all(record.isascii() and len(record.encode()) <= 16384 for record in records)
-              command_token = secrets.token_hex(16)
-              assert all(command_token not in record for record in records)
-              print("::stop-commands::" + command_token, flush=True)
+              data = (artifact / "public-formatted-source.json").read_bytes()
+              source = base64.b64encode(data).decode("ascii")
+              chunks = [source[index:index + 8192] for index in range(0, len(source), 8192)]
+              header = {"path": "public-formatted-source.json", "encoding": "base64", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "chunks": len(chunks), "formatQualified": bool(qualified)}
+              records = ["RR_R3_FORMAT_SOURCE_FILE=" + json.dumps(header, separators=(",", ":"))]
+              records.extend("RR_R3_FORMAT_SOURCE_CHUNK=" + json.dumps({"path": header["path"], "index": index, "data": part}, separators=(",", ":")) for index, part in enumerate(chunks, 1))
+              assert all(value.isascii() and len(value.encode()) <= 16384 for value in records)
+              token = secrets.token_hex(16)
+              assert all(token not in line for line in records)
+              print("::stop-commands::" + token, flush=True)
               for line in records:
                   print(line, flush=True)
-              print("::" + command_token + "::", flush=True)
-          print("RR_R4_PREPARATION_RESULT=" + json.dumps({"nativePreparation": manifest["nativePreparation"], "sourceCustody": manifest["sourceCustody"], "nativeLock": manifest["nativeLock"]}, separators=(",", ":")), flush=True)
+              print("::" + token + "::", flush=True)
+          print("RR_R3_FORMAT_RESULT=" + json.dumps({
+              "formatQualification": manifest["formatQualification"],
+              "sourceCustody": manifest["sourceCustody"],
+              "files": manifest["observedPathCount"],
+              "nativeStrict": "not-run", "postgres": "not-run", "unit": "not-run", "browser": "not-run", "functionalE2E": "not-run",
+          }, separators=(",", ":")), flush=True)
           PY
-      - name: Preserve the bounded source and preparation evidence
+
+      - name: Preserve the closed format-only evidence set
         if: ${{ !cancelled() && steps.seal.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: rr-r4-native-${{ github.sha }}
-          path: ${{ runner.temp }}/rr-r4-native-preparation/
+          name: rr-r3-format-${{ github.sha }}
+          path: ${{ runner.temp }}/rr-r3-format-evidence/
           if-no-files-found: error
           retention-days: 14
-      - name: Require complete preparation without relabeling ordinary or provider gates
+
+      - name: Require complete source formatting after evidence upload
         if: ${{ !cancelled() && steps.seal.outcome == 'success' }}
         shell: bash
         run: |
@@ -852,8 +666,8 @@ jobs:
           python3 - <<'PY'
           import json, os
           from pathlib import Path
-          manifest = json.loads((Path(os.environ['RUNNER_TEMP']) / 'rr-r4-native-preparation/manifest.json').read_bytes())
-          assert manifest['sourceCustody'] == manifest['nativePreparation'] == 'passed'
-          assert manifest['nativeLock'] == 'generated-and-guarded'
-          assert manifest['ordinaryRepositoryGates'] == manifest['realGitHubBrowserConsent'] == manifest['centralIdentityR3E2E'] == 'not-run'
+          manifest = json.loads((Path(os.environ["RUNNER_TEMP"]) / "rr-r3-format-evidence/manifest.json").read_bytes())
+          assert manifest["sourceCustody"] == manifest["formatQualification"] == "passed"
+          assert manifest["requiredPathCount"] == manifest["observedPathCount"] == 17
+          assert all(manifest[key] == "not-run" for key in ["nativeStrict", "postgres", "unit", "browser", "functionalE2E"])
           PY
