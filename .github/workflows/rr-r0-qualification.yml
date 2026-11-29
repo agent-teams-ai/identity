@@ -1,7 +1,7 @@
-# DRAFT: FORMAT ONLY. Exact materialized R4 and seventeen-file source are bound.
-# Execution stays disabled until independent helper review and root enablement.
-# No compiler, database, provider, browser, or functional E2E qualification runs here.
-name: Review Router R3 Review Source Formatting
+# DRAFT: exact consumer 224241d2 and reviewed immutable Identity candidate 5b51856e.
+# Joined runtime qualification remains pending; execution stays disabled until final review.
+# Materialize the public SDK and native fixture lock; no provider/browser/PG tests.
+name: Review Router Exact Identity SDK Materialization
 
 on:
   push:
@@ -15,32 +15,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  format:
-    # Final immutable source binding is fixed; independent review precedes enablement.
+  materialize:
     if: ${{ github.repository == 'agent-teams-ai/identity' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 60
     env:
-      SOURCE_REVISION: f7ce5f86e86d2716afd2a016c3f23f25dc3b5b42
-      SOURCE_TREE: 30df4cf34b5ceefd76215b795d6c6432bedd7a4f
+      SOURCE_REVISION: 224241d2042e2650e9e446e261c40db918807b80
+      SOURCE_TREE: 8603bc24af5f814d27deb7f609d0ef9e26f50179
+      SOURCE_BLOB_COUNT: "5160"
       SOURCE_LOCK_BLOB_SHA: 146fdab844b5c5dd0c161574bf77bad37aee2649
       SOURCE_LOCK_SHA256: edbc4cb023fe36e5fae0d2be9eef5f83cd66568f0110f116285743b278eedbec
-      SOURCE_BLOB_COUNT: "5160"
-      COMBINED_TREE: fbf15d149e68aa14bc03a936de35b68785af5e1e
-      INPUT_BLOB_SHA: 60b055bbda4e8d4a85f7b3be561b7c60fb485f6d
-      INPUT_SHA256: 5c355e8b0b0d058a115c87a498e426dd1e8153eca10ea5a80dd370f0016f0c9e
-      INPUT_MANIFEST_SHA256: 18bdf665524dd1e62d7eb6ebe30dd717178f389e45f4dca50df8eb092eef460e
-      INPUT_BYTES: "490325"
-      FORMAT_PATHS: |
+      FIXTURE_LOCK_BLOB_SHA: f5c39d0ddfb809b3bfccf546825be3a71ec71ca3
+      FIXTURE_LOCK_SHA256: d215c9d28831b5851e515811ede883fd4d3834dd98d4d5455cfd9f2a4f3d9030
+      PRODUCER_REVISION: 5b51856e8936d2f345ff1219cfde548162c8208d
+      PRODUCER_TREE: 05c6233e6c8890dc1b8868c95735ac55772578d6
+      PRODUCER_BLOB_COUNT: "210"
+      INPUT_BLOB_SHA: 7e4363ecb79f3d34c0299b05bd5e64222d092a53
+      INPUT_SHA256: 1b9fd357f9845dbed43ed493b56586027e590903eb936e2a222ca20564b08fc1
+      INPUT_MANIFEST_SHA256: d4a4f7ea39ed596ac36b79f0922fa3ad39f498c129deaf414e724ccb3667bf67
+      INPUT_BYTES: "45666"
+      COMBINED_TREE: 8834f50fa8cb7465cab90a385d17a09349424b76
+      REVIEW_ROUTER_REQUIRE_OFFLINE_PRISMA: "1"
+      GOMAXPROCS: "2"
+      GOMEMLIMIT: 2048MiB
+      SOURCE_PATHS: |
         .github/workflows/identity-r0-e2e.yml
-        ai-docs/deployments/2026-11-28-identity-r0-compatibility.md
-        ai-docs/deployments/2026-11-29-identity-r3-live-proof.md
-        ai-docs/deployments/2026-11-29-identity-r5-terminal-closure.md
-        ai-docs/deployments/README.md
+        scripts/identity-r0-e2e/src/config.ts
+      LINT_PATHS: |
         packages/features/auth/src/infrastructure/prisma/prisma-central-session-store.ts
         packages/features/auth/src/infrastructure/prisma/prisma-central-session-transaction.ts
         packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts
-        scripts/identity-r0-e2e/README.md
         scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts
         scripts/identity-r0-e2e/src/closure.ts
         scripts/identity-r0-e2e/src/live-proof-restart.ts
@@ -50,32 +54,37 @@ jobs:
         scripts/identity-r0-e2e/src/source-custody.ts
         scripts/identity-r0-e2e/src/transaction.ts
     steps:
-      - name: Refuse unresolved or moving source coordinates
+      - name: Refuse unresolved or moving immutable coordinates
         shell: bash
         run: |
           set -euo pipefail
           [[ "$GITHUB_REPOSITORY" == agent-teams-ai/identity ]]
           [[ "$GITHUB_REF" == refs/heads/qualification/rr-r0-20261128 ]]
-          [[ "$SOURCE_REVISION" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$SOURCE_TREE" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$SOURCE_LOCK_BLOB_SHA" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$SOURCE_LOCK_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$COMBINED_TREE" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$SOURCE_BLOB_COUNT" == 5160 ]]
-          [[ "$INPUT_BLOB_SHA" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$INPUT_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$INPUT_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$INPUT_BYTES" == 490325 ]]
+          for value in "$SOURCE_REVISION" "$SOURCE_TREE" "$SOURCE_LOCK_BLOB_SHA" "$FIXTURE_LOCK_BLOB_SHA" "$PRODUCER_REVISION" "$PRODUCER_TREE" "$INPUT_BLOB_SHA" "$COMBINED_TREE"; do
+            [[ "$value" =~ ^[0-9a-f]{40}$ ]]
+          done
+          for value in "$SOURCE_LOCK_SHA256" "$FIXTURE_LOCK_SHA256" "$INPUT_SHA256" "$INPUT_MANIFEST_SHA256"; do
+            [[ "$value" =~ ^[0-9a-f]{64}$ ]]
+          done
+          [[ "$INPUT_BYTES" =~ ^[0-9]+$ ]]
+          [[ "$SOURCE_BLOB_COUNT" == 5160 && "$PRODUCER_BLOB_COUNT" == 210 ]]
 
-      - name: Check out the exact natively materialized R4 source
+      - name: Check out the exact final R3 consumer baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 777genius/review-router-ai
           ref: ${{ env.SOURCE_REVISION }}
           path: review-router
           persist-credentials: false
+      - name: Check out the exact reviewed Identity candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: agent-teams-ai/identity
+          ref: ${{ env.PRODUCER_REVISION }}
+          path: identity-producer
+          persist-credentials: false
 
-      - name: Verify all baseline blobs and the exact R3 overlay
+      - name: Verify complete source custody and apply only the two reviewed pins
         id: inputs
         env:
           SOURCE_READ_TOKEN: ${{ github.token }}
@@ -87,7 +96,7 @@ jobs:
             -H "Authorization: Bearer $SOURCE_READ_TOKEN" \
             -H 'Accept: application/vnd.github+json' \
             -H 'X-GitHub-Api-Version: 2022-11-28' \
-            --output "$RUNNER_TEMP/rr-r3-format-input-response.json" \
+            --output "$RUNNER_TEMP/rr-identity-sdk-input-response.json" \
             "https://api.github.com/repos/777genius/review-router-ai/git/blobs/$INPUT_BLOB_SHA"
           unset SOURCE_READ_TOKEN
           python3 - <<'PY'
@@ -95,13 +104,14 @@ jobs:
           from pathlib import Path
 
           root = Path("review-router").resolve()
-          temporary = Path(os.environ["RUNNER_TEMP"])
-          artifact = temporary / "rr-r3-format-evidence"
+          producer = Path("identity-producer").resolve()
+          artifact = Path(os.environ["RUNNER_TEMP"]) / "rr-identity-sdk-evidence"
           artifact.mkdir()
-          paths = os.environ["FORMAT_PATHS"].splitlines()
-          expected_paths = [".github/workflows/identity-r0-e2e.yml","ai-docs/deployments/2026-11-28-identity-r0-compatibility.md","ai-docs/deployments/2026-11-29-identity-r3-live-proof.md","ai-docs/deployments/2026-11-29-identity-r5-terminal-closure.md","ai-docs/deployments/README.md","packages/features/auth/src/infrastructure/prisma/prisma-central-session-store.ts","packages/features/auth/src/infrastructure/prisma/prisma-central-session-transaction.ts","packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts","scripts/identity-r0-e2e/README.md","scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts","scripts/identity-r0-e2e/src/closure.ts","scripts/identity-r0-e2e/src/live-proof-restart.ts","scripts/identity-r0-e2e/src/live-proof.ts","scripts/identity-r0-e2e/src/native.ts","scripts/identity-r0-e2e/src/realm.ts","scripts/identity-r0-e2e/src/source-custody.ts","scripts/identity-r0-e2e/src/transaction.ts"]
-          assert len(paths) == len(set(paths)) == 17
-          assert paths == sorted(paths) == expected_paths
+          paths = os.environ["SOURCE_PATHS"].splitlines()
+          assert paths == [".github/workflows/identity-r0-e2e.yml", "scripts/identity-r0-e2e/src/config.ts"]
+          lock_path = "scripts/identity-r0-e2e/pnpm-lock.yaml"
+          lint_paths = os.environ["LINT_PATHS"].splitlines()
+          assert lint_paths == ["packages/features/auth/src/infrastructure/prisma/prisma-central-session-store.ts","packages/features/auth/src/infrastructure/prisma/prisma-central-session-transaction.ts","packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts","scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts","scripts/identity-r0-e2e/src/closure.ts","scripts/identity-r0-e2e/src/live-proof-restart.ts","scripts/identity-r0-e2e/src/live-proof.ts","scripts/identity-r0-e2e/src/native.ts","scripts/identity-r0-e2e/src/realm.ts","scripts/identity-r0-e2e/src/source-custody.ts","scripts/identity-r0-e2e/src/transaction.ts"]
 
           def encoded(value):
               return (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode()
@@ -109,12 +119,9 @@ jobs:
           def blob(data):
               return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 
-          def git(*args):
-              return subprocess.check_output(["git", *args], cwd=root)
-
-          def safe(path):
+          def safe(directory, path):
               assert path and not Path(path).is_absolute() and ".." not in Path(path).parts
-              target = root / path
+              target = directory / path
               assert not any(parent.is_symlink() for parent in [target, *target.parents])
               return target
 
@@ -135,99 +142,91 @@ jobs:
                   return hashlib.sha1(b"tree " + str(len(data)).encode() + b"\0" + data).hexdigest()
               return digest(tree)
 
-          assert git("rev-parse", "HEAD").decode().strip() == os.environ["SOURCE_REVISION"]
-          assert git("rev-parse", "HEAD^{tree}").decode().strip() == os.environ["SOURCE_TREE"]
-          assert not git("status", "--porcelain")
-          original = {}
-          for item in git("ls-tree", "-rz", "HEAD").split(b"\0"):
-              if not item:
-                  continue
-              metadata, encoded_path = item.split(b"\t", 1)
-              mode, kind, identity = metadata.decode().split()
-              path = encoded_path.decode()
-              assert kind == "blob" and mode in {"100644", "100755"}
-              target = safe(path)
-              assert target.is_file() and stat.S_IMODE(target.stat().st_mode) == int(mode[-3:], 8)
-              data = target.read_bytes()
-              assert blob(data) == identity
-              original[path] = {"mode": mode, "gitBlobSha": identity, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
-          assert len(original) == int(os.environ["SOURCE_BLOB_COUNT"]) == 5160
-          assert tree_digest(original) == os.environ["SOURCE_TREE"]
-          assert original["pnpm-lock.yaml"]["gitBlobSha"] == os.environ["SOURCE_LOCK_BLOB_SHA"]
-          assert original["pnpm-lock.yaml"]["sha256"] == os.environ["SOURCE_LOCK_SHA256"]
+          def snapshot(directory, revision, expected_tree, expected_count):
+              def git(*args):
+                  return subprocess.check_output(["git", *args], cwd=directory)
+              assert git("rev-parse", "HEAD").decode().strip() == revision
+              assert git("rev-parse", "HEAD^{tree}").decode().strip() == expected_tree
+              assert not git("status", "--porcelain")
+              files = {}
+              for row in git("ls-tree", "-rz", "HEAD").split(b"\0"):
+                  if not row:
+                      continue
+                  metadata, encoded_path = row.split(b"\t", 1)
+                  mode, kind, identity = metadata.decode().split()
+                  path = encoded_path.decode()
+                  assert kind == "blob" and mode in {"100644", "100755"}
+                  target = safe(directory, path)
+                  assert target.is_file() and stat.S_IMODE(target.stat().st_mode) == int(mode[-3:], 8)
+                  data = target.read_bytes()
+                  assert blob(data) == identity
+                  files[path] = {"mode": mode, "gitBlobSha": identity, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+              assert len(files) == expected_count and tree_digest(files) == expected_tree
+              return {"commit": revision, "tree": expected_tree, "files": files}
 
-          response = json.loads((temporary / "rr-r3-format-input-response.json").read_bytes())
+          consumer = snapshot(root, os.environ["SOURCE_REVISION"], os.environ["SOURCE_TREE"], 5160)
+          authority = snapshot(producer, os.environ["PRODUCER_REVISION"], os.environ["PRODUCER_TREE"], 210)
+          assert consumer["files"]["pnpm-lock.yaml"]["gitBlobSha"] == os.environ["SOURCE_LOCK_BLOB_SHA"]
+          assert consumer["files"]["pnpm-lock.yaml"]["sha256"] == os.environ["SOURCE_LOCK_SHA256"]
+          assert consumer["files"][lock_path]["gitBlobSha"] == os.environ["FIXTURE_LOCK_BLOB_SHA"]
+          assert consumer["files"][lock_path]["sha256"] == os.environ["FIXTURE_LOCK_SHA256"]
+          assert consumer["files"]["scripts/identity-r0-e2e/prepare-contracts.ts"]["gitBlobSha"] == "c5922b68e92c1fd8e8565fd4eb22713588877cb9"
+
+          response = json.loads((Path(os.environ["RUNNER_TEMP"]) / "rr-identity-sdk-input-response.json").read_bytes())
           assert response["encoding"] == "base64" and response["sha"] == os.environ["INPUT_BLOB_SHA"]
           data = base64.b64decode("".join(response["content"].split()), validate=True)
-          assert len(data) == int(os.environ["INPUT_BYTES"]) <= 1048576
-          assert blob(data) == os.environ["INPUT_BLOB_SHA"]
-          assert hashlib.sha256(data).hexdigest() == os.environ["INPUT_SHA256"]
+          assert len(data) == int(os.environ["INPUT_BYTES"]) <= 262144
+          assert blob(data) == os.environ["INPUT_BLOB_SHA"] and hashlib.sha256(data).hexdigest() == os.environ["INPUT_SHA256"]
           envelope = json.loads(data)
-          assert set(envelope) == {"manifest", "manifestSha256", "payload", "r4IndexVariant", "reviewReport", "patch", "r4IndexPatch", "formatterObservation"}
+          assert set(envelope) == {"manifest", "manifestSha256", "files"}
           manifest = envelope["manifest"]
           compact = json.dumps(manifest, separators=(",", ":"), ensure_ascii=False).encode()
           assert envelope["manifestSha256"] == hashlib.sha256(compact).hexdigest() == os.environ["INPUT_MANIFEST_SHA256"]
           assert manifest["repository"] == "777genius/review-router-ai"
-          assert manifest["baseCommit"] == "a7a64ea1eb0f1cc8b4e3f85aafa4da40da9bb6be"
-          assert manifest["baseTree"] == "8ee4c11609f7b3f37559bfecddd19434b5cfba5f"
-          assert manifest["baseBlobCount"] == manifest["sourceBlobCount"] == 5129
-          assert manifest["unchangedBaseBlobCount"] == 5112
-          assert manifest["preNativeTree"] == "0915ea0147e0a9a33c07b1a95d60cfd5605a4d59"
-          payload = envelope["payload"]
-          assert set(payload) == {"repository", "baseCommit", "files"}
-          assert payload["repository"] == manifest["repository"] and payload["baseCommit"] == manifest["baseCommit"]
-          assert len(payload["files"]) == len(manifest["files"]) == 17
-          assert sorted(item["path"] for item in payload["files"]) == paths
-          assert sorted(item["path"] for item in manifest["files"]) == paths
+          assert manifest["baseCommit"] == os.environ["SOURCE_REVISION"] and manifest["baseTree"] == os.environ["SOURCE_TREE"]
+          assert manifest["baseBlobCount"] == 5160
+          assert manifest["preNativeTree"] == os.environ["COMBINED_TREE"]
+          assert manifest["producerCommit"] == os.environ["PRODUCER_REVISION"] and manifest["producerTree"] == os.environ["PRODUCER_TREE"]
+          assert manifest["producerBlobCount"] == 210
+          assert len(manifest["files"]) == len(envelope["files"]) == 2
+          assert sorted(item["path"] for item in manifest["files"]) == sorted(item["path"] for item in envelope["files"]) == paths
           reviewed = {item["path"]: item for item in manifest["files"]}
-          variant = envelope["r4IndexVariant"]
-          assert variant["path"] == "ai-docs/deployments/README.md"
-          assert {key: value for key, value in variant.items() if key != "content"} == manifest["r4IndexVariant"]
-          assert variant["oldBlobSha"] == "66cde839853b4b6bbdc1612a856204f241e74537"
-          proposed = dict(original)
-          effective = []
+          proposed = dict(consumer["files"])
           submitted = []
-          for item in sorted(payload["files"], key=lambda value: value["path"]):
+          for item in sorted(envelope["files"], key=lambda value: value["path"]):
               assert set(item) == {"path", "oldBlobSha", "content"} and isinstance(item["content"], str)
               path = item["path"]
-              source = item["content"].encode()
+              original = consumer["files"][path]
               declared = reviewed[path]
-              assert len(source) == declared["bytes"] <= 262144
+              assert item["oldBlobSha"] == declared["oldBlobSha"] == original["gitBlobSha"]
+              assert original["mode"] == "100644"
+              target = safe(root, path)
+              source = item["content"].encode()
+              assert len(source) == declared["bytes"] <= 65536
               assert blob(source) == declared["blobSha"] and hashlib.sha256(source).hexdigest() == declared["sha256"]
-              assert item["oldBlobSha"] == declared["oldBlobSha"]
-              assert path in original and original[path]["mode"] == declared["mode"] == "100644"
-              selected = variant if path == variant["path"] else item
-              if path == variant["path"]:
-                  assert isinstance(variant["content"], str)
-                  source = variant["content"].encode()
-                  assert len(source) == variant["bytes"] <= 262144
-                  assert blob(source) == variant["blobSha"] and hashlib.sha256(source).hexdigest() == variant["sha256"]
-              assert original[path]["gitBlobSha"] == selected["oldBlobSha"]
+              previous = target.read_bytes()
+              old_producer = b"5d8a3e627780b0495a0d79952c728e2775fccd99"
+              expected_occurrences = 2 if path.endswith(".yml") else 1
+              assert previous.count(old_producer) == expected_occurrences
+              assert source == previous.replace(old_producer, os.environ["PRODUCER_REVISION"].encode())
+              assert source.count(os.environ["PRODUCER_REVISION"].encode()) == expected_occurrences
               record = {"mode": "100644", "gitBlobSha": blob(source), "sha256": hashlib.sha256(source).hexdigest(), "bytes": len(source)}
               proposed[path] = record
-              submitted.append({"path": path, "oldBlobSha": selected["oldBlobSha"], **record})
-              effective.append({"path": path, "oldBlobSha": selected["oldBlobSha"], "content": source.decode()})
-          assert len(proposed) == 5160
-          assert tree_digest(proposed) == os.environ["COMBINED_TREE"]
+              submitted.append({"path": path, "oldBlobSha": item["oldBlobSha"], **record})
+          assert len(proposed) == 5160 and tree_digest(proposed) == os.environ["COMBINED_TREE"]
           inputs = {
               "helperCommit": os.environ["GITHUB_SHA"],
-              "repository": "777genius/review-router-ai",
-              "consumerCommit": os.environ["SOURCE_REVISION"],
-              "consumerTree": os.environ["SOURCE_TREE"],
-              "consumerLockBlobSha": os.environ["SOURCE_LOCK_BLOB_SHA"],
-              "consumerLockSha256": os.environ["SOURCE_LOCK_SHA256"],
-              "reviewInputBlobSha": os.environ["INPUT_BLOB_SHA"],
-              "reviewInputSha256": os.environ["INPUT_SHA256"],
-              "reviewManifestSha256": os.environ["INPUT_MANIFEST_SHA256"],
-              "effectiveTreeBeforeFormatting": os.environ["COMBINED_TREE"],
-              "indexVariantApplied": True,
-              "original": original,
-              "submitted": submitted,
+              "inputBlobSha": os.environ["INPUT_BLOB_SHA"], "inputSha256": os.environ["INPUT_SHA256"], "inputManifestSha256": os.environ["INPUT_MANIFEST_SHA256"],
+              "consumer": consumer, "producer": authority, "submitted": submitted,
+              "combinedTreeBeforeNativeLock": os.environ["COMBINED_TREE"],
+              "nativeOutputPath": lock_path,
           }
-          effective_payload = {"repository": inputs["repository"], "baseCommit": inputs["consumerCommit"], "files": effective}
-          for name, value in [("source-inputs.json", encoded(inputs)), ("candidate-input.json", data), ("effective-input.json", encoded(effective_payload))]:
-              assert len(value) <= 4194304
-              (artifact / name).write_bytes(value)
+          (artifact / "source-inputs.json").write_bytes(encoded(inputs))
+          (artifact / "candidate-input.json").write_bytes(data)
+          for item in envelope["files"]:
+              target = safe(root, item["path"])
+              assert blob(target.read_bytes()) == item["oldBlobSha"]
+              target.write_text(item["content"], encoding="utf8")
           PY
 
       - name: Install the exact Node runtime
@@ -235,41 +234,61 @@ jobs:
         with:
           node-version: 26.11.1
           check-latest: false
+      - name: Install the exact producer package manager
+        id: producer-pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.20.0
+          package_json_file: identity-producer/package.json
+          dest: ~/rr-identity-sdk-producer-pnpm
+          run_install: false
       - name: Install the exact consumer package manager
-        id: pnpm
+        id: consumer-pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.28.7
           package_json_file: review-router/package.json
-          dest: ~/rr-r3-format-pnpm
+          dest: ~/rr-identity-sdk-consumer-pnpm
           run_install: false
-      - name: Format only the seventeen reviewed public source paths
+
+      - name: Materialize the native SDK and lock and check the changed R3 source
         id: native
         env:
-          RR_FORMAT_PNPM: ${{ steps.pnpm.outputs.bin_dest }}/pnpm
+          RR_R0_IDENTITY_ROOT: ${{ github.workspace }}/identity-producer
+          RR_R0_IDENTITY_PNPM: ${{ steps.producer-pnpm.outputs.bin_dest }}/pnpm
+          RR_R0_CONSUMER_PNPM: ${{ steps.consumer-pnpm.outputs.bin_dest }}/pnpm
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, json, os, selectors, signal, stat, subprocess, time
+          import base64, hashlib, io, json, os, re, selectors, signal, stat, subprocess, tarfile, time
           from pathlib import Path
 
           root = Path("review-router").resolve()
+          producer = Path("identity-producer").resolve()
+          fixture = root / "scripts/identity-r0-e2e"
           temporary = Path(os.environ["RUNNER_TEMP"])
-          artifact = temporary / "rr-r3-format-evidence"
+          artifact = temporary / "rr-identity-sdk-evidence"
           inputs = json.loads((artifact / "source-inputs.json").read_bytes())
-          effective = json.loads((artifact / "effective-input.json").read_bytes())
-          paths = os.environ["FORMAT_PATHS"].splitlines()
-          pnpm = os.environ["RR_FORMAT_PNPM"]
-          os.environ["PATH"] = str(Path(pnpm).parent) + os.pathsep + os.environ["PATH"]
+          candidate = json.loads((artifact / "candidate-input.json").read_bytes())
+          paths = os.environ["SOURCE_PATHS"].splitlines()
+          lint_paths = os.environ["LINT_PATHS"].splitlines()
+          producer_pnpm = os.environ["RR_R0_IDENTITY_PNPM"]
+          consumer_pnpm = os.environ["RR_R0_CONSUMER_PNPM"]
+          assert Path(os.environ["RR_R0_IDENTITY_ROOT"]).resolve() == producer
           assert not any(os.environ.get(name) for name in ["SUBSCRIPTION_RUNTIME_DEPLOY_KEY_B64", "GIT_SSH_COMMAND", "GIT_SSH_VARIANT", "SOURCE_READ_TOKEN", "NODE_OPTIONS"])
-          audit = temporary / "rr-r3-format-parser-audit.jsonl"
+          producer_environment = dict(os.environ, PATH=str(Path(producer_pnpm).parent) + os.pathsep + os.environ["PATH"])
+          consumer_environment = dict(os.environ, PATH=str(Path(consumer_pnpm).parent) + os.pathsep + os.environ["PATH"])
+          audit = temporary / "rr-identity-sdk-parser-audit.jsonl"
           assert not audit.exists()
-          results = {"phases": [], "sourceApplied": False, "formatQualified": False, "nativeStrict": "not-run", "postgres": "not-run", "unit": "not-run", "browser": "not-run", "functionalE2E": "not-run"}
+          lock_path = inputs["nativeOutputPath"]
+          original_lock = (root / lock_path).read_bytes()
+          assert hashlib.sha256(original_lock).hexdigest() == os.environ["FIXTURE_LOCK_SHA256"]
+          results = {"phases": [], "sdkMaterialized": False, "targetedLint": "not-run", "authStrict": "not-run", "fixtureStrict": "not-run", "postgres": "not-run", "unit": "not-run", "browser": "not-run", "functionalE2E": "not-run"}
 
           def save():
               data = (json.dumps(results, indent=2) + "\n").encode()
-              assert len(data) <= 1048576
+              assert len(data) <= 2097152
               (artifact / "native-results.json").write_bytes(data)
 
           def capture_command(command, directory, budget, environment=None):
@@ -383,78 +402,184 @@ jobs:
               }
               return bytes(captured), facts
 
-          def phase(name, command, budget=600, guarded=False):
-              environment = dict(os.environ)
+          def phase(name, command, directory, budget=600, environment=None, guarded=False):
+              results["stage"] = name
+              save()
+              active_environment = dict(consumer_environment if environment is None else environment)
               if guarded:
-                  environment["NODE_OPTIONS"] = "--import=" + str(root / "scripts/local-checks/lint-format-native-load-guard.ts")
-                  environment["REVIEWROUTER_NATIVE_FORMAT_AUDIT"] = str(audit)
+                  active_environment["NODE_OPTIONS"] = "--import=" + str(root / "scripts/local-checks/lint-format-native-load-guard.ts")
+                  active_environment["REVIEWROUTER_NATIVE_FORMAT_AUDIT"] = str(audit)
               started = time.monotonic()
-              data, facts = capture_command(command, root, budget, environment)
-              (temporary / ("rr-r3-format-" + name + ".log")).write_bytes(data)
-              record = {"name": name, "command": command, "durationMs": round((time.monotonic() - started) * 1000), "capture": facts, "capturedSha256": hashlib.sha256(data).hexdigest()}
-              if facts["exitCode"] != 0 and name in {"literal-format-write", "literal-format-check", "source-diff-check"}:
-                  # Only reviewed public source formatter/whitespace diagnostics.
+              data, facts = capture_command(command, directory, budget, active_environment)
+              (temporary / ("rr-identity-sdk-" + name + ".log")).write_bytes(data)
+              record = {"name": name, "command": command, "directory": str(directory.relative_to(root.parent)), "durationMs": round((time.monotonic() - started) * 1000), "capture": facts, "capturedSha256": hashlib.sha256(data).hexdigest()}
+              if facts["exitCode"] != 0 and name in {"producer-build-runtime-and-pack", "pin-format-check", "shared-native-build", "platform-db-native-build", "features-auth-native-build", "auth-native-typecheck", "changed-r3-lint", "fixture-native-typecheck", "source-diff-check"}:
+                  # Static public source diagnostics only. No provider, browser or database execution runs here.
                   record["publicSourceDiagnostic"] = data.decode("utf8", errors="replace")
+              if facts["exitCode"] != 0 and name == "producer-build-runtime-and-pack":
+                  # The existing owner stores its native compiler output in its
+                  # newly created package directory; retain only these static logs.
+                  package_root = root / "tmp/identity-r0"
+                  owned = list(package_root.glob("package-*")) if package_root.is_dir() else []
+                  if len(owned) == 1 and owned[0].is_dir() and not any(parent.is_symlink() for parent in [owned[0], *owned[0].parents]):
+                      public_owner_logs = {}
+                      for log_name in ["build.log", "test-runtime.log"]:
+                          target = owned[0] / log_name
+                          if target.is_file() and not target.is_symlink() and target.stat().st_size <= 262144:
+                              output = target.read_bytes()
+                              public_owner_logs[log_name] = {"bytes": len(output), "sha256": hashlib.sha256(output).hexdigest(), "content": output.decode("utf8", errors="replace")}
+                      record["publicOwnerSourceLogs"] = public_owner_logs
               results["phases"].append(record)
               save()
-              print("RR_R3_FORMAT_PHASE=" + json.dumps({"name": name, **facts}, separators=(",", ":")), flush=True)
-              assert facts["exitCode"] == 0 and facts["outputComplete"], "Source formatting phase failed: " + name
+              print("RR_IDENTITY_SDK_PHASE=" + json.dumps({"name": name, **facts}, separators=(",", ":")), flush=True)
+              assert facts["exitCode"] == 0 and facts["outputComplete"], "Native SDK preparation phase failed: " + name
               return data.decode("utf8").strip()
 
           def blob(data):
               return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 
-          def verify_source(allow_formatted=False):
-              expected = dict(inputs["original"])
-              if results["sourceApplied"]:
-                  expected.update({item["path"]: item for item in inputs["submitted"]})
-              assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip() == inputs["consumerCommit"]
-              assert not subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=root)
-              current_paths = set(subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0")) - {""}
-              assert current_paths == set(expected)
-              for path, record in expected.items():
-                  target = root / path
-                  assert target.is_file() and not any(parent.is_symlink() for parent in [target, *target.parents])
-                  assert stat.S_IMODE(target.stat().st_mode) == int(record["mode"][-3:], 8)
-                  data = target.read_bytes()
-                  if allow_formatted and path in paths:
-                      assert 0 < len(data) <= 262144
-                      data.decode("utf8")
-                      continue
-                  assert blob(data) == record["gitBlobSha"] and hashlib.sha256(data).hexdigest() == record["sha256"]
-                  assert len(data) == record["bytes"]
+          def verify_source(allow_native_lock=False):
+              results["stage"] = "source-custody"
+              for name, directory in [("consumer", root), ("producer", producer)]:
+                  expected = dict(inputs[name]["files"])
+                  if name == "consumer":
+                      expected.update({item["path"]: item for item in inputs["submitted"]})
+                  assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=directory, text=True).strip() == inputs[name]["commit"]
+                  tracked = set(subprocess.check_output(["git", "ls-files", "-z"], cwd=directory).decode().split("\0")) - {""}
+                  assert tracked == set(expected)
+                  assert not subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=directory)
+                  for path, record in expected.items():
+                      target = directory / path
+                      assert target.is_file() and not any(parent.is_symlink() for parent in [target, *target.parents])
+                      assert stat.S_IMODE(target.stat().st_mode) == int(record["mode"][-3:], 8)
+                      data = target.read_bytes()
+                      if name == "consumer" and allow_native_lock and path == lock_path:
+                          assert 0 < len(data) <= 524288
+                          continue
+                      assert blob(data) == record["gitBlobSha"] and hashlib.sha256(data).hexdigest() == record["sha256"] and len(data) == record["bytes"]
+
+          def package_evidence():
+              results["stage"] = "producer-package-provenance"
+              outputs = root / "tmp/identity-r0"
+              archive_path = outputs / "identity-contracts.tgz"
+              provenance_path = outputs / "contracts-provenance.json"
+              assert archive_path.is_file() and not archive_path.is_symlink() and 0 < archive_path.stat().st_size <= 5242880
+              assert provenance_path.is_file() and not provenance_path.is_symlink() and 0 < provenance_path.stat().st_size <= 65536
+              archive_bytes = archive_path.read_bytes()
+              provenance = json.loads(provenance_path.read_bytes())
+              assert set(provenance) == {"identityCommit", "sha256", "sourceInputs", "operation", "qualification"}
+              assert provenance["identityCommit"] == os.environ["PRODUCER_REVISION"]
+              assert provenance["sha256"] == hashlib.sha256(archive_bytes).hexdigest()
+              assert provenance["operation"] == "producer-declared-native-build-and-pnpm-pack"
+              assert provenance["qualification"] == "materialized-test-candidate-not-published-sdk"
+              required_inputs = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "tsconfig.base.json", "tsconfig.build.json", "packages/contracts/package.json", "packages/contracts/tsconfig.json", "packages/contracts/proto/identity/v1/identity.proto", "packages/contracts/src/index.ts", "packages/contracts/src/features/protocol/contracts/consumer-status.ts", "packages/contracts/src/features/protocol/contracts/gen/identity/v1/identity_pb.ts"]
+              assert [item["path"] for item in provenance["sourceInputs"]] == required_inputs
+              for item in provenance["sourceInputs"]:
+                  assert set(item) == {"path", "sha256"}
+                  assert item["sha256"] == inputs["producer"]["files"][item["path"]]["sha256"]
+                  assert item["sha256"] == hashlib.sha256((producer / item["path"]).read_bytes()).hexdigest()
+              packaged = {}
+              with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
+                  members = archive.getmembers()
+                  assert 0 < len(members) <= 512
+                  assert sum(member.size for member in members) <= 16777216
+                  for member in members:
+                      assert member.name.startswith("package/") and ".." not in Path(member.name).parts
+                      assert member.isdir() or member.isfile()
+                      if member.isdir():
+                          continue
+                      assert member.name not in packaged and member.size <= 4194304
+                      handle = archive.extractfile(member)
+                      assert handle is not None
+                      with handle:
+                          content = handle.read()
+                      assert len(content) == member.size
+                      packaged[member.name] = content
+              metadata = json.loads(packaged["package/package.json"])
+              source_metadata = json.loads((producer / "packages/contracts/package.json").read_bytes())
+              for key in ["name", "version", "type", "exports"]:
+                  assert metadata[key] == source_metadata[key]
+              assert metadata["name"] == "@agent-teams/identity-contracts" and metadata["version"] == "0.0.0"
+              assert metadata["dependencies"] == {"@bufbuild/protobuf": "2.17.0"}
+              dist = {}
+              for path, content in packaged.items():
+                  if path.startswith("package/dist/"):
+                      relative = path.removeprefix("package/")
+                      assert (producer / "packages/contracts" / relative).read_bytes() == content
+                      dist[relative] = content
+              required_runtime = {"dist/index.js", "dist/features/protocol/contracts/consumer-status.js", "dist/features/protocol/contracts/gen/identity/v1/identity_pb.js"}
+              assert required_runtime <= set(dist)
+              return archive_bytes, provenance, metadata, dist
 
           try:
               versions = {
-                  "node": phase("node-version", ["node", "--version"], 30),
-                  "pnpm": phase("pnpm-version", [pnpm, "--version"], 30),
+                  "node": phase("node-version", ["node", "--version"], root, 30),
+                  "producerPnpm": phase("producer-pnpm-version", [producer_pnpm, "--version"], producer, 30, producer_environment),
+                  "consumerPnpm": phase("consumer-pnpm-version", [consumer_pnpm, "--version"], root, 30),
               }
-              assert versions == {"node": "v26.11.1", "pnpm": "11.28.7"}
-              phase("frozen-install", [pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], 1200)
-              verify_source()
-              for path, version in {
-                  "node_modules/prettier/package.json": "3.8.3",
-                  "node_modules/@prettier/plugin-oxc/package.json": "0.2.4",
-              }.items():
-                  installed = json.loads((root / path).read_bytes())
-                  assert installed["version"] == version, path
-                  versions[installed["name"]] = version
+              assert versions == {"node": "v26.11.1", "producerPnpm": "11.20.0", "consumerPnpm": "11.28.7"}
               results["toolVersions"] = versions
-              assert sorted(item["path"] for item in effective["files"]) == paths
-              for item in effective["files"]:
-                  target = root / item["path"]
-                  assert target.is_file() and not any(parent.is_symlink() for parent in [target, *target.parents])
-                  assert blob(target.read_bytes()) == item["oldBlobSha"]
-                  target.write_text(item["content"], encoding="utf8")
-              results["sourceApplied"] = True
-              save()
               verify_source()
-              phase("literal-format-write", [pnpm, "exec", "prettier", "--config", ".prettierrc.json", "--write", *paths], 300, True)
+              phase("producer-frozen-install", [producer_pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], producer, 900, producer_environment)
+              assert not (root / "tmp/identity-r0").exists()
+              phase("producer-build-runtime-and-pack", ["node", "scripts/identity-r0-e2e/prepare-contracts.ts"], root, 900, producer_environment)
+              verify_source()
+              archive_bytes, provenance, package_metadata, packed_dist = package_evidence()
+              results["producerNativeBuild"] = "passed"
+              results["nativeArchiveSha256"] = hashlib.sha256(archive_bytes).hexdigest()
+              results["nativeArchiveIntegrity"] = "sha512-" + base64.b64encode(hashlib.sha512(archive_bytes).digest()).decode()
+
+              phase("native-compiler-install", [consumer_pnpm, "install", "--ignore-workspace", "--frozen-lockfile", "--ignore-scripts"], root / "scripts/local-checks/native", 600)
+              compiler = json.loads((root / "scripts/local-checks/native/node_modules/typescript-native/package.json").read_bytes())
+              assert compiler["name"] == "typescript" and compiler["version"] == "7.0.2"
+              versions["typescript-native"] = compiler["version"]
+              phase("auth-workspace-frozen-install", [consumer_pnpm, "--filter", "review-router", "--filter", "@reviewrouter/features-auth...", "--filter", "@reviewrouter/platform-db...", "--filter", "@reviewrouter/features-github-installations...", "install", "--frozen-lockfile", "--ignore-scripts"], root, 900)
+              for path, version in {"node_modules/prettier/package.json": "3.8.3", "node_modules/@prettier/plugin-oxc/package.json": "0.2.4"}.items():
+                  installed = json.loads((root / path).read_bytes())
+                  assert installed["version"] == version
+                  versions[installed["name"]] = version
+              phase("pin-format-check", [consumer_pnpm, "exec", "prettier", "--config", ".prettierrc.json", "--check", *paths], root, 300, guarded=True)
+              phase("prisma-native-engines", [consumer_pnpm, "rebuild", "@prisma/engines", "prisma", "esbuild"], root, 300)
+              phase("prisma-offline-generation", [consumer_pnpm, "run", "db:generate:offline"], root, 180)
+              for project in ["packages/shared", "packages/platform/db", "packages/features/auth"]:
+                  phase(project.replace("packages/", "").replace("/", "-") + "-native-build", ["node", "scripts/local-checks/compiler-cli.ts", "--native", "-p", project + "/tsconfig.build.json"], root, 180, guarded=True)
+              phase("public-dist-esm-imports", ["node", "scripts/rewrite-dist-esm-imports.mjs"], root, 60)
+              phase("auth-native-typecheck", [consumer_pnpm, "--filter", "@reviewrouter/features-auth", "typecheck"], root, 180, guarded=True)
+              results["authStrict"] = "passed"
+              phase("changed-r3-lint", [consumer_pnpm, "exec", "eslint", *lint_paths], root, 600, guarded=True)
+              results["targetedLint"] = "passed"
+              results["lintPaths"] = lint_paths
+              verify_source()
+
+              phase("fixture-lock-generation", [consumer_pnpm, "install", "--ignore-workspace", "--ignore-scripts", "--lockfile-only", "--no-frozen-lockfile"], fixture, 600)
+              results["stage"] = "native-lock-policy"
+              lock = (root / lock_path).read_bytes()
+              assert 0 < len(lock) <= 524288
+              pattern = re.compile(r"(?m)^(    resolution: \{integrity: )(sha512-[A-Za-z0-9+/]+={0,2})(, tarball: file:\.\./\.\./tmp/identity-r0/identity-contracts\.tgz\})$")
+              old_text, new_text = original_lock.decode(), lock.decode()
+              old_matches, new_matches = list(pattern.finditer(old_text)), list(pattern.finditer(new_text))
+              assert len(old_matches) == len(new_matches) == 1
+              assert new_matches[0].group(2) == results["nativeArchiveIntegrity"]
+              assert new_matches[0].group(2) != old_matches[0].group(2)
+              normalized = lambda match: match.group(1) + "NATIVE_IDENTITY_ARCHIVE_INTEGRITY" + match.group(3)
+              assert pattern.sub(normalized, old_text) == pattern.sub(normalized, new_text), "Unreviewed fixture dependency graph changed"
+              results["lockChange"] = "only-native-identity-archive-integrity"
+              results["nativeLockSha256"] = hashlib.sha256(lock).hexdigest()
               verify_source(True)
-              phase("literal-format-check", [pnpm, "exec", "prettier", "--config", ".prettierrc.json", "--check", *paths], 300, True)
-              phase("source-diff-check", ["git", "diff", "--check", "--", *paths], 30)
+              phase("fixture-frozen-install", [consumer_pnpm, "install", "--ignore-workspace", "--ignore-scripts", "--frozen-lockfile"], fixture, 600)
+              assert (root / lock_path).read_bytes() == lock
+              results["stage"] = "installed-package-equality"
+              installed_root = fixture / "node_modules/@agent-teams/identity-contracts"
+              assert json.loads((installed_root / "package.json").read_bytes()) == package_metadata
+              for path, content in packed_dist.items():
+                  assert (installed_root / path).read_bytes() == content
+              results["installedDist"] = {"qualification": "exact-native-build-and-pack", "files": [{"path": path, "sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content)} for path, content in sorted(packed_dist.items())]}
+              phase("fixture-native-typecheck", [consumer_pnpm, "run", "check"], fixture, 180, guarded=True)
+              results["fixtureStrict"] = "passed"
+              phase("source-diff-check", ["git", "diff", "--check", "--", *paths, lock_path], root, 30)
               verify_source(True)
-              assert audit.is_file() and not audit.is_symlink() and audit.stat().st_size <= 1048576
+              results["stage"] = "parser-guard"
+              assert audit.is_file() and not audit.is_symlink() and 0 < audit.stat().st_size <= 1048576
               audit_bytes = audit.read_bytes()
               events = [json.loads(line) for line in audit_bytes.decode().splitlines()]
               assert events and all(item["event"] in {"guard-installed", "formatter-module", "native-typescript-module"} for item in events)
@@ -463,7 +588,8 @@ jobs:
               assert any(item["event"] == "formatter-module" and "/node_modules/oxc-parser/" in item["url"] for item in events)
               (artifact / "parser-audit.jsonl").write_bytes(audit_bytes)
               results["parserGuard"] = "passed"
-              results["formatQualified"] = True
+              results["sdkMaterialized"] = True
+              results["stage"] = "materialized"
           except Exception as error:
               results["failureClass"] = type(error).__name__
               raise
@@ -471,7 +597,7 @@ jobs:
               save()
           PY
 
-      - name: Seal bounded format-only evidence without hiding failure
+      - name: Seal native package and lock evidence without promoting functional qualification
         id: seal
         if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
         env:
@@ -480,16 +606,18 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import base64, difflib, hashlib, json, os, secrets, stat, subprocess
+          import base64, hashlib, json, os, secrets, stat, subprocess
           from pathlib import Path
 
           root = Path("review-router").resolve()
-          artifact = Path(os.environ["RUNNER_TEMP"]) / "rr-r3-format-evidence"
+          producer = Path("identity-producer").resolve()
+          artifact = Path(os.environ["RUNNER_TEMP"]) / "rr-identity-sdk-evidence"
           inputs = json.loads((artifact / "source-inputs.json").read_bytes())
-          effective = json.loads((artifact / "effective-input.json").read_bytes())
-          paths = os.environ["FORMAT_PATHS"].splitlines()
-          native_path = artifact / "native-results.json"
-          native = json.loads(native_path.read_bytes()) if native_path.is_file() else {}
+          paths = os.environ["SOURCE_PATHS"].splitlines()
+          lint_paths = os.environ["LINT_PATHS"].splitlines()
+          lock_path = inputs["nativeOutputPath"]
+          result_path = artifact / "native-results.json"
+          results = json.loads(result_path.read_bytes()) if result_path.is_file() else {}
           failures = []
 
           def encoded(value):
@@ -515,150 +643,175 @@ jobs:
                   return hashlib.sha1(b"tree " + str(len(data)).encode() + b"\0" + data).hexdigest()
               return digest(tree)
 
-          current = {}
-          unexpected = []
-          for path, baseline in inputs["original"].items():
-              target = root / path
-              if not target.is_file() or any(parent.is_symlink() for parent in [target, *target.parents]):
-                  failures.append({"check": "source-file", "path": path})
-                  continue
-              data = target.read_bytes()
-              mode = "100" + format(stat.S_IMODE(target.stat().st_mode), "03o")
-              record = {"mode": mode, "gitBlobSha": blob(data), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
-              current[path] = record
-              if mode != baseline["mode"] or (path not in paths and record != baseline):
-                  unexpected.append(path)
-          head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
-          tracked = set(subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0")) - {""}
-          untracked = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=root)
-          source_custody = head == inputs["consumerCommit"] and len(current) == len(inputs["original"]) == 5160 and tracked == set(inputs["original"]) and not untracked and not unexpected and not failures
-          if not source_custody:
-              failures.append({"check": "complete-source-custody", "unexpectedTrackedPaths": unexpected, "untrackedPresent": bool(untracked)})
-          changed = sorted(path for path, record in current.items() if record != inputs["original"][path])
-          observations = {
-              "baselineCommit": inputs["consumerCommit"],
-              "baselineTree": inputs["consumerTree"],
-              "sourceBlobCount": len(current),
-              "unchangedOutsideScope": sum(current.get(path) == record for path, record in inputs["original"].items() if path not in paths),
-              "sourceCustody": "passed" if source_custody else "failed",
-              "changedPaths": changed,
-              "tree": tree_digest(current) if len(current) == 5160 else None,
-              "files": current,
-          }
-          observation_bytes = encoded(observations)
-          assert len(observation_bytes) <= 4194304
-          (artifact / "source-observations.json").write_bytes(observation_bytes)
+          observed = {}
+          for name, directory in [("consumer", root), ("producer", producer)]:
+              baseline = inputs[name]
+              expected = dict(baseline["files"])
+              if name == "consumer":
+                  expected.update({item["path"]: item for item in inputs["submitted"]})
+              records = {}
+              unexpected = []
+              for path, record in expected.items():
+                  target = directory / path
+                  if not target.is_file() or any(parent.is_symlink() for parent in [target, *target.parents]):
+                      unexpected.append(path)
+                      continue
+                  data = target.read_bytes()
+                  mode = "100" + format(stat.S_IMODE(target.stat().st_mode), "03o")
+                  current = {"mode": mode, "gitBlobSha": blob(data), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+                  records[path] = current
+                  valid = mode == record["mode"]
+                  if not (name == "consumer" and path == lock_path):
+                      valid = valid and all(current[key] == record[key] for key in ["mode", "gitBlobSha", "sha256", "bytes"])
+                  if not valid:
+                      unexpected.append(path)
+              head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=directory, text=True).strip()
+              tracked = set(subprocess.check_output(["git", "ls-files", "-z"], cwd=directory).decode().split("\0")) - {""}
+              untracked = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=directory)
+              complete = head == baseline["commit"] and len(records) == len(expected) and tracked == set(expected) and not unexpected and not untracked
+              if not complete:
+                  failures.append({"check": "source-custody", "source": name, "unexpectedPaths": unexpected, "untrackedPresent": bool(untracked)})
+              observed[name] = {"commit": head, "sourceCustody": "passed" if complete else "failed", "tree": tree_digest(records) if len(records) == len(expected) else None, "files": records}
+          source_custody = not failures and len(observed["consumer"]["files"]) == 5160 and len(observed["producer"]["files"]) == 210 and observed["producer"]["tree"] == inputs["producer"]["tree"]
+          observations = encoded(observed)
+          assert len(observations) <= 4194304
+          (artifact / "source-observations.json").write_bytes(observations)
 
-          expected_phases = ["node-version", "pnpm-version", "frozen-install", "literal-format-write", "literal-format-check", "source-diff-check"]
-          phases = native.get("phases", [])
-          captures_complete = len(phases) == len(expected_phases) and [item.get("name") for item in phases] == expected_phases
-          if captures_complete:
+          expected_phases = ["node-version", "producer-pnpm-version", "consumer-pnpm-version", "producer-frozen-install", "producer-build-runtime-and-pack", "native-compiler-install", "auth-workspace-frozen-install", "pin-format-check", "prisma-native-engines", "prisma-offline-generation", "shared-native-build", "platform-db-native-build", "features-auth-native-build", "public-dist-esm-imports", "auth-native-typecheck", "changed-r3-lint", "fixture-lock-generation", "fixture-frozen-install", "fixture-native-typecheck", "source-diff-check"]
+          phases = results.get("phases", [])
+          phases_complete = [item.get("name") for item in phases] == expected_phases
+          if phases_complete:
               for item in phases:
-                  capture = item["capture"]
-                  captures_complete = captures_complete and capture["exitCode"] == 0 and capture["commandReturnCode"] == 0 and capture["outputComplete"] and capture["capturedBytes"] == capture["observedBytes"] <= 262144 and not capture["outputOverflow"] and not capture["timedOut"] and not capture["forcedKill"] and capture["ownedGroupDrained"]
-          expected_versions = {"node": "v26.11.1", "pnpm": "11.28.7", "prettier": "3.8.3", "@prettier/plugin-oxc": "0.2.4"}
-          exact_scope = changed == paths and observations["unchangedOutsideScope"] == 5143
-          qualified = os.environ["NATIVE_OUTCOME"] == "success" and source_custody and exact_scope and captures_complete and native.get("toolVersions") == expected_versions and native.get("sourceApplied") is True and native.get("formatQualified") is True and native.get("parserGuard") == "passed"
-          qualified = qualified and all(native.get(key) == "not-run" for key in ["nativeStrict", "postgres", "unit", "browser", "functionalE2E"])
+                  facts = item["capture"]
+                  phases_complete = phases_complete and facts["exitCode"] == 0 and facts["commandReturnCode"] == 0 and facts["outputComplete"] and facts["capturedBytes"] == facts["observedBytes"] <= 262144 and not facts["outputOverflow"] and not facts["timedOut"] and not facts["forcedKill"] and facts["ownedGroupDrained"]
+          expected_versions = {"node": "v26.11.1", "producerPnpm": "11.20.0", "consumerPnpm": "11.28.7", "typescript-native": "7.0.2", "prettier": "3.8.3", "@prettier/plugin-oxc": "0.2.4"}
+          changed = sorted(path for path, current in observed["consumer"]["files"].items() if current != inputs["consumer"]["files"][path])
+          qualified = os.environ["NATIVE_OUTCOME"] == "success" and source_custody and phases_complete and changed == sorted([*paths, lock_path]) and results.get("toolVersions") == expected_versions and results.get("sdkMaterialized") is True
+          qualified = qualified and results.get("producerNativeBuild") == results.get("authStrict") == results.get("fixtureStrict") == results.get("targetedLint") == results.get("parserGuard") == "passed"
+          qualified = qualified and results.get("lintPaths") == lint_paths and results.get("lockChange") == "only-native-identity-archive-integrity"
+          qualified = qualified and all(results.get(key) == "not-run" for key in ["postgres", "unit", "browser", "functionalE2E"])
           if not qualified:
-              failures.append({"check": "format-only-qualification", "nativeOutcome": os.environ["NATIVE_OUTCOME"], "requiredPhasesComplete": bool(captures_complete), "exactScope": exact_scope})
+              failures.append({"check": "native-sdk-materialization", "nativeOutcome": os.environ["NATIVE_OUTCOME"], "phasesComplete": bool(phases_complete)})
+          failure_stage = results.get("stage")
+          assert failure_stage is None or failure_stage in set(expected_phases) | {"source-custody", "producer-package-provenance", "native-lock-policy", "installed-package-equality", "parser-guard", "materialized"}
 
           recovery = None
-          if source_custody and native.get("sourceApplied") is True:
-              records = []
-              output_files = []
-              submitted = {item["path"]: item for item in effective["files"]}
-              diff = []
-              for path in paths:
+          native_output_paths = {
+              lock_path: ("pnpm-lock.yaml", 524288),
+              "tmp/identity-r0/identity-contracts.tgz": ("identity-contracts.tgz", 5242880),
+              "tmp/identity-r0/contracts-provenance.json": ("contracts-provenance.json", 65536),
+          }
+          native_records = []
+          if source_custody:
+              native = artifact / "native"
+              native.mkdir()
+              for path, (name, limit) in native_output_paths.items():
+                  target = root / path
+                  if not target.exists():
+                      continue
+                  assert target.is_file() and not any(parent.is_symlink() for parent in [target, *target.parents])
+                  data = target.read_bytes()
+                  assert 0 < len(data) <= limit
+                  (native / name).write_bytes(data)
+                  native_records.append({"path": "native/" + name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "gitBlobSha": blob(data)})
+          if qualified:
+              assert len(native_records) == 3
+              assert hashlib.sha256((root / lock_path).read_bytes()).hexdigest() == results["nativeLockSha256"]
+              assert hashlib.sha256((root / "tmp/identity-r0/identity-contracts.tgz").read_bytes()).hexdigest() == results["nativeArchiveSha256"]
+              files = []
+              metadata = []
+              for path in sorted([*paths, lock_path]):
                   data = (root / path).read_bytes()
-                  assert 0 < len(data) <= 262144
-                  content = data.decode("utf8")
-                  output_files.append({"path": path, "oldBlobSha": inputs["original"][path]["gitBlobSha"], "content": content})
-                  records.append({"path": path, "oldBlobSha": inputs["original"][path]["gitBlobSha"], "submittedBlobSha": next(item["gitBlobSha"] for item in inputs["submitted"] if item["path"] == path), **current[path]})
-                  diff.extend(difflib.unified_diff(submitted[path]["content"].splitlines(keepends=True), content.splitlines(keepends=True), fromfile="submitted/" + path, tofile="formatted/" + path))
-              payload = {"repository": inputs["repository"], "baseCommit": inputs["consumerCommit"], "files": output_files}
+                  assert 0 < len(data) <= 524288
+                  files.append({"path": path, "oldBlobSha": inputs["consumer"]["files"][path]["gitBlobSha"], "content": data.decode()})
+                  metadata.append({"path": path, "oldBlobSha": inputs["consumer"]["files"][path]["gitBlobSha"], **observed["consumer"]["files"][path]})
               recovery = {
-                  "schemaVersion": 1,
-                  "operation": "owner-native-literal-prettier-format-only",
-                  "formatQualified": bool(qualified),
-                  "nativeStrict": "not-run", "postgres": "not-run", "unit": "not-run", "browser": "not-run", "functionalE2E": "not-run",
+                  "schemaVersion": 1, "operation": "owning-producer-build-pack-and-native-fixture-lock",
                   "helperCommit": os.environ["GITHUB_SHA"],
-                  "inputBlobSha": inputs["reviewInputBlobSha"],
-                  "inputSha256": inputs["reviewInputSha256"],
-                  "inputManifestSha256": inputs["reviewManifestSha256"],
-                  "baseCommit": inputs["consumerCommit"], "baseTree": inputs["consumerTree"],
-                  "baseLockBlobSha": inputs["consumerLockBlobSha"], "baseLockSha256": inputs["consumerLockSha256"],
-                  "sourceBlobCount": 5160, "unchangedOutsideScope": observations["unchangedOutsideScope"],
-                  "effectiveTreeBeforeFormatting": inputs["effectiveTreeBeforeFormatting"],
-                  "formattedTree": observations["tree"],
-                  "indexVariantApplied": True,
-                  "files": records,
-                  "payload": payload,
+                  "consumerBaseCommit": inputs["consumer"]["commit"], "consumerBaseTree": inputs["consumer"]["tree"],
+                  "producerCommit": inputs["producer"]["commit"], "producerTree": inputs["producer"]["tree"],
+                  "sourceInputBlobSha": inputs["inputBlobSha"], "sourceInputSha256": inputs["inputSha256"], "sourceManifestSha256": inputs["inputManifestSha256"],
+                  "sourceCustody": "passed", "sourceBlobCount": 5160, "producerBlobCount": 210, "unchangedConsumerFiles": 5157,
+                  "materializedTree": observed["consumer"]["tree"],
+                  "producerNativeBuild": "passed", "authStrict": "passed", "fixtureStrict": "passed", "targetedLint": "passed", "lintPaths": lint_paths,
+                  "postgres": "not-run", "unit": "not-run", "browser": "not-run", "functionalE2E": "not-run",
+                  "nativeArchiveSha256": results["nativeArchiveSha256"], "nativeArchiveIntegrity": results["nativeArchiveIntegrity"],
+                  "lockChange": results["lockChange"], "installedDist": results["installedDist"], "nativeOutputs": native_records,
+                  "files": metadata,
+                  "payload": {"repository": "777genius/review-router-ai", "baseCommit": inputs["consumer"]["commit"], "files": files},
               }
               recovery_bytes = encoded(recovery)
-              diff_bytes = "".join(diff).encode()
-              assert len(recovery_bytes) <= 2097152 and len(diff_bytes) <= 1048576
-              (artifact / "public-formatted-source.json").write_bytes(recovery_bytes)
-              (artifact / "formatter.diff").write_bytes(diff_bytes)
+              assert len(recovery_bytes) <= 2097152
+              (artifact / "public-materialized-source.json").write_bytes(recovery_bytes)
 
-          allowed = {"source-inputs.json", "candidate-input.json", "effective-input.json", "native-results.json", "parser-audit.jsonl", "source-observations.json", "public-formatted-source.json", "formatter.diff"}
+          allowed = {"source-inputs.json", "candidate-input.json", "native-results.json", "source-observations.json", "parser-audit.jsonl", "public-materialized-source.json", "native/pnpm-lock.yaml", "native/identity-contracts.tgz", "native/contracts-provenance.json"}
           manifest = {
-              "schemaVersion": 1,
-              "operation": "owner-native-literal-prettier-format-only",
+              "schemaVersion": 1, "operation": "owning-producer-build-pack-and-native-fixture-lock",
               "helperCommit": os.environ["GITHUB_SHA"],
-              "consumerCommit": inputs["consumerCommit"], "consumerTree": inputs["consumerTree"],
-              "consumerLockBlobSha": inputs["consumerLockBlobSha"], "consumerLockSha256": inputs["consumerLockSha256"],
-              "inputBlobSha": inputs["reviewInputBlobSha"], "inputSha256": inputs["reviewInputSha256"],
-              "inputManifestSha256": inputs["reviewManifestSha256"],
-              "effectiveTreeBeforeFormatting": inputs["effectiveTreeBeforeFormatting"],
-              "formattedTree": observations["tree"],
-              "sourceCustody": "passed" if source_custody else "failed",
-              "formatQualification": "passed" if qualified else "not-qualified",
-              "nativeStrict": "not-run", "postgres": "not-run", "unit": "not-run", "browser": "not-run", "functionalE2E": "not-run",
-              "requiredPathCount": 17, "observedPathCount": len(recovery["files"]) if recovery else 0,
-              "expectedPhases": expected_phases, "failures": failures,
-              "outputs": [],
+              "consumerBaseCommit": inputs["consumer"]["commit"], "consumerBaseTree": inputs["consumer"]["tree"],
+              "producerCommit": inputs["producer"]["commit"], "producerTree": inputs["producer"]["tree"],
+              "sourceInputBlobSha": inputs["inputBlobSha"], "sourceInputSha256": inputs["inputSha256"], "sourceManifestSha256": inputs["inputManifestSha256"],
+              "sourceCustody": "passed" if source_custody else "failed", "sdkMaterialization": "passed" if qualified else "not-qualified",
+              "producerNativeBuild": results.get("producerNativeBuild", "not-run"),
+              "authStrict": results.get("authStrict", "not-run"), "fixtureStrict": results.get("fixtureStrict", "not-run"), "targetedLint": results.get("targetedLint", "not-run"),
+              "postgres": "not-run", "unit": "not-run", "browser": "not-run", "functionalE2E": "not-run",
+              "materializedTree": observed["consumer"]["tree"], "failureStage": failure_stage, "failureClass": results.get("failureClass"),
+              "expectedPhases": expected_phases, "requiredSourceOutputs": 3, "observedSourceOutputs": len(recovery["files"]) if recovery else 0,
+              "failures": failures, "outputs": [],
           }
-          for target in sorted(artifact.iterdir()):
-              assert target.is_file() and not target.is_symlink() and target.name in allowed
+          for target in sorted(artifact.rglob("*")):
+              assert not target.is_symlink()
+              if target.is_dir():
+                  assert target.relative_to(artifact).as_posix() == "native"
+                  continue
+              name = target.relative_to(artifact).as_posix()
+              assert target.is_file() and name in allowed
               data = target.read_bytes()
-              assert len(data) <= 4194304
-              manifest["outputs"].append({"path": target.name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "gitBlobSha": blob(data)})
+              assert len(data) <= (5242880 if name.endswith(".tgz") else 4194304)
+              manifest["outputs"].append({"path": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "gitBlobSha": blob(data)})
           assert sum(item["bytes"] for item in manifest["outputs"]) <= 16777216
           (artifact / "manifest.json").write_bytes(encoded(manifest))
 
-          if recovery is not None:
-              data = (artifact / "public-formatted-source.json").read_bytes()
+          def carrier(prefix, path, data):
+              assert 0 < len(data) <= 2097152
               source = base64.b64encode(data).decode("ascii")
               chunks = [source[index:index + 8192] for index in range(0, len(source), 8192)]
-              header = {"path": "public-formatted-source.json", "encoding": "base64", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "chunks": len(chunks), "formatQualified": bool(qualified)}
-              records = ["RR_R3_FORMAT_SOURCE_FILE=" + json.dumps(header, separators=(",", ":"))]
-              records.extend("RR_R3_FORMAT_SOURCE_CHUNK=" + json.dumps({"path": header["path"], "index": index, "data": part}, separators=(",", ":")) for index, part in enumerate(chunks, 1))
+              metadata = {"path": path, "encoding": "base64", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "chunks": len(chunks)}
+              records = [prefix + "_FILE=" + json.dumps(metadata, separators=(",", ":"))]
+              records.extend(prefix + "_CHUNK=" + json.dumps({"path": path, "index": index, "data": part}, separators=(",", ":")) for index, part in enumerate(chunks, 1))
               assert all(value.isascii() and len(value.encode()) <= 16384 for value in records)
-              token = secrets.token_hex(16)
-              assert all(token not in line for line in records)
-              print("::stop-commands::" + token, flush=True)
-              for line in records:
-                  print(line, flush=True)
-              print("::" + token + "::", flush=True)
-          print("RR_R3_FORMAT_RESULT=" + json.dumps({
-              "formatQualification": manifest["formatQualification"],
-              "sourceCustody": manifest["sourceCustody"],
-              "files": manifest["observedPathCount"],
-              "nativeStrict": "not-run", "postgres": "not-run", "unit": "not-run", "browser": "not-run", "functionalE2E": "not-run",
+              return records
+
+          # Capture metadata and failed static source diagnostics remain retrievable
+          # during an executor outage. No install log or runtime environment enters them.
+          records = carrier("RR_IDENTITY_SDK_EVIDENCE", "manifest.json", (artifact / "manifest.json").read_bytes())
+          if result_path.is_file():
+              records += carrier("RR_IDENTITY_SDK_EVIDENCE", "native-results.json", result_path.read_bytes())
+          if recovery is not None:
+              records += carrier("RR_IDENTITY_SDK_SOURCE", "public-materialized-source.json", (artifact / "public-materialized-source.json").read_bytes())
+          token = secrets.token_hex(16)
+          assert all(token not in line for line in records)
+          print("::stop-commands::" + token, flush=True)
+          for line in records:
+              print(line, flush=True)
+          print("::" + token + "::", flush=True)
+          print("RR_IDENTITY_SDK_RESULT=" + json.dumps({
+              "sdkMaterialization": manifest["sdkMaterialization"], "sourceCustody": manifest["sourceCustody"],
+              "producerNativeBuild": manifest["producerNativeBuild"], "authStrict": manifest["authStrict"], "fixtureStrict": manifest["fixtureStrict"], "targetedLint": manifest["targetedLint"],
+              "failureStage": failure_stage, "files": manifest["observedSourceOutputs"],
+              "postgres": "not-run", "unit": "not-run", "browser": "not-run", "functionalE2E": "not-run",
           }, separators=(",", ":")), flush=True)
           PY
 
-      - name: Preserve the closed format-only evidence set
+      - name: Preserve the closed SDK materialization evidence
         if: ${{ !cancelled() && steps.seal.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: rr-r3-format-${{ github.sha }}
-          path: ${{ runner.temp }}/rr-r3-format-evidence/
+          name: rr-identity-sdk-${{ github.sha }}
+          path: ${{ runner.temp }}/rr-identity-sdk-evidence/
           if-no-files-found: error
           retention-days: 14
-
-      - name: Require complete source formatting after evidence upload
+      - name: Require actual SDK lock and changed-source qualification after evidence upload
         if: ${{ !cancelled() && steps.seal.outcome == 'success' }}
         shell: bash
         run: |
@@ -666,8 +819,9 @@ jobs:
           python3 - <<'PY'
           import json, os
           from pathlib import Path
-          manifest = json.loads((Path(os.environ["RUNNER_TEMP"]) / "rr-r3-format-evidence/manifest.json").read_bytes())
-          assert manifest["sourceCustody"] == manifest["formatQualification"] == "passed"
-          assert manifest["requiredPathCount"] == manifest["observedPathCount"] == 17
-          assert all(manifest[key] == "not-run" for key in ["nativeStrict", "postgres", "unit", "browser", "functionalE2E"])
+          manifest = json.loads((Path(os.environ["RUNNER_TEMP"]) / "rr-identity-sdk-evidence/manifest.json").read_bytes())
+          assert manifest["sourceCustody"] == manifest["sdkMaterialization"] == "passed"
+          assert manifest["producerNativeBuild"] == manifest["authStrict"] == manifest["fixtureStrict"] == manifest["targetedLint"] == "passed"
+          assert manifest["requiredSourceOutputs"] == manifest["observedSourceOutputs"] == 3
+          assert all(manifest[key] == "not-run" for key in ["postgres", "unit", "browser", "functionalE2E"])
           PY
