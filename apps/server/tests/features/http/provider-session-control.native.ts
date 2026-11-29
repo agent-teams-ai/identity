@@ -100,7 +100,11 @@ async function lifetime(action: "shorten" | "restore"): Promise<void> {
   }
   const expected = { ...current.value, attributes };
   if (!isDeepStrictEqual(current.value, expected)) {
-    const response = await request(current.path, "PUT", JSON.stringify(expected));
+    const payload = { ...expected, attributes: { ...attributes } };
+    if (action === "restore") {
+      payload.attributes[lifetimeAttribute] = null;
+    }
+    const response = await request(current.path, "PUT", JSON.stringify(payload));
     assert.equal(response.status, 204, "Only the owned TEST client lifetime may change");
     await response.body?.cancel();
   }
