@@ -16,6 +16,6 @@ concurrency:
 
 jobs:
   native:
-    uses: 777genius/review-router-ai/.github/workflows/identity-r0-e2e.yml@f66ca54fcfbbbb0ef5b92f59292c9998a04bc006
+    uses: 777genius/review-router-ai/.github/workflows/identity-r0-e2e.yml@e66b3261e0969ba6f4c67f3069cc1f17a5c7124e
     with:
-      source-sha: f66ca54fcfbbbb0ef5b92f59292c9998a04bc006
+      source-sha: e66b3261e0969ba6f4c67f3069cc1f17a5c7124e
