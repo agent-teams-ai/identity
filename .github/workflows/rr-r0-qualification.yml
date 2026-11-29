@@ -1,7 +1,7 @@
-# Qualification for the exact merged source, owning static checks and native bundle.
-# All 13 declared files already belong to the checkout; inputs are verified without an overlay.
-# The 28 separately opted-in PostgreSQL cases remain outside this selected-unit run.
-name: Review Router Merged Native Source Qualification
+# Qualification for the exact GitLab instance expansion and owning native checks.
+# All 49 declared files already belong to the checkout; inputs are verified without an overlay.
+# The 28 opted-in private PostgreSQL cases and the separate R3/R4 runtime gates are not run here.
+name: Review Router GitLab Instance Native Qualification
 
 on:
   push:
@@ -20,50 +20,121 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      SOURCE_REVISION: 8cf634ce71f0fca7cff9c219c06b64a4c5e3e017
-      SOURCE_PARENT_HEAD: ac7a490121c497b9adf6a84aa1487f71a2a81c05
-      SOURCE_PARENT_MAIN: ef1d8be52b7a52ba9aef342e390a55620b8ab7df
-      SOURCE_TREE: 1602ab11659177cb6caa8d2e58ec85a2106f0f5c
-      SOURCE_BLOB_COUNT: "5230"
-      SOURCE_LOCK_BLOB_SHA: 668250fa6e0ef457b5b42c8631efd6c9729c6d79
-      SOURCE_LOCK_SHA256: 681f25601a77cff45be3e7adb570d6d0e7bd156f1af0c30bd9a35b34b9b66ced
-      SOURCE_PACKET_BLOB: 997385cb6203ee9fb4921ad502814676750cc3e9
-      SOURCE_PACKET_SHA256: 17a67c0048c52e2d1aa7ca17ab00204163a00acdfd9b56703a3f310e577ef4e0
-      SOURCE_PACKET_BYTES: "1508653"
-      SOURCE_PACKET_MANIFEST_SHA256: af3c2c949dd064618dec6b0f487bced0ac2d194ffec322a46b911816962eaedf
-      SOURCE_COMBINED_TREE: 1602ab11659177cb6caa8d2e58ec85a2106f0f5c
-      UNIT_FILE_COUNT: "9"
-      UNIT_CASE_COUNT: "520"
+      SOURCE_REVISION: b80abcacb1a138015ebbe60a77ecd7aede5d7e18
+      SOURCE_PARENT_HEAD: 2365b0d69b8e58afc6213ba306fe0eb76121397d
+      SOURCE_PARENT_MAIN: 56a8b27c7f2abc1e9ffbf7b9956131a773bad664
+      SOURCE_TREE: 93bf8d269d809b1979c7f45213163195a4b10d63
+      SOURCE_BLOB_COUNT: "5240"
+      SOURCE_LOCK_BLOB_SHA: 1f79e3f66e3388dae6557bdcd8e35ebeae122e94
+      SOURCE_LOCK_SHA256: 0e200e601e932392c086cccabb34ac3e3dd6d9470dec1bdfd2d4c566b5c2aaa3
+      SOURCE_PACKET_BLOB: ea314ee6431d9110e87b9459456739912acf1d49
+      SOURCE_PACKET_SHA256: 1f5ca8f122a6817846caebbae4297889f85abed0be48fba430c53482e78bffc1
+      SOURCE_PACKET_BYTES: "2011621"
+      SOURCE_PACKET_MANIFEST_SHA256: 54a989bbabc7e271a7a2420fd353a7238155db9c8e7df6e5ca9f83aaccefdea0
+      SOURCE_COMBINED_TREE: 93bf8d269d809b1979c7f45213163195a4b10d63
+      UNIT_FILE_COUNT: "18"
+      UNIT_CASE_COUNT: "605"
       GOMAXPROCS: "2"
       GOMEMLIMIT: 2048MiB
       AUTHOR_PATHS: |
+        .github/workflows/identity-r0-e2e.yml
+        ai-docs/deployments/2026-11-28-identity-r0-compatibility.md
+        ai-docs/deployments/2026-11-28-identity-r2-persistence.md
+        ai-docs/deployments/2026-11-29-identity-r2-gitlab-instance-expansion.md
+        ai-docs/deployments/2026-11-29-identity-r3-live-proof.md
+        ai-docs/deployments/2026-11-29-identity-r4-github-consent.md
+        ai-docs/deployments/2026-11-29-identity-r5-terminal-closure.md
         ai-docs/deployments/README.md
+        apps/web/src/auth/auth-options.test.ts
+        apps/web/src/auth/auth-options.ts
+        apps/web/src/auth/next-auth.d.ts
+        apps/web/src/server/dashboard-mutations.test.ts
+        apps/web/src/server/dashboard-mutations.ts
+        apps/web/src/server/dashboard-session-identity.test.ts
+        apps/web/src/server/dashboard-session-identity.ts
+        apps/web/src/server/dashboard-user-source.test.ts
+        apps/web/src/server/dashboard-user-source.ts
         eslint.config.mjs
+        packages/features/auth/src/domain/authenticated-principal.ts
+        packages/features/auth/src/domain/external-identity.ts
+        packages/features/auth/src/domain/gitlab-provider-instance.ts
+        packages/features/auth/src/index.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-user-repository.ts
+        packages/features/auth/src/interface/next/gitlab-profile.ts
+        packages/features/auth/src/tests/fixtures/central-session-base.sql
+        packages/features/auth/src/tests/gitlab-profile.test.ts
+        packages/features/auth/src/tests/gitlab-provider-instance.test.ts
+        packages/features/auth/src/tests/link-github-identity.test.ts
+        packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts
+        packages/features/auth/src/tests/prisma-user-repository.test.ts
         packages/features/release-rollout/src/domain/release-migration-transition.test.ts
         packages/features/review-config/src/tests/gateway-configuration.postgres.test.ts
+        packages/platform/db/prisma/migrations/000171_gitlab_identity_instance_expand/migration.sql
         packages/platform/db/prisma/schema.prisma
         pnpm-lock.yaml
+        scripts/accounts-reference-e2e/src/auth.ts
+        scripts/accounts-reference-e2e/src/contracts.ts
+        scripts/accounts-reference-e2e/src/database.ts
         scripts/codex-rotating-release-migration-workflow.test.ts
+        scripts/identity-r0-e2e/README.md
+        scripts/lib/provider-key-checkout-admission.test.ts
         scripts/lib/render-historical96-checkout.mjs
         scripts/lib/render-historical96-checkout.test.ts
         scripts/lib/render-schema-handoff-policy.mjs
         scripts/lib/render-schema-handoff-policy.test.ts
+        scripts/lib/render-schema-handoff-transaction.test.ts
+        scripts/provider-setup-visual/identity-connections-fixture.ts
         scripts/rehearse-private-pg17-rollout.mjs
         scripts/rehearse-private-pg17-rollout.test.ts
       FORMAT_PATHS: |
+        .github/workflows/identity-r0-e2e.yml
+        ai-docs/deployments/2026-11-28-identity-r0-compatibility.md
+        ai-docs/deployments/2026-11-28-identity-r2-persistence.md
+        ai-docs/deployments/2026-11-29-identity-r2-gitlab-instance-expansion.md
+        ai-docs/deployments/2026-11-29-identity-r3-live-proof.md
+        ai-docs/deployments/2026-11-29-identity-r4-github-consent.md
+        ai-docs/deployments/2026-11-29-identity-r5-terminal-closure.md
         ai-docs/deployments/README.md
+        apps/web/src/auth/auth-options.test.ts
+        apps/web/src/auth/auth-options.ts
+        apps/web/src/auth/next-auth.d.ts
+        apps/web/src/server/dashboard-mutations.test.ts
+        apps/web/src/server/dashboard-mutations.ts
+        apps/web/src/server/dashboard-session-identity.test.ts
+        apps/web/src/server/dashboard-session-identity.ts
+        apps/web/src/server/dashboard-user-source.test.ts
+        apps/web/src/server/dashboard-user-source.ts
         eslint.config.mjs
+        packages/features/auth/src/domain/authenticated-principal.ts
+        packages/features/auth/src/domain/external-identity.ts
+        packages/features/auth/src/domain/gitlab-provider-instance.ts
+        packages/features/auth/src/index.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-user-repository.ts
+        packages/features/auth/src/interface/next/gitlab-profile.ts
+        packages/features/auth/src/tests/gitlab-profile.test.ts
+        packages/features/auth/src/tests/gitlab-provider-instance.test.ts
+        packages/features/auth/src/tests/link-github-identity.test.ts
+        packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts
+        packages/features/auth/src/tests/prisma-user-repository.test.ts
         packages/features/release-rollout/src/domain/release-migration-transition.test.ts
         packages/features/review-config/src/tests/gateway-configuration.postgres.test.ts
+        scripts/accounts-reference-e2e/src/auth.ts
+        scripts/accounts-reference-e2e/src/contracts.ts
+        scripts/accounts-reference-e2e/src/database.ts
         scripts/codex-rotating-release-migration-workflow.test.ts
+        scripts/identity-r0-e2e/README.md
+        scripts/lib/provider-key-checkout-admission.test.ts
         scripts/lib/render-historical96-checkout.mjs
         scripts/lib/render-historical96-checkout.test.ts
         scripts/lib/render-schema-handoff-policy.mjs
         scripts/lib/render-schema-handoff-policy.test.ts
+        scripts/lib/render-schema-handoff-transaction.test.ts
+        scripts/provider-setup-visual/identity-connections-fixture.ts
         scripts/rehearse-private-pg17-rollout.mjs
         scripts/rehearse-private-pg17-rollout.test.ts
+      PRISMA_FORMAT_PATH: packages/platform/db/prisma/schema.prisma
       UNIT_FILE_COUNTS: |
-        {"apps/web/app/api/dashboard/codex-rotating/setup-recovery/route.authorization-order.test.ts":2,"apps/web/src/auth/auth-env.test.ts":7,"apps/web/src/server/dashboard-mutations.test.ts":32,"apps/web/src/server/review-skills-composition.test.ts":7,"packages/features/release-rollout/src/domain/release-migration-transition.test.ts":16,"scripts/codex-rotating-release-migration-workflow.test.ts":20,"scripts/lib/render-historical96-checkout.test.ts":105,"scripts/lib/render-schema-handoff-policy.test.ts":195,"scripts/rehearse-private-pg17-rollout.test.ts":136}
+        {"apps/web/app/api/dashboard/codex-rotating/setup-recovery/route.authorization-order.test.ts":2,"apps/web/src/auth/auth-env.test.ts":7,"apps/web/src/auth/auth-options.test.ts":5,"apps/web/src/server/dashboard-mutations.test.ts":32,"apps/web/src/server/dashboard-session-identity.test.ts":6,"apps/web/src/server/dashboard-user-source.test.ts":6,"apps/web/src/server/review-skills-composition.test.ts":7,"packages/features/auth/src/tests/gitlab-profile.test.ts":3,"packages/features/auth/src/tests/gitlab-provider-instance.test.ts":10,"packages/features/auth/src/tests/link-github-identity.test.ts":2,"packages/features/auth/src/tests/prisma-user-repository.test.ts":7,"packages/features/release-rollout/src/domain/release-migration-transition.test.ts":16,"scripts/codex-rotating-release-migration-workflow.test.ts":20,"scripts/lib/provider-key-checkout-admission.test.ts":8,"scripts/lib/render-historical96-checkout.test.ts":121,"scripts/lib/render-schema-handoff-policy.test.ts":201,"scripts/lib/render-schema-handoff-transaction.test.ts":15,"scripts/rehearse-private-pg17-rollout.test.ts":137}
     steps:
       - name: Require exact source coordinates
         shell: bash
@@ -85,7 +156,7 @@ jobs:
           ref: ${{ env.SOURCE_REVISION }}
           path: review-router
           persist-credentials: false
-      - name: Verify the closed source already present in the merged checkout
+      - name: Verify the closed namespace source already present in the checkout
         id: inputs
         env:
           SOURCE_READ_TOKEN: ${{ github.token }}
@@ -174,13 +245,19 @@ jobs:
           count = int(os.environ["SOURCE_BLOB_COUNT"])
           author_paths = os.environ["AUTHOR_PATHS"].splitlines()
           format_paths = os.environ["FORMAT_PATHS"].splitlines()
-          immutable_declared_paths = ["packages/platform/db/prisma/schema.prisma", "pnpm-lock.yaml"]
-          assert author_paths == sorted(set(author_paths)) and len(author_paths) == 13
+          prisma_format_path = os.environ["PRISMA_FORMAT_PATH"]
+          assert prisma_format_path == "packages/platform/db/prisma/schema.prisma"
+          immutable_declared_paths = [
+              "packages/features/auth/src/tests/fixtures/central-session-base.sql",
+              "packages/platform/db/prisma/migrations/000171_gitlab_identity_instance_expand/migration.sql",
+              "pnpm-lock.yaml",
+          ]
+          assert author_paths == sorted(set(author_paths)) and len(author_paths) == 49
           assert all(safe_path(path) for path in author_paths)
-          assert set(immutable_declared_paths) <= set(author_paths)
-          assert format_paths == sorted(set(author_paths) - set(immutable_declared_paths))
-          assert len(format_paths) == 11
-          assert all(path.endswith((".ts", ".tsx", ".mjs", ".md")) for path in format_paths)
+          assert set(immutable_declared_paths) | {prisma_format_path} <= set(author_paths)
+          assert format_paths == sorted(set(author_paths) - set(immutable_declared_paths) - {prisma_format_path})
+          assert len(format_paths) == 45
+          assert all(path.endswith((".ts", ".tsx", ".mjs", ".md", ".yml")) for path in format_paths)
           assert "action-dist/conflict-runtime.cjs" not in author_paths
           assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip() == revision
           assert subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=root, text=True).strip() == expected_tree
@@ -199,7 +276,7 @@ jobs:
               path = safe_path(name.decode())
               assert kind == "blob" and mode in {"100644", "100755"} and path not in entries
               entries[path] = {"mode": mode, "sha": sha}
-          assert len(entries) == count == 5230
+          assert len(entries) == count == 5240
           original = snapshot(entries)
           for path, row in original.items():
               assert row["mode"] == entries[path]["mode"] and row["gitBlobSha"] == entries[path]["sha"]
@@ -235,23 +312,23 @@ jobs:
           assert sorted(item["path"] for item in payload["files"]) == author_paths
           assert sorted(item["path"] for item in manifest["files"]) == author_paths
           assert manifest["leafCount"] == manifest["unchangedLeavesAndModes"] == count
-          assert manifest["declaredFileCount"] == len(author_paths) == 13
-          assert manifest["leavesOutsideDeclaredPaths"] == count - len(author_paths) == 5217
-          assert manifest["formatPaths"] == format_paths
-          assert manifest["allowedNativeMutationPaths"] == sorted([*format_paths, "action-dist/conflict-runtime.cjs"])
-          assert manifest["immutableNativeLeafCount"] == count - len(format_paths) - 1 == 5218
+          assert manifest["declaredFileCount"] == len(author_paths) == 49
+          assert manifest["leavesOutsideDeclaredPaths"] == count - len(author_paths) == 5191
+          assert manifest["formatPaths"] == format_paths and manifest["prismaFormatPath"] == prisma_format_path
+          assert manifest["allowedNativeMutationPaths"] == sorted([*format_paths, prisma_format_path, "action-dist/conflict-runtime.cjs"])
+          assert manifest["immutableNativeLeafCount"] == count - len(format_paths) - 2 == 5193
           declared_files = {item["path"]: item for item in manifest["files"]}
           for file in payload["files"]:
               declared = declared_files[file["path"]]
-              assert set(file) == {"path", "oldBlobSha", "mode", "content"}
+              assert set(file) == {"path", "oldBlobSha", "blobSha", "sha256", "bytes", "mode", "content"}
               path = file["path"]
               assert path in original and original[path]["gitBlobSha"] == file["oldBlobSha"] == declared["oldBlobSha"]
               assert file["mode"] == declared["mode"] == original[path]["mode"] == "100644"
               assert isinstance(file["content"], str)
               data = file["content"].encode()
-              assert len(data) == declared["bytes"] == original[path]["bytes"]
-              assert blob(data) == declared["blobSha"] == file["oldBlobSha"]
-              assert digest(data) == declared["sha256"] == original[path]["sha256"]
+              assert len(data) == file["bytes"] == declared["bytes"] == original[path]["bytes"]
+              assert blob(data) == file["blobSha"] == declared["blobSha"] == file["oldBlobSha"]
+              assert digest(data) == file["sha256"] == declared["sha256"] == original[path]["sha256"]
               assert (root / path).read_bytes() == data
           candidate = snapshot(entries)
           assert candidate == original, "verify-only inputs must not change source"
@@ -263,7 +340,7 @@ jobs:
           assert all(path in candidate and safe_path(path) and path.endswith(".test.ts") for path in unit_counts)
           assert all(type(value) is int and value > 0 for value in unit_counts.values())
           assert unit_counts == manifest["unitFileCounts"]
-          assert sum(unit_counts.values()) == int(os.environ["UNIT_CASE_COUNT"]) == manifest["unitCaseCount"] == 520
+          assert sum(unit_counts.values()) == int(os.environ["UNIT_CASE_COUNT"]) == manifest["unitCaseCount"] == 605
           adversarial_path = "scripts/private-pg17-activation-adversarial.test.ts"
           assert candidate[adversarial_path]["gitBlobSha"] == "79f90db2b1e082c8a61c149b316f07cf8606ee1d"
           assert adversarial_path not in unit_counts and adversarial_path not in author_paths
@@ -282,14 +359,15 @@ jobs:
               "leavesOutsideDeclaredPaths": count - len(author_paths),
               "allowedNativeMutationPaths": manifest["allowedNativeMutationPaths"],
               "immutableNativeLeafCount": manifest["immutableNativeLeafCount"],
-              "formatPaths": format_paths, "immutableDeclaredPaths": immutable_declared_paths,
+              "formatPaths": format_paths, "prismaFormatPath": prisma_format_path,
+              "immutableDeclaredPaths": immutable_declared_paths,
               "packet": {"gitBlobSha": blob(packet_bytes), "sha256": digest(packet_bytes), "bytes": len(packet_bytes),
                          "manifestSha256": os.environ["SOURCE_PACKET_MANIFEST_SHA256"]},
               "authorPaths": author_paths, "unitFileCounts": unit_counts, "unitCaseCount": sum(unit_counts.values()),
               "adversarialPath": adversarial_path, "adversarialNames": adversarial_names,
               "unselectedAdversarialPostgreSQLCases": 28, "original": original, "candidate": candidate,
               "generatedPath": "action-dist/conflict-runtime.cjs",
-              "generatedOldBlobSha": "ee8eec07de32d24413060dae281696b08877cdaa",
+              "generatedOldBlobSha": "f877fa5380589ea9ce9a764a251d92a0636249ef",
           }
           assert original[inputs["generatedPath"]]["gitBlobSha"] == inputs["generatedOldBlobSha"]
           assert manifest["generatedPath"] == inputs["generatedPath"]
@@ -529,13 +607,18 @@ jobs:
               results["activeStage"] = name
               save()
               started = time.monotonic()
-              data, facts = capture_command(command, root, budget, environment(guarded))
+              phase_environment = environment(guarded)
+              if name in {"prisma-schema-format", "prisma-schema-validate"}:
+                  # Existing schema-only validation configuration; neither command connects to PostgreSQL.
+                  phase_environment["DATABASE_URL"] = "postgresql://postgres:postgres@127.0.0.1:5432/postgres?schema=public"
+              data, facts = capture_command(command, root, budget, phase_environment)
               (temporary / ("rr-scoped-" + name + ".log")).write_bytes(data)
               item = {"name": name, "command": command, "durationMs": round((time.monotonic() - started) * 1000),
                       "capture": facts, "capturedOutputSha256": digest(data)}
               if facts["exitCode"] != 0 and name in {
                   "native-compiler-prepare", "subscription-runtime-prepare", "prisma-esbuild-native",
-                  "offline-prisma-generate", "protocol-bootstrap", "accounts-harness-frozen-install",
+                  "prisma-schema-format", "offline-prisma-generate", "prisma-schema-validate",
+                  "protocol-bootstrap", "accounts-harness-frozen-install",
                   "next-route-typegen", "authored-format-write", "authored-format-check",
                   "owning-check-fast", "toolchain-versions",
                   "conflict-bundle-build", "conflict-bundle-check", "owned-artifact-smoke",
@@ -670,7 +753,13 @@ jobs:
               verify_source()
               phase("prisma-esbuild-native", [pnpm, "rebuild", "@prisma/engines", "prisma", "esbuild"], 300)
               verify_source()
+              phase("prisma-schema-format", [pnpm, "--filter", "@reviewrouter/platform-db", "exec", "prisma", "format", "--config", "prisma.config.ts"], 300)
+              verify_source({inputs["prismaFormatPath"]})
+              results["formattedPrismaSchema"] = current[inputs["prismaFormatPath"]]
+              save()
               phase("offline-prisma-generate", [pnpm, "db:generate:offline"], 300)
+              verify_source()
+              phase("prisma-schema-validate", [pnpm, "--filter", "@reviewrouter/platform-db", "exec", "prisma", "validate", "--config", "prisma.config.ts"], 120)
               verify_source()
               phase("protocol-bootstrap", ["node", "scripts/check-review-action-v2-protocol.mjs", "--bootstrap-only"], 600)
               verify_source()
@@ -795,7 +884,8 @@ jobs:
 
           expected_phases = [
               "node-version", "pnpm-version", "frozen-install", "subscription-runtime-prepare",
-              "native-compiler-prepare", "prisma-esbuild-native", "offline-prisma-generate",
+              "native-compiler-prepare", "prisma-esbuild-native", "prisma-schema-format",
+              "offline-prisma-generate", "prisma-schema-validate",
               "protocol-bootstrap", "accounts-harness-frozen-install", "next-route-typegen",
               "authored-format-write", "authored-format-check", "owning-check-fast",
               "toolchain-versions", "conflict-bundle-build", "conflict-bundle-check",
@@ -803,12 +893,12 @@ jobs:
           ]
           observed = snapshot(inputs["candidate"])
           declared_scope = set(inputs["authorPaths"]) | {inputs["generatedPath"]}
-          allowed = set(inputs["formatPaths"]) | {inputs["generatedPath"]}
+          allowed = set(inputs["formatPaths"]) | {inputs["prismaFormatPath"], inputs["generatedPath"]}
           assert inputs["inputMode"] == "verify-only" and inputs["original"] == inputs["candidate"]
-          assert len(declared_scope) == 14 and len(allowed) == 12
-          assert len(observed) - len(declared_scope) == 5216
+          assert len(declared_scope) == 50 and len(allowed) == 47
+          assert len(observed) - len(declared_scope) == 5190
           assert sorted(allowed) == inputs["allowedNativeMutationPaths"]
-          assert len(observed) - len(allowed) == inputs["immutableNativeLeafCount"] == 5218
+          assert len(observed) - len(allowed) == inputs["immutableNativeLeafCount"] == 5193
           unchanged_except(inputs["candidate"], observed, allowed)
           unchanged_except(inputs["original"], observed, allowed)
           for path in inputs["immutableDeclaredPaths"]:
@@ -849,9 +939,12 @@ jobs:
           bundle_prepared = all(passed_phase(name) for name in [
               "conflict-bundle-build", "conflict-bundle-check", "owned-artifact-smoke",
           ]) and results.get("generatedBundle") == generated
+          prisma_prepared = all(passed_phase(name) for name in [
+              "prisma-schema-format", "offline-prisma-generate", "prisma-schema-validate",
+          ]) and results.get("formattedPrismaSchema") == observed[inputs["prismaFormatPath"]]
           complete = (
               results.get("status") == "completed-awaiting-seal" and len(phases) == len(expected_phases) and
-              all(passed_phase(name) for name in expected_phases) and unit_passed and bundle_prepared and
+              all(passed_phase(name) for name in expected_phases) and unit_passed and bundle_prepared and prisma_prepared and
               results.get("qualifiedSourceTree") == observed_tree and
               results.get("generatedBundle") == generated and
               results.get("formattedFiles") == {path: observed[path] for path in inputs["formatPaths"]}
@@ -862,8 +955,9 @@ jobs:
               "schemaVersion": 1, "sourceRevision": inputs["sourceRevision"], "sourceTree": inputs["sourceTree"],
               "candidateTree": inputs["candidateTree"], "observedTree": observed_tree, "sourceBlobCount": len(observed),
               "sourceScope": "passed", "changedPaths": changed, "unchangedLeavesAndModes": len(observed) - len(changed),
-              "declaredFileCount": 13, "formatFileCount": 11, "immutableLeavesOutsideDeclaredAndBundle": 5216,
-              "immutableDeclaredPaths": inputs["immutableDeclaredPaths"], "immutableNativeLeafCount": 5218,
+              "declaredFileCount": 49, "formatFileCount": 45, "immutableLeavesOutsideDeclaredAndBundle": 5190,
+              "prismaFormatPath": inputs["prismaFormatPath"],
+              "immutableDeclaredPaths": inputs["immutableDeclaredPaths"], "immutableNativeLeafCount": 5193,
               "generatedBundleChanged": generated_changed,
               "original": inputs["original"], "observed": observed,
           }
@@ -910,7 +1004,7 @@ jobs:
           if complete:
               assert {item["path"] for item in outputs} == allowed_members
           manifest = {
-              "schemaVersion": 1, "kind": "merged-source-static-native-bundle-and-owning-unit-qualification",
+              "schemaVersion": 1, "kind": "gitlab-instance-static-prisma-native-bundle-and-owning-unit-qualification",
               "repository": inputs["repository"], "sourceRevision": inputs["sourceRevision"],
               "sourceTree": inputs["sourceTree"], "inputTree": inputs["candidateTree"], "observedTree": observed_tree,
               "sourceBlobCount": len(observed), "sourcePacket": inputs["packet"],
@@ -918,13 +1012,16 @@ jobs:
                          "runId": int(os.environ["GITHUB_RUN_ID"]), "runAttempt": int(os.environ["GITHUB_RUN_ATTEMPT"])},
               "nativePreparation": "passed" if complete else "not-qualified",
               "nativeBundle": "passed" if complete else "not-qualified",
+              "prismaSchema": "passed" if prisma_prepared else "not-qualified",
               "fullStaticChecks": "passed" if passed_phase("owning-check-fast") else "not-qualified",
-              "inputMode": "verify-only", "declaredFileCount": 13, "formatFileCount": 11,
+              "inputMode": "verify-only", "declaredFileCount": 49, "formatFileCount": 45,
+              "prismaFormatPath": inputs["prismaFormatPath"],
               "generatedBundleChanged": generated_changed, "PostgreSQL": "not-run",
               "owningUnitFiles": "passed" if unit_passed else "not-qualified",
               "executedSelectedUnitCases": inputs["unitCaseCount"] + 3 if unit_passed else None,
               "adversarialPostgreSQLCases": {"count": 28, "status": "not-run"},
               "R3": "not-run", "R4UI": "not-run", "ordinaryFullCI": "pending",
+              "R3Auth": {"realPostgreSQL": 30, "workspaceUnit": 3, "total": 33, "status": "not-run"},
               "changedPaths": changed, "outputs": outputs,
           }
           (artifact / "manifest.json").write_bytes(encoded(manifest))
@@ -976,10 +1073,12 @@ jobs:
           from pathlib import Path
           root = Path(os.environ['RUNNER_TEMP']) / 'rr-scoped-native-evidence'
           manifest = json.loads((root / 'manifest.json').read_bytes())
-          assert manifest['nativePreparation'] == manifest['nativeBundle'] == manifest['owningUnitFiles'] == manifest['fullStaticChecks'] == 'passed'
-          assert manifest['inputMode'] == 'verify-only' and manifest['sourceBlobCount'] == 5230
-          assert manifest['declaredFileCount'] == 13 and manifest['formatFileCount'] == 11
+          assert manifest['nativePreparation'] == manifest['nativeBundle'] == manifest['prismaSchema'] == manifest['owningUnitFiles'] == manifest['fullStaticChecks'] == 'passed'
+          assert manifest['inputMode'] == 'verify-only' and manifest['sourceBlobCount'] == 5240
+          assert manifest['declaredFileCount'] == 49 and manifest['formatFileCount'] == 45
+          assert manifest['prismaFormatPath'] == os.environ['PRISMA_FORMAT_PATH']
           assert manifest['PostgreSQL'] == manifest['R3'] == manifest['R4UI'] == 'not-run'
+          assert manifest['R3Auth'] == {'realPostgreSQL': 30, 'workspaceUnit': 3, 'total': 33, 'status': 'not-run'}
           assert manifest['executedSelectedUnitCases'] == int(os.environ['UNIT_CASE_COUNT']) + 3
           assert manifest['adversarialPostgreSQLCases'] == {'count': 28, 'status': 'not-run'}
           assert len(manifest['outputs']) == 8
