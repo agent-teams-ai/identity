@@ -1,0 +1,511 @@
+name: Review Router main56 fixture qualification
+
+on:
+  push:
+    branches: [qualification/rr-main56-fixtures-20261129]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rr-main56-fixtures-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RR_SOURCE_COMMIT: c2411c684c8d79e9d7439a5e7f9b33fb6ce6e74a
+  RR_SOURCE_TREE: 2abddc4403f42bb03413b100aeac02da2f4c1169
+
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact qualification caller for owning native YAML checks
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: agent-teams-ai/identity
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          path: qualification-caller
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 26.11.1
+      - name: Check both qualification workflows with the owning frozen formatter
+        id: caller_format
+        working-directory: qualification-caller
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund pnpm@11.20.0
+          pnpm install --frozen-lockfile --ignore-scripts
+          node --input-type=module - <<'JS'
+          import assert from "node:assert/strict";
+          import { createHash } from "node:crypto";
+          import { execFileSync } from "node:child_process";
+          import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+          import { join, resolve } from "node:path";
+          const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+          const files = [
+            ".github/workflows/rr-main56-fixture-qualification.yml",
+            ".github/workflows/rr-r4-main56-qualification.yml",
+          ];
+          assert.equal(git("rev-parse", "HEAD"), process.env.GITHUB_SHA);
+          assert.equal(git("rev-parse", "HEAD^"), "5024fceb08095c43a13eaf738974576f05f7dd27");
+          assert.equal(git("ls-files").split("\n").length, 212);
+          assert.deepEqual(git("diff", "--name-only", "HEAD^", "HEAD").split("\n").sort(), [...files].sort());
+          execFileSync("git", ["diff", "--exit-code", "HEAD"], { stdio: "inherit" });
+          const stack = realpathSync("node_modules/stack-toolchain");
+          assert.equal(JSON.parse(readFileSync(join(stack, "package.json"), "utf8")).version, "0.3.1");
+          const formatter = realpathSync(join(stack, "..", "oxfmt"));
+          const metadata = JSON.parse(readFileSync(join(formatter, "package.json"), "utf8"));
+          assert.equal(metadata.version, "0.74.0");
+          const relativeBin = typeof metadata.bin === "string" ? metadata.bin : metadata.bin.oxfmt;
+          assert.equal(typeof relativeBin, "string");
+          const executable = resolve(formatter, relativeBin);
+          assert(executable.startsWith(formatter + "/"));
+          const version = execFileSync(executable, ["--version"], { encoding: "utf8" }).trim();
+          assert.match(version, /\b0\.74\.0\b/u);
+          const before = files.map((path) => ({
+            path,
+            blob: git("rev-parse", "HEAD:" + path),
+            sha256: createHash("sha256").update(readFileSync(path)).digest("hex"),
+          }));
+          execFileSync(executable, ["--check", ...files], { stdio: "inherit" });
+          execFileSync("git", ["diff", "--exit-code", "HEAD"], { stdio: "inherit" });
+          for (const item of before) assert.equal(createHash("sha256").update(readFileSync(item.path)).digest("hex"), item.sha256);
+          const receipt = {
+            schema: "rr-main56-owning-helper-format-v1",
+            callerCommit: process.env.GITHUB_SHA,
+            callerTree: git("rev-parse", "HEAD^{tree}"),
+            parent: git("rev-parse", "HEAD^"),
+            node: process.version,
+            pnpm: execFileSync("pnpm", ["--version"], { encoding: "utf8" }).trim(),
+            stack: "0.3.1",
+            oxfmt: version,
+            paths: before,
+            nativeFormat: "passed",
+            trackedSourceUnchanged: true,
+          };
+          assert.equal(receipt.node, "v26.11.1");
+          assert.equal(receipt.pnpm, "11.20.0");
+          writeFileSync(join(process.env.RUNNER_TEMP, "rr-main56-helper-format.json"), JSON.stringify(receipt, null, 2) + "\n");
+          console.log("RR_HELPER_NATIVE_FORMAT " + JSON.stringify(receipt));
+          JS
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: 777genius/review-router-ai
+          ref: c2411c684c8d79e9d7439a5e7f9b33fb6ce6e74a
+          persist-credentials: false
+      - name: Freeze the complete joined source checkpoint
+        id: custody_before
+        run: |
+          mkdir -p "$RUNNER_TEMP/rr-main56-fixtures"
+          cat > "$RUNNER_TEMP/rr-main56-fixtures/source-custody.py" <<'PY'
+          import hashlib, json, os, pathlib, subprocess, sys
+
+          evidence = pathlib.Path(os.environ["RUNNER_TEMP"]) / "rr-main56-fixtures"
+          allowed = [
+              "ai-docs/deployments/README.md",
+              "scripts/lib/provider-key-checkout-admission.test.ts",
+              "scripts/lib/render-schema-handoff-transaction.test.ts",
+          ]
+          expected_blobs = {
+              allowed[0]: "90bf5e19ccf58d14006b04e4e514ebb504c6019f",
+              allowed[1]: "a789db534bbd02e5c6ee16c7153859f4a4853367",
+              allowed[2]: "a1736a0b5c006e5b8af93d6ab080e44097783f2b",
+              "pnpm-lock.yaml": "1f79e3f66e3388dae6557bdcd8e35ebeae122e94",
+              "package.json": "f7b73e8313d0c01e934c25ef1fe57599cb4931ef",
+              "action-dist/index.cjs": "06097dde0b209968e2a95bea050bafd8362eb348",
+              "action-dist/conflict-runtime.cjs": "f877fa5380589ea9ce9a764a251d92a0636249ef",
+              ".prettierignore": "7f89cd15c12630fd7e8e93c5bbd86076febdedd7",
+              ".prettierrc.json": "193224fbd182f98ba39e8b8079519f46a5737c3c",
+              "scripts/local-checks/lint-format-native-load-guard.ts": "69c0cf5f23c9d8b238b85f6eb2428dd497885be8",
+          }
+
+          def git(*args, **kwargs):
+              return subprocess.check_output(["git", *args], **kwargs).decode().strip()
+
+          def blob(data):
+              return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+          def write_json(name, value):
+              (evidence / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+
+          assert sys.argv[1] in {"before", "after"}
+          assert git("rev-parse", "HEAD") == os.environ["RR_SOURCE_COMMIT"]
+          assert git("rev-parse", "HEAD^{tree}") == os.environ["RR_SOURCE_TREE"]
+          parents = [line.removeprefix("parent ") for line in git("cat-file", "-p", "HEAD").splitlines() if line.startswith("parent ")]
+          assert parents == ["2365b0d69b8e58afc6213ba306fe0eb76121397d", "56a8b27c7f2abc1e9ffbf7b9956131a773bad664"]
+          entries = []
+          for raw in subprocess.check_output(["git", "ls-tree", "-rz", "HEAD"]).split(b"\0"):
+              if not raw:
+                  continue
+              metadata, name = raw.split(b"\t", 1)
+              mode, kind, expected = metadata.decode().split()
+              path = name.decode()
+              assert kind == "blob" and mode in {"100644", "100755"}
+              file = pathlib.Path(path)
+              assert file.is_file() and not file.is_symlink(), path
+              actual_mode = "100755" if file.stat().st_mode & 0o111 else "100644"
+              data = file.read_bytes()
+              entries.append({"path": path, "mode": actual_mode, "gitBlob": blob(data), "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "expectedMode": mode, "expectedBlob": expected})
+          assert len(entries) == 5235
+          paths = [entry["path"] for entry in entries]
+          assert len(set(paths)) == 5235
+          assert set(subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")) - {""} == set(paths)
+          untracked = [path for path in subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"]).decode().split("\0") if path]
+          assert not untracked, {"unexpectedUntracked": untracked}
+          subprocess.run(["git", "diff", "--cached", "--exit-code", "HEAD"], check=True)
+          migrations = [path for path in paths if path.startswith("packages/platform/db/prisma/migrations/") and path.endswith("/migration.sql")]
+          assert len(migrations) == 178
+          snapshot = {"sourceCommit": os.environ["RR_SOURCE_COMMIT"], "sourceTree": os.environ["RR_SOURCE_TREE"], "parents": parents, "leafCount": len(entries), "migrationCount": len(migrations), "files": entries}
+          write_json("source-" + sys.argv[1] + ".json", snapshot)
+          by_path = {entry["path"]: entry for entry in entries}
+          for path, expected in expected_blobs.items():
+              assert by_path[path]["expectedBlob"] == expected, path
+          for entry in entries:
+              assert entry["mode"] == entry["expectedMode"], entry["path"]
+          changed = [entry["path"] for entry in entries if entry["gitBlob"] != entry["expectedBlob"]]
+          if sys.argv[1] == "before":
+              assert changed == [], changed
+              subprocess.run(["git", "diff", "--exit-code", "HEAD"], check=True)
+              print("RR_SOURCE_BEFORE " + json.dumps({"commit": snapshot["sourceCommit"], "tree": snapshot["sourceTree"], "leaves": 5235, "migrations": 178, "inputs": {path: by_path[path] for path in expected_blobs}}))
+          else:
+              before = json.loads((evidence / "source-before.json").read_text())
+              assert [entry["path"] for entry in before["files"]] == paths
+              assert before["sourceCommit"] == snapshot["sourceCommit"] and before["sourceTree"] == snapshot["sourceTree"]
+              format_file = evidence / "format-status.json"
+              format_status = json.loads(format_file.read_text()) if format_file.is_file() else None
+              review_required = bool(format_status and format_status["initialCheckExitCode"] != 0)
+              write_json("source-changes.json", {"changedPaths": changed, "formatReviewRequired": review_required})
+              assert set(changed) <= (set(allowed) if review_required else set()), changed
+              for path in expected_blobs:
+                  if path not in allowed:
+                      assert by_path[path]["gitBlob"] == expected_blobs[path], path
+              index_env = {**os.environ, "GIT_INDEX_FILE": str(evidence / "observed.index")}
+              subprocess.run(["git", "read-tree", "HEAD"], env=index_env, check=True)
+              subprocess.run(["git", "add", "--", *allowed], env=index_env, check=True)
+              final_tree = git("write-tree", env=index_env)
+              if not changed:
+                  assert final_tree == os.environ["RR_SOURCE_TREE"]
+              closure = {"sourceCommit": snapshot["sourceCommit"], "sourceTree": snapshot["sourceTree"], "observedTree": final_tree, "parents": parents, "leafCount": 5235, "migrationCount": 178, "changedPaths": changed, "unchangedLeaves": 5235 - len(changed), "formatReviewRequired": review_required, "lockUnchanged": True, "bundlesUnchanged": True, "outputs": [by_path[path] for path in allowed], "lock": by_path["pnpm-lock.yaml"], "bundles": [by_path["action-dist/index.cjs"], by_path["action-dist/conflict-runtime.cjs"]]}
+              write_json("source-closure.json", closure)
+              print("RR_SOURCE_AFTER " + json.dumps(closure))
+          PY
+          python3 "$RUNNER_TEMP/rr-main56-fixtures/source-custody.py" before
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 26.11.1
+      - name: Install the owning frozen toolchain and parse the exact lock
+        id: tools
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund pnpm@11.28.7
+          node scripts/install-private-dependencies.mjs --frozen-lockfile
+          pnpm compiler:prepare
+          node --input-type=module - <<'JS'
+          import assert from "node:assert/strict";
+          import { createHash } from "node:crypto";
+          import { execFileSync } from "node:child_process";
+          import { readFileSync, writeFileSync } from "node:fs";
+          import { createRequire } from "node:module";
+          import { join } from "node:path";
+          import { parseDocument } from "yaml";
+
+          const evidence = join(process.env.RUNNER_TEMP, "rr-main56-fixtures");
+          const require = createRequire(import.meta.url);
+          const version = (name) => JSON.parse(readFileSync("node_modules/" + name + "/package.json", "utf8")).version;
+          const required = {
+            esbuild: "0.28.1",
+            prettier: "3.8.3",
+            "@prettier/plugin-oxc": "0.2.4",
+            vitest: "4.1.12",
+            yaml: "2.9.0",
+            "@agent-teams/engineering-foundation": "4.1.0",
+          };
+          assert.equal(process.version, "v26.11.1");
+          const pnpm = execFileSync("pnpm", ["--version"], { encoding: "utf8" }).trim();
+          assert.equal(pnpm, "11.28.7");
+          for (const [name, expected] of Object.entries(required)) assert.equal(version(name), expected, name);
+          const pluginRequire = createRequire(require.resolve("@prettier/plugin-oxc"));
+          const oxcVersion = JSON.parse(readFileSync(pluginRequire.resolve("oxc-parser/package.json"), "utf8")).version;
+          assert.equal(oxcVersion, "0.158.0");
+          const raw = readFileSync("pnpm-lock.yaml");
+          const document = parseDocument(raw.toString("utf8"), { strict: true, uniqueKeys: true });
+          assert.deepEqual(document.errors, []);
+          assert.deepEqual(document.warnings, []);
+          const lock = document.toJS();
+          assert.equal(lock.lockfileVersion, "9.0");
+          assert.equal(Object.keys(lock.importers).length, 57);
+          assert.equal(Object.keys(lock.packages).length, 1223);
+          assert.equal(Object.keys(lock.snapshots).length, 1227);
+          assert.deepEqual(lock.importers["packages/features/auth"].dependencies["openid-client"], { specifier: "5.7.1", version: "5.7.1" });
+          assert.deepEqual(lock.importers["packages/features/github-installations"].dependencies["@reviewrouter/features-auth"], { specifier: "workspace:*", version: "link:../auth" });
+          assert.equal(lock.importers["."].devDependencies["@agent-teams/engineering-foundation"].specifier, "4.1.0");
+          assert.equal(lock.importers["."].devDependencies["@agent-teams/engineering-foundation"].version, "4.1.0(@types/node@22.19.17)");
+          for (const name of ["@agent-teams/engineering-foundation@4.1.0", "@agent-teams/document-authoring@0.3.9", "@agent-teams/repository-mutation@0.5.2"]) assert(Object.hasOwn(lock.packages, name), name);
+          const sha256 = createHash("sha256").update(raw).digest("hex");
+          const gitBlob = createHash("sha1").update(Buffer.from("blob " + raw.length + "\0")).update(raw).digest("hex");
+          assert.equal(sha256, "0e200e601e932392c086cccabb34ac3e3dd6d9470dec1bdfd2d4c566b5c2aaa3");
+          assert.equal(gitBlob, "1f79e3f66e3388dae6557bdcd8e35ebeae122e94");
+          const receipt = { node: process.version, pnpm, packages: required, oxcParser: oxcVersion, lock: { bytes: raw.length, sha256, gitBlob, importers: 57, packages: 1223, snapshots: 1227, strictYaml: true } };
+          writeFileSync(join(evidence, "toolchain-and-lock.json"), JSON.stringify(receipt, null, 2) + "\n");
+          console.log("RR_TOOLCHAIN_LOCK " + JSON.stringify(receipt));
+          JS
+
+      - name: Check owned formatting and retain only a failed format proposal
+        id: format
+        env:
+          REVIEWROUTER_NATIVE_FORMAT_AUDIT: ${{ runner.temp }}/rr-main56-fixtures/format-audit.jsonl
+        run: |
+          set -euo pipefail
+          paths=(
+            ai-docs/deployments/README.md
+            scripts/lib/provider-key-checkout-admission.test.ts
+            scripts/lib/render-schema-handoff-transaction.test.ts
+          )
+          initial_status=0
+          node --import ./scripts/local-checks/lint-format-native-load-guard.ts \
+            ./node_modules/prettier/bin/prettier.cjs --check "${paths[@]}" || initial_status=$?
+          write_status=-1
+          review_status=-1
+          if [ "$initial_status" -ne 0 ]; then
+            write_status=0
+            node --import ./scripts/local-checks/lint-format-native-load-guard.ts \
+              ./node_modules/prettier/bin/prettier.cjs --write "${paths[@]}" || write_status=$?
+            review_status=0
+            node --import ./scripts/local-checks/lint-format-native-load-guard.ts \
+              ./node_modules/prettier/bin/prettier.cjs --check "${paths[@]}" || review_status=$?
+          fi
+          python3 - "$initial_status" "$write_status" "$review_status" <<'PY'
+          import json, os, pathlib, sys
+          initial, written, reviewed = map(int, sys.argv[1:])
+          receipt = {"initialCheckExitCode": initial, "reviewRequired": initial != 0, "reviewWriteExitCode": None if written == -1 else written, "reviewCheckExitCode": None if reviewed == -1 else reviewed}
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "rr-main56-fixtures" / "format-status.json"
+          path.write_text(json.dumps(receipt, indent=2) + "\n")
+          print("RR_FORMAT_STATUS " + json.dumps(receipt))
+          PY
+          exit "$initial_status"
+
+      - name: Collect and freeze the exact two-suite case census
+        id: collect
+        run: |
+          pnpm exec vitest list \
+            scripts/lib/provider-key-checkout-admission.test.ts \
+            scripts/lib/render-schema-handoff-transaction.test.ts \
+            --maxWorkers=1 --no-file-parallelism \
+            --json="$RUNNER_TEMP/rr-main56-fixtures/collection.json"
+          node --input-type=module - <<'JS'
+          import assert from "node:assert/strict";
+          import { createHash } from "node:crypto";
+          import { readFileSync, writeFileSync } from "node:fs";
+          import { join, relative } from "node:path";
+
+          const evidence = join(process.env.RUNNER_TEMP, "rr-main56-fixtures");
+          const raw = readFileSync(join(evidence, "collection.json"));
+          const rows = JSON.parse(raw);
+          const expectedSuites = [
+            { path: "scripts/lib/provider-key-checkout-admission.test.ts", cases: 8 },
+            { path: "scripts/lib/render-schema-handoff-transaction.test.ts", cases: 15 },
+          ];
+          assert(Array.isArray(rows));
+          assert.equal(rows.length, 23);
+          const cases = rows.map((row) => {
+            const path = relative(process.cwd(), row.file);
+            assert(expectedSuites.some((suite) => suite.path === path), "unexpected collected suite");
+            assert(typeof row.name === "string" && row.name.length > 0);
+            assert(!row.projectName, "unexpected project");
+            return { path, name: row.name };
+          }).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b), "en"));
+          assert.equal(new Set(cases.map((item) => item.path + "\0" + item.name)).size, 23);
+          for (const suite of expectedSuites) assert.equal(cases.filter((item) => item.path === suite.path).length, suite.cases, suite.path);
+          const census = { sourceCommit: process.env.RR_SOURCE_COMMIT, collectionSha256: createHash("sha256").update(raw).digest("hex"), total: 23, suites: expectedSuites, cases };
+          writeFileSync(join(evidence, "case-census.json"), JSON.stringify(census, null, 2) + "\n");
+          console.log("RR_TEST_CENSUS " + JSON.stringify(census));
+          JS
+
+      - name: Execute every collected historical-authority control
+        id: tests
+        run: |
+          pnpm exec vitest run \
+            scripts/lib/provider-key-checkout-admission.test.ts \
+            scripts/lib/render-schema-handoff-transaction.test.ts \
+            --maxWorkers=1 --no-file-parallelism \
+            --reporter=default --reporter=json \
+            --outputFile="$RUNNER_TEMP/rr-main56-fixtures/tests.json"
+
+      - name: Close the complete source inventory even after failure
+        id: custody_after
+        if: always()
+        run: python3 "$RUNNER_TEMP/rr-main56-fixtures/source-custody.py" after
+      - name: Export bounded actual evidence and any narrow format proposal
+        id: export
+        if: always()
+        env:
+          RR_PHASE_OUTCOMES: ${{ toJSON(steps) }}
+        run: |
+          node --input-type=module - <<'JS'
+          import assert from "node:assert/strict";
+          import { createHash } from "node:crypto";
+          import { existsSync, readFileSync, writeFileSync } from "node:fs";
+          import { join, relative } from "node:path";
+
+          const evidence = join(process.env.RUNNER_TEMP, "rr-main56-fixtures");
+          const hash = (data) => createHash("sha256").update(data).digest("hex");
+          const blob = (data) => createHash("sha1").update(Buffer.from("blob " + data.length + "\0")).update(data).digest("hex");
+          const read = (name) => readFileSync(join(evidence, name));
+          const optional = (name) => existsSync(join(evidence, name)) ? JSON.parse(read(name)) : null;
+          const bound = (name) => {
+            if (!existsSync(join(evidence, name))) return null;
+            const data = read(name);
+            return { bytes: data.length, sha256: hash(data) };
+          };
+          const phases = JSON.parse(process.env.RR_PHASE_OUTCOMES);
+          const requiredPhases = ["caller_format", "custody_before", "tools", "format", "collect", "tests", "custody_after"];
+          const phaseOutcomes = Object.fromEntries(requiredPhases.map((name) => [name, phases[name]?.outcome ?? "missing"]));
+          const closure = optional("source-closure.json");
+          const format = optional("format-status.json");
+          const tools = optional("toolchain-and-lock.json");
+          const callerFormatPath = join(process.env.RUNNER_TEMP, "rr-main56-helper-format.json");
+          const callerFormat = existsSync(callerFormatPath) ? JSON.parse(readFileSync(callerFormatPath, "utf8")) : null;
+          const census = optional("case-census.json");
+          const results = optional("tests.json");
+          const audit = existsSync(join(evidence, "format-audit.jsonl")) ? read("format-audit.jsonl") : Buffer.alloc(0);
+          assert(audit.length <= 131072, "format audit exceeds bounded carrier");
+          let tests = null;
+          if (phaseOutcomes.tests === "success") {
+            assert(census && results);
+            assert.equal(census.sourceCommit, process.env.RR_SOURCE_COMMIT);
+            assert.equal(hash(read("collection.json")), census.collectionSha256);
+            assert.equal(census.total, 23);
+            assert.equal(results.success, true);
+            assert.equal(results.numFailedTests, 0);
+            assert.equal(results.numPendingTests, 0);
+            assert.equal(results.numTodoTests ?? 0, 0);
+            assert.equal(results.numFailedTestSuites, 0);
+            assert.equal(results.numPendingTestSuites, 0);
+            assert.equal(results.numTotalTests, 23);
+            assert.equal(results.numPassedTests, 23);
+            assert.equal(results.testResults.length, 2);
+            const actualCases = [];
+            const suites = results.testResults.map((suite) => {
+              const path = relative(process.cwd(), suite.name);
+              const expected = census.suites.find((item) => item.path === path);
+              assert(expected, "unexpected executed suite");
+              assert.equal(suite.status, "passed");
+              assert.equal(suite.assertionResults.length, expected.cases);
+              const cases = suite.assertionResults.map((item) => {
+                assert.equal(item.status, "passed");
+                assert.deepEqual(item.failureMessages, []);
+                const name = [...item.ancestorTitles, item.title].join(" > ");
+                actualCases.push({ path, name });
+                return { name, status: item.status };
+              });
+              return { path, count: cases.length, cases };
+            });
+            actualCases.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b), "en"));
+            assert.deepEqual(actualCases, census.cases);
+            tests = { total: 23, passed: 23, failed: 0, pending: 0, todo: 0, report: bound("tests.json"), census: bound("case-census.json"), collection: bound("collection.json"), suites };
+          }
+          const sourcePaths = [
+            "ai-docs/deployments/README.md",
+            "scripts/lib/provider-key-checkout-admission.test.ts",
+            "scripts/lib/render-schema-handoff-transaction.test.ts",
+          ];
+          const before = optional("source-before.json");
+          const files = sourcePaths.filter((path) => existsSync(path)).map((path) => {
+            const data = readFileSync(path);
+            assert(data.length > 0 && data.length <= 262144, path);
+            const original = before?.files.find((item) => item.path === path);
+            return { path, mode: "100644", oldBlob: original?.expectedBlob ?? null, newBlob: blob(data), bytes: data.length, sha256: hash(data), content: data.toString("utf8") };
+          });
+          const accepted = requiredPhases.every((name) => phaseOutcomes[name] === "success") && !!tests && !!closure && !!tools && format?.initialCheckExitCode === 0;
+          if (accepted) {
+            assert(callerFormat);
+            assert.equal(callerFormat.callerCommit, process.env.GITHUB_SHA);
+            assert.equal(callerFormat.parent, "5024fceb08095c43a13eaf738974576f05f7dd27");
+            assert.equal(callerFormat.nativeFormat, "passed");
+            assert.equal(callerFormat.trackedSourceUnchanged, true);
+            assert.equal(callerFormat.paths.length, 2);
+            assert.equal(closure.sourceCommit, process.env.RR_SOURCE_COMMIT);
+            assert.equal(closure.sourceTree, process.env.RR_SOURCE_TREE);
+            assert.equal(closure.observedTree, process.env.RR_SOURCE_TREE);
+            assert.equal(closure.leafCount, 5235);
+            assert.equal(closure.migrationCount, 178);
+            assert.deepEqual(closure.changedPaths, []);
+            assert.equal(closure.unchangedLeaves, 5235);
+            assert.equal(closure.formatReviewRequired, false);
+            assert.equal(closure.lockUnchanged, true);
+            assert.equal(closure.bundlesUnchanged, true);
+            assert.equal(files.length, 3);
+            assert(audit.length > 0, "missing native format audit");
+          }
+          const receipt = {
+            kind: "rr-main56-fixture-qualification-v1",
+            qualified: accepted,
+            status: accepted ? "passed" : format?.reviewRequired ? "format-review-required" : "failed",
+            sourceCommit: process.env.RR_SOURCE_COMMIT,
+            sourceTree: process.env.RR_SOURCE_TREE,
+            callerCommit: process.env.GITHUB_SHA,
+            callerWorkflow: process.env.GITHUB_WORKFLOW_REF,
+            runId: process.env.GITHUB_RUN_ID,
+            runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+            phaseOutcomes,
+            toolchainAndLock: tools,
+            callerNativeFormat: callerFormat,
+            format,
+            sourceClosure: closure,
+            sourceBefore: bound("source-before.json"),
+            sourceAfter: bound("source-after.json"),
+            sourceClosureFile: bound("source-closure.json"),
+            tests,
+            failedOrIncompleteTestReport: tests ? null : bound("tests.json"),
+            nativeFormatAudit: { bytes: audit.length, sha256: hash(audit), content: audit.toString("utf8") },
+            files,
+            scope: "Exact joined source and frozen lock, strict owning YAML parse, native checks of three owned format paths, and all 23 cases in two existing suites. Format-only fallback is unqualified review material. No Action rebuild, database operation, product browser run, ordinary CI or deployment is claimed.",
+          };
+          const packet = Buffer.from(JSON.stringify(receipt, null, 2) + "\n");
+          assert(packet.length <= 524288, "qualification packet exceeds bounded carrier");
+          writeFileSync(join(evidence, "qualification-packet.json"), packet);
+          writeFileSync(join(evidence, "acceptance.json"), JSON.stringify({ qualified: accepted, status: receipt.status }, null, 2) + "\n");
+          const encoded = packet.toString("base64");
+          const width = 4096;
+          const count = Math.ceil(encoded.length / width);
+          console.log("RR_FIXTURE_PACKET_HEADER " + JSON.stringify({ bytes: packet.length, sha256: hash(packet), gitBlob: blob(packet), chunks: count, qualified: accepted, sourceCommit: receipt.sourceCommit, sourceTree: receipt.sourceTree, observedTree: closure?.observedTree ?? null }));
+          for (let i = 0; i < count; i++) console.log("RR_FIXTURE_PACKET_CHUNK " + i + " " + encoded.slice(i * width, (i + 1) * width));
+          console.log("RR_FIXTURE_PACKET_END " + hash(packet));
+          JS
+
+      - name: Require actual focused qualification
+        if: always()
+        run: |
+          node --input-type=module - <<'JS'
+          import assert from "node:assert/strict";
+          import { readFileSync } from "node:fs";
+          import { join } from "node:path";
+          const receipt = JSON.parse(readFileSync(join(process.env.RUNNER_TEMP, "rr-main56-fixtures", "acceptance.json"), "utf8"));
+          assert.equal(receipt.qualified, true);
+          assert.equal(receipt.status, "passed");
+          console.log("RR_FOCUSED_ACCEPTANCE passed: immutable joined source, frozen lock, native format and all 23 cases");
+          JS
+
+      - name: Retain source and qualification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rr-main56-fixtures-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rr-main56-helper-format.json
+            ${{ runner.temp }}/rr-main56-fixtures/source-before.json
+            ${{ runner.temp }}/rr-main56-fixtures/source-after.json
+            ${{ runner.temp }}/rr-main56-fixtures/source-changes.json
+            ${{ runner.temp }}/rr-main56-fixtures/source-closure.json
+            ${{ runner.temp }}/rr-main56-fixtures/toolchain-and-lock.json
+            ${{ runner.temp }}/rr-main56-fixtures/format-audit.jsonl
+            ${{ runner.temp }}/rr-main56-fixtures/format-status.json
+            ${{ runner.temp }}/rr-main56-fixtures/collection.json
+            ${{ runner.temp }}/rr-main56-fixtures/case-census.json
+            ${{ runner.temp }}/rr-main56-fixtures/tests.json
+            ${{ runner.temp }}/rr-main56-fixtures/qualification-packet.json
+            ${{ runner.temp }}/rr-main56-fixtures/acceptance.json
+          if-no-files-found: error
+          retention-days: 14
