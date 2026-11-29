@@ -26,11 +26,11 @@ jobs:
       SOURCE_LOCK_BLOB_SHA: 146fdab844b5c5dd0c161574bf77bad37aee2649
       SOURCE_LOCK_SHA256: edbc4cb023fe36e5fae0d2be9eef5f83cd66568f0110f116285743b278eedbec
       SOURCE_BLOB_COUNT: "5162"
-      UI_COMBINED_TREE: ad88ecbeede7191fcae418d871b0b14d0b40dc2e
-      UI_BLOB_SHA: fe964dfd39544be5f44a924881a6d2b3ceec4689
-      UI_SHA256: a921960e2b2418eb3602390bb40cce9bf1a167d2ac194f010a9bea64dbe68683
-      UI_MANIFEST_SHA256: c4a29a9cb617311dcc1cabc7f6ec7faee91b0adb2ccabeb50641840ec4153ddb
-      UI_BYTES: "94152"
+      UI_COMBINED_TREE: 0e41853193f57725d0c9acc26ce0ec19e9f3c3a5
+      UI_BLOB_SHA: 454362347abd03f74eecd93447279fe88c0d3568
+      UI_SHA256: c8e370d066a221e50e31c9fd4899e77679462cdac1a546f62f1314a62d848cf3
+      UI_MANIFEST_SHA256: 2eef9220778d0cf647794bf954b281829010c31a15e7cc6f280654a1f8e46b35
+      UI_BYTES: "100384"
       RETAINED_R4_BLOB_SHA: 14c74682ea4333937e0fefb8c58a6457e8f14f7a
       RETAINED_R4_SHA256: 91324ad00e4d07ea03cdedab04473e9513f85f0e5204a390e40611304e04f4e2
       RETAINED_R4_BYTES: "76382"
@@ -1228,12 +1228,25 @@ jobs:
           def validate_failure(value):
               if value is None:
                   return
-              assert set(value).issubset({"stage", "errorClass", "file", "line", "column"})
+              assert set(value).issubset({"stage", "errorClass", "file", "line", "column", "frames"})
               assert value["stage"] in {"source-custody", "owned-database", "owning-migrations", "actual-web-process", "actual-browser-matrix", "server-network-observation", "source-after-cleanup"}
               assert value["errorClass"] in {"Error", "AssertionError", "TypeError", "TimeoutError", "AbortError", "UnknownError"}
               if "file" in value:
                   assert value["file"] in {Path(path).name for path in paths if path.endswith(".ts")}
                   assert 1 <= value["line"] <= 9999999 and 1 <= value["column"] <= 9999999
+              if "frames" in value:
+                  frames = value["frames"]
+                  assert isinstance(frames, list) and 1 <= len(frames) <= 4
+                  seen = set()
+                  for frame in frames:
+                      assert isinstance(frame, dict) and set(frame) == {"file", "line", "column"}
+                      assert frame["file"] in {Path(path).name for path in paths if path.endswith(".ts")}
+                      assert all(type(frame[key]) is int and 1 <= frame[key] <= 9999999 for key in ("line", "column"))
+                      coordinates = (frame["file"], frame["line"], frame["column"])
+                      assert coordinates not in seen
+                      seen.add(coordinates)
+                  assert all(type(value[key]) is int for key in ("line", "column"))
+                  assert frames[0] == {key: value[key] for key in ("file", "line", "column")}
 
           def load_ui(path):
               target = runtime / path
