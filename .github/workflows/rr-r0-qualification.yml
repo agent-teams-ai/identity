@@ -1,6 +1,6 @@
-# Exact RR59 source retains 52 PostgreSQL and 40 unit passes from run 46251107938.
-# That run failed the browser matrix; this workflow performs 40 fresh UI/setup phases.
-# R3 already passed unchanged RR59 in run 46245053148, job 141290213755.
+# Reviewed R4 source and UI qualification with exact immutable input bindings.
+# Fresh suites qualify the owning connection-text change on the new source.
+# Retain the independent R3 proof on RR59; the R3 job remains skipped.
 name: Review Router R4 Source Connections Qualification
 
 on:
@@ -21,19 +21,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      SOURCE_REVISION: 59ee5bfa3b2c9701ccc2e873aa24722577752266
-      SOURCE_TREE: 0e5cd84bc8f8423586d187895b04b27857bf35f4
+      SOURCE_REVISION: 43463c0c1fad3f4435fb5df777f8e27146f65081
+      SOURCE_TREE: 189faa69104e9515606d2b8f09c3b01f6313288c
       SOURCE_LOCK_BLOB_SHA: 146fdab844b5c5dd0c161574bf77bad37aee2649
       SOURCE_LOCK_SHA256: edbc4cb023fe36e5fae0d2be9eef5f83cd66568f0110f116285743b278eedbec
       SOURCE_BLOB_COUNT: "5162"
-      UI_COMBINED_TREE: 296f36da47f03d012ed772e72b654699174fac02
-      UI_BLOB_SHA: 5d93d2c8d290f770f07ca9011455a06afe6ed882
-      UI_SHA256: e748d29ec3976326285d7c584a12b29b6cc6a993ae294be1ac2e04f38cd50033
-      UI_MANIFEST_SHA256: c60010a6c7781ba806358683aac2c233452cb10451cf6d44279919d4863cc577
-      UI_BYTES: "82391"
-      RETAINED_R4_BLOB_SHA: fa6f6cef742c3a327a9b7f33c15a0c712caab365
-      RETAINED_R4_SHA256: 78c7e1b03ce7a5ef5018f00d0ffcb8fc76fd9b4ff282f1ae598d705e5359f69e
-      RETAINED_R4_BYTES: "75816"
+      UI_COMBINED_TREE: d3366bfe53572e9d0943d1184899e4db5911afc0
+      UI_BLOB_SHA: cef0ec4413a0e11b5819a74a5f13887045eff937
+      UI_SHA256: 70bf76d1cc72c08defc7568412f937ee2f4528977e18b219c3f73216af97635d
+      UI_MANIFEST_SHA256: f4cb7bd3b4332b1bfc8c62249fba797f56842cd0eae7fec71a827689c00002bc
+      UI_BYTES: "85836"
       PUBLIC_PNG_CARRIER: "true"
       POSTGRES_IMAGE: postgres:17.5-bookworm@sha256:fbcea1bd13b6a882cd6caa6b58db3ae5c102efe50ec625b3e2a5cbc50db5bfe4
       REVIEW_ROUTER_REQUIRE_OFFLINE_PRISMA: "1"
@@ -42,6 +39,7 @@ jobs:
       R4_PATHS: |
         apps/web/app/connect-source-dialog.test.tsx
         apps/web/app/connect-source-dialog.tsx
+        apps/web/app/connections/page.tsx
         apps/web/src/server/github-connection.test.ts
         apps/web/src/server/github-connection.ts
         packages/features/auth/src/infrastructure/github/openid-github-connection-oauth.ts
@@ -204,9 +202,6 @@ jobs:
           [[ "$UI_BLOB_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$UI_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$UI_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$RETAINED_R4_BLOB_SHA" == fa6f6cef742c3a327a9b7f33c15a0c712caab365 ]]
-          [[ "$RETAINED_R4_SHA256" == 78c7e1b03ce7a5ef5018f00d0ffcb8fc76fd9b4ff282f1ae598d705e5359f69e ]]
-          [[ "$RETAINED_R4_BYTES" == 75816 ]]
           [[ "$PUBLIC_PNG_CARRIER" == true || "$PUBLIC_PNG_CARRIER" == false ]]
 
       - name: Check out the exact natively materialized R4 source
@@ -230,13 +225,6 @@ jobs:
             -H 'X-GitHub-Api-Version: 2022-11-28' \
             --output "$RUNNER_TEMP/rr-r4-ui-input-response.json" \
             "https://api.github.com/repos/777genius/review-router-ai/git/blobs/$UI_BLOB_SHA"
-          curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
-            --connect-timeout 10 --max-time 60 --max-filesize 4194304 \
-            -H "Authorization: Bearer $UI_READ_TOKEN" \
-            -H 'Accept: application/vnd.github+json' \
-            -H 'X-GitHub-Api-Version: 2022-11-28' \
-            --output "$RUNNER_TEMP/rr-r4-retained-input-response.json" \
-            "https://api.github.com/repos/agent-teams-ai/identity/git/blobs/$RETAINED_R4_BLOB_SHA"
           unset UI_READ_TOKEN
           python3 - <<'PY'
           import base64, hashlib, json, os, stat, subprocess
@@ -250,7 +238,7 @@ jobs:
           assert len(paths) == len(set(paths)) == 6
           assert paths == sorted(paths)
           r4_paths = os.environ["R4_PATHS"].splitlines()
-          assert r4_paths == ["apps/web/app/connect-source-dialog.test.tsx","apps/web/app/connect-source-dialog.tsx","apps/web/src/server/github-connection.test.ts","apps/web/src/server/github-connection.ts","packages/features/auth/src/infrastructure/github/openid-github-connection-oauth.ts","packages/features/auth/src/infrastructure/prisma/prisma-github-connection-store.ts","packages/features/auth/src/tests/github-connection-oauth-fixture.ts","packages/features/auth/src/tests/github-connection-oauth.test.ts","packages/features/auth/src/tests/github-connection-races.postgres.test.ts","packages/features/auth/src/tests/github-connection.postgres.test.ts"]
+          assert r4_paths == ["apps/web/app/connect-source-dialog.test.tsx","apps/web/app/connect-source-dialog.tsx","apps/web/app/connections/page.tsx","apps/web/src/server/github-connection.test.ts","apps/web/src/server/github-connection.ts","packages/features/auth/src/infrastructure/github/openid-github-connection-oauth.ts","packages/features/auth/src/infrastructure/prisma/prisma-github-connection-store.ts","packages/features/auth/src/tests/github-connection-oauth-fixture.ts","packages/features/auth/src/tests/github-connection-oauth.test.ts","packages/features/auth/src/tests/github-connection-races.postgres.test.ts","packages/features/auth/src/tests/github-connection.postgres.test.ts"]
           test_cases = json.loads(os.environ["R4_TEST_CASES"])
           test_counts = {"postgres":{"apps/web/src/server/github-user-authorization.postgres.test.ts":8,"packages/features/auth/src/tests/github-connection-races.postgres.test.ts":10,"packages/features/auth/src/tests/github-connection.postgres.test.ts":14,"packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts":12,"packages/features/github-installations/src/tests/fenced-installation-webhook.postgres.test.ts":8},"unit":{"apps/web/app/connect-source-dialog.test.tsx":2,"apps/web/src/auth/auth-options.test.ts":3,"apps/web/src/auth/auth-route.test.ts":3,"apps/web/src/auth/browser-sign-out.test.ts":2,"apps/web/src/server/dashboard-user-source.test.ts":2,"apps/web/src/server/github-connection-http.test.ts":2,"apps/web/src/server/github-connection.test.ts":4,"apps/web/src/server/github-user-authorization.test.ts":10,"packages/features/auth/src/tests/github-connection-oauth.test.ts":5,"packages/features/auth/src/tests/prisma-user-repository.test.ts":3,"packages/features/github-installations/src/tests/prisma-installation-workspace-owner-grant.test.ts":4}}
           assert set(test_cases) == set(test_counts)
@@ -294,144 +282,6 @@ jobs:
                   return hashlib.sha1(b"tree " + str(len(data)).encode() + b"\0" + data).hexdigest()
               return digest(tree)
 
-          def validate_retained_r4(data, original, test_cases, coordinates):
-              """Admit only the reviewed RR59 source qualification from one sealed run."""
-              expected_coordinates = {
-                  "consumerCommit": "59ee5bfa3b2c9701ccc2e873aa24722577752266",
-                  "consumerTree": "0e5cd84bc8f8423586d187895b04b27857bf35f4",
-                  "consumerLockBlobSha": "146fdab844b5c5dd0c161574bf77bad37aee2649",
-                  "consumerLockSha256": "edbc4cb023fe36e5fae0d2be9eef5f83cd66568f0110f116285743b278eedbec",
-              }
-              assert all(coordinates[key] == value for key, value in expected_coordinates.items())
-              assert len(data) == 75816 and blob(data) == "fa6f6cef742c3a327a9b7f33c15a0c712caab365"
-              assert hashlib.sha256(data).hexdigest() == "78c7e1b03ce7a5ef5018f00d0ffcb8fc76fd9b4ff282f1ae598d705e5359f69e"
-              retained = json.loads(data)
-              assert set(retained) == {"kind", "schemaVersion", "origin", "source", "qualification", "independentVerification", "files"}
-              assert retained["kind"] == "rr-r4-retained-source-qualification-v1" and retained["schemaVersion"] == 1
-              origin = retained["origin"]
-              assert origin["repository"] == "agent-teams-ai/identity"
-              assert origin["runId"] == 46251107938 and origin["jobId"] == 141309309805 and origin["attempt"] == 1
-              assert origin["helperCommit"] == "1521215bba9f161fe0ce80fc4c8e877eddb48c06"
-              assert origin["workflowBlobSha"] == "26d6f78898aaa713e7f22376671fc0a334dad37b"
-              assert origin["workflowSha256"] == "74912be834ee69f0fcfb59431a2c0b5496cbdc14b7a5215a2eb1239af5e23708"
-              assert origin["jobConclusion"] == "failure"
-              assert origin["artifact"] == {
-                  "id": 15306571377, "name": "rr-r4-ui-1521215bba9f161fe0ce80fc4c8e877eddb48c06",
-                  "zipBytes": 1358817, "zipSha256": "3ca920235fd3777cf8838cfa5b0d340de8702910c60a840820409424ee28bc9f",
-                  "closedMembers": 13, "verifiedOutputs": 12,
-              }
-              source = retained["source"]
-              assert source["repository"] == "777genius/review-router-ai"
-              assert source["commit"] == coordinates["consumerCommit"] and source["tree"] == coordinates["consumerTree"]
-              assert source["fileCount"] == len(original) == 5162
-              assert all(set(item) == {"mode", "gitBlobSha", "sha256", "bytes"} for item in original.values())
-              # Stable ASCII escaping, recursively sorted keys, compact separators, no newline.
-              # This binds every original path, mode, Git blob, SHA256 and byte length.
-              inventory = json.dumps(original, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
-              assert len(inventory) == source["originalInventory"]["bytes"] == 1189841
-              assert hashlib.sha256(inventory).hexdigest() == source["originalInventory"]["sha256"] == "5db79e55d8e0144bef81523399827e36a8f0a33829bf8cc4c040c40ba256acba"
-              assert source["rootLock"] == {"path": "pnpm-lock.yaml", **original["pnpm-lock.yaml"]}
-              assert original["pnpm-lock.yaml"]["gitBlobSha"] == coordinates["consumerLockBlobSha"]
-              assert original["pnpm-lock.yaml"]["sha256"] == coordinates["consumerLockSha256"]
-              assert source["sourceInputs"]["sha256"] == "08c7b86c65d307af5d72bb817576a971b1d3ff0a8ecc8a8f3db818769f5269b5"
-              assert source["sourceObservations"]["sha256"] == "fa03c03169422c2fc9e072731238d4237729f93df524fc32bb286ead1bdf66bf"
-              assert source["declaredNativeOutput"] == "apps/web/next-env.d.ts"
-              assert source["allowedNativeOutput"]["before"] == original["apps/web/next-env.d.ts"]
-              assert source["allowedNativeOutput"]["after"]["gitBlobSha"] == "a419cbe4e3a5e8d4b481b851dbf4ac767de069e6"
-              assert source["observedTreeIncludingNativeMetadata"] == "024ad373980300472e94e540d72fd64636f081a8"
-              expected_files = {"manifest.json", "native-results.json", "r4-postgres-tests.json", "r4-unit-tests.json"}
-              assert isinstance(retained["files"], list) and len(retained["files"]) == 4
-              assert {item["path"] for item in retained["files"]} == expected_files
-              records, documents = {}, {}
-              for item in retained["files"]:
-                  assert set(item) == {"path", "bytes", "sha256", "gitBlobSha", "content"}
-                  assert isinstance(item["content"], str)
-                  value = item["content"].encode("utf-8")
-                  assert 0 < len(value) == item["bytes"] <= 131072
-                  assert hashlib.sha256(value).hexdigest() == item["sha256"] and blob(value) == item["gitBlobSha"]
-                  records[item["path"]] = {key: item[key] for key in ["path", "bytes", "sha256", "gitBlobSha"]}
-                  documents[item["path"]] = json.loads(value)
-              manifest, native = documents["manifest.json"], documents["native-results.json"]
-              assert records["manifest.json"]["sha256"] == "e80990d999518a0410b595875b8c47c7da10906a0f04cc57f70cb57437f3f3ca"
-              assert records["native-results.json"]["sha256"] == "720fb53d443eebd86f5ca325789a66024b1abf96f26fb1554be9509262e0a460"
-              assert all(manifest[key] == value for key, value in expected_coordinates.items())
-              assert manifest["helperCommit"] == origin["helperCommit"]
-              assert manifest["sourceCustody"] == manifest["r4SourceQualification"] == "passed"
-              assert manifest["automatedUiQualification"] == "not-qualified" and manifest["screenshotCount"] == 0
-              assert manifest["r4RequiredCaseCounts"] == {"postgres": 52, "unit": 40} and not manifest["r4FailureCodes"]
-              output_records = {item["path"]: item for item in manifest["outputs"]}
-              assert len(output_records) == len(manifest["outputs"]) == 12
-              assert all(records[path] == output_records[path] for path in expected_files - {"manifest.json"})
-              assert source["sourceInputs"] == output_records["source-inputs.json"]
-              assert source["sourceObservations"] == output_records["source-observations.json"]
-              phases = native["phases"]
-              names = [item["name"] for item in phases]
-              assert len(manifest["expectedPhases"]) == 45 and len(names) == len(set(names)) == 43
-              assert manifest["expectedPhases"][-2:] == ["ui-final-format-check", "source-diff-check"]
-              assert names == manifest["expectedPhases"][:-2]
-              assert [item["name"] for item in phases if item["capture"]["exitCode"] != 0] == ["actual-ui"]
-              for item in phases:
-                  capture = item["capture"]
-                  assert capture["outputComplete"] is True and capture["ownedGroupDrained"] is True
-                  assert capture["forcedKill"] is False and capture["timedOut"] is False and capture["outputOverflow"] is False
-                  assert capture["capturedBytes"] == capture["observedBytes"]
-                  assert capture["exitCode"] == capture["commandReturnCode"] == (1 if item["name"] == "actual-ui" else 0)
-              census = {"version": "17.5", "databases": ["postgres", "template0", "template1"]}
-              assert native["postgresBefore"] == native["r4PostgresAfter"] == native["postgresAfter"] == census
-              assert native["r4DatabaseCleanup"] == native["postgresCleanup"] == "passed"
-              assert native["sourceApplied"] is True and native["r4TestQualification"] == "completed-awaiting-evidence-seal"
-              assert native["uiQualification"] == "not-qualified"
-              test_evidence = {}
-              projection_fields = {"schemaVersion", "suite", "consumerCommit", "consumerTree", "expectedFileCount", "expectedCaseCount", "reportOutcome", "qualification", "databaseCleanup", "rawReport", "reportCounts", "failureCodes", "files"}
-              for suite, expected_count in [("postgres", 52), ("unit", 40)]:
-                  path = "r4-" + suite + "-tests.json"
-                  projection = documents[path]
-                  expected = test_cases[suite]
-                  assert set(projection) == projection_fields
-                  assert projection["schemaVersion"] == 1 and projection["suite"] == suite
-                  assert projection["consumerCommit"] == coordinates["consumerCommit"] and projection["consumerTree"] == coordinates["consumerTree"]
-                  assert projection["expectedFileCount"] == len(expected)
-                  assert projection["expectedCaseCount"] == sum(len(items) for items in expected.values()) == expected_count
-                  assert projection["reportOutcome"] == projection["qualification"] == projection["databaseCleanup"] == "passed"
-                  assert projection["reportCounts"] == {"total": expected_count, "passed": expected_count, "failed": 0, "pending": 0, "todo": 0}
-                  assert projection["failureCodes"] == []
-                  assert [row["path"] for row in projection["files"]] == list(expected)
-                  for row in projection["files"]:
-                      assert set(row) == {"path", "sourceBlobSha", "expectedCount", "reportedCount", "status", "cases"}
-                      source_path = row["path"]
-                      assert row["sourceBlobSha"] == original[source_path]["gitBlobSha"]
-                      assert row["expectedCount"] == row["reportedCount"] == len(expected[source_path])
-                      assert row["status"] == "passed"
-                      assert row["cases"] == [{"name": name, "status": "passed"} for name in expected[source_path]]
-                  assert projection["rawReport"] == native["r4Tests"][suite]["rawReport"]
-                  assert set(projection["rawReport"]) == {"bytes", "sha256"} and 0 < projection["rawReport"]["bytes"] <= 2097152
-                  assert records[path]["sha256"] == native["r4Tests"][suite]["projectionSha256"]
-                  evidence = manifest["r4TestEvidence"][suite]
-                  assert evidence == {"path": path, "bytes": records[path]["bytes"], "sha256": records[path]["sha256"], "qualification": "passed", "reportOutcome": "passed", "expectedCaseCount": expected_count}
-                  test_evidence[suite] = {**evidence, "rawReport": projection["rawReport"]}
-              qualification = retained["qualification"]
-              assert qualification["execution"] == "retained-from-run"
-              assert qualification["r4SourceQualification"] == qualification["sourceCustody"] == "passed"
-              assert qualification["requiredCases"] == {"postgres": 52, "unit": 40}
-              assert qualification["r4DatabaseCleanup"] == qualification["postgresCleanup"] == "passed"
-              assert qualification["postgresCensusBefore"] == qualification["postgresCensusAfterTests"] == qualification["postgresCensusAfterUi"] == census
-              assert qualification["originalPhaseCounts"] == {"planned": 45, "executed": 43, "passed": 42, "failed": 1}
-              assert qualification["failedPhases"] == ["actual-ui"] and qualification["notExecutedPhases"] == manifest["expectedPhases"][-2:]
-              assert qualification["automatedUiQualification"] == "not-qualified" and qualification["screenshots"] == 0
-              verification = retained["independentVerification"]
-              assert verification["peer"]["sha256"] == "a404007344cfac1e87670222daf2db144046ff5242eab3d6b416df81c74137c3"
-              assert verification["root"]["sha256"] == "3882eaa7459e9df2d7e38de0b3d96b26f4de613ff008f2ec4c5af33698f91b42"
-              assert verification["closedZipAndEveryOutputHash"] == verification["completeOriginalAndObservedSourceCensus"] == verification["exactNamedCasesWithNoSkips"] == "passed"
-              return {
-                  "execution": "retained-from-run", "qualification": "passed", "origin": origin,
-                  **expected_coordinates, "originalInventory": source["originalInventory"],
-                  "evidence": {"path": "retained-r4-source-evidence.json", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "gitBlobSha": blob(data)},
-                  "requiredCaseCounts": {"postgres": 52, "unit": 40}, "testEvidence": test_evidence,
-                  "sourceCustody": "passed", "r4DatabaseCleanup": "passed", "postgresCleanup": "passed",
-                  "originalPhaseCounts": qualification["originalPhaseCounts"],
-                  "originalAutomatedUiQualification": "not-qualified", "originalScreenshots": 0,
-              }
-
           assert git("rev-parse", "HEAD").decode().strip() == os.environ["SOURCE_REVISION"]
           assert git("rev-parse", "HEAD^{tree}").decode().strip() == os.environ["SOURCE_TREE"]
           assert not git("status", "--porcelain")
@@ -454,17 +304,6 @@ jobs:
           assert original["pnpm-lock.yaml"]["sha256"] == os.environ["SOURCE_LOCK_SHA256"]
           assert set(r4_paths).issubset(original)
           assert all(set(files).issubset(original) for files in test_counts.values())
-
-          retained_response = json.loads((temporary / "rr-r4-retained-input-response.json").read_bytes())
-          assert retained_response["encoding"] == "base64" and retained_response["sha"] == os.environ["RETAINED_R4_BLOB_SHA"]
-          retained_bytes = base64.b64decode("".join(retained_response["content"].split()), validate=True)
-          assert len(retained_bytes) == int(os.environ["RETAINED_R4_BYTES"]) <= 262144
-          assert blob(retained_bytes) == os.environ["RETAINED_R4_BLOB_SHA"]
-          assert hashlib.sha256(retained_bytes).hexdigest() == os.environ["RETAINED_R4_SHA256"]
-          retained_r4 = validate_retained_r4(retained_bytes, original, test_cases, {
-              "consumerCommit": os.environ["SOURCE_REVISION"], "consumerTree": os.environ["SOURCE_TREE"],
-              "consumerLockBlobSha": os.environ["SOURCE_LOCK_BLOB_SHA"], "consumerLockSha256": os.environ["SOURCE_LOCK_SHA256"],
-          })
 
           response = json.loads((temporary / "rr-r4-ui-input-response.json").read_bytes())
           assert response["encoding"] == "base64" and response["sha"] == os.environ["UI_BLOB_SHA"]
@@ -518,11 +357,10 @@ jobs:
               "r4Paths": r4_paths,
               "r4TestCases": test_cases,
               "r4TestCounts": test_counts,
-              "retainedR4SourceQualification": retained_r4,
               "original": original,
               "submitted": submitted,
           }
-          for name, value in [("source-inputs.json", encoded(inputs)), ("candidate-input.json", data), ("retained-r4-source-evidence.json", retained_bytes)]:
+          for name, value in [("source-inputs.json", encoded(inputs)), ("candidate-input.json", data)]:
               assert len(value) <= 4194304
               (artifact / name).write_bytes(value)
           PY
@@ -540,7 +378,7 @@ jobs:
           package_json_file: review-router/package.json
           dest: ~/rr-r4-ui-pnpm
           run_install: false
-      - name: Verify unchanged R4 source and qualify the actual UI matrix
+      - name: Qualify changed R4 source, PostgreSQL and unit cases, then the actual UI matrix
         id: native
         env:
           RR_UI_PNPM: ${{ steps.pnpm.outputs.bin_dest }}/pnpm
@@ -562,7 +400,7 @@ jobs:
           os.environ["PATH"] = str(Path(pnpm).parent) + os.pathsep + os.environ["PATH"]
           os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(temporary / "rr-r4-ui-browsers")
           assert not any(os.environ.get(name) for name in ["SUBSCRIPTION_RUNTIME_DEPLOY_KEY_B64", "GIT_SSH_COMMAND", "GIT_SSH_VARIANT", "UI_READ_TOKEN"])
-          results = {"phases": [], "uiQualification": "not-qualified", "currentR4Tests": "not-run", "retainedR4SourceQualification": inputs["retainedR4SourceQualification"], "sourceApplied": False, "postgresCleanup": "not-run", "visualInspection": "pending-review-of-actual-screenshots"}
+          results = {"phases": [], "uiQualification": "not-qualified", "r4TestQualification": "not-qualified", "r4DatabaseCleanup": "not-run", "sourceApplied": False, "postgresCleanup": "not-run", "visualInspection": "pending-review-of-actual-screenshots"}
           runtime_output = temporary / ("rr-r4-ui-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"])
           assert not runtime_output.exists()
           container_name = "rr-r4-ui-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
@@ -572,6 +410,7 @@ jobs:
           postgres_attempted = False
           before_databases = None
           native_completed = False
+          r4_completed = False
 
           def save():
               data = (json.dumps(results, indent=2) + "\n").encode()
@@ -750,6 +589,129 @@ jobs:
                       continue
                   require_file(path, record)
 
+          test_statuses = {"passed", "failed", "pending", "todo", "skipped"}
+          test_projection_paths = {
+              "postgres": artifact / "r4-postgres-tests.json",
+              "unit": artifact / "r4-unit-tests.json",
+          }
+          test_report_paths = {
+              "postgres": temporary / "rr-r4-postgres-vitest-private.json",
+              "unit": temporary / "rr-r4-unit-vitest-private.json",
+          }
+          assert not any(path.exists() or path.is_symlink() for path in test_report_paths.values())
+
+          def test_projection(suite):
+              expected = inputs["r4TestCases"][suite]
+              phase_name = "r4-" + suite + "-tests"
+              summary = {
+                  "schemaVersion": 1, "suite": suite,
+                  "consumerCommit": inputs["consumerCommit"],
+                  "consumerTree": inputs["consumerTree"],
+                  "expectedFileCount": len(expected),
+                  "expectedCaseCount": sum(len(names) for names in expected.values()),
+                  "reportOutcome": "not-run", "qualification": "not-qualified",
+                  "databaseCleanup": results["r4DatabaseCleanup"],
+                  "rawReport": None, "reportCounts": None, "failureCodes": [], "files": [],
+              }
+              by_path = {}
+              for path, names in expected.items():
+                  row = {
+                      "path": path, "sourceBlobSha": inputs["original"][path]["gitBlobSha"],
+                      "expectedCount": len(names), "reportedCount": 0, "status": "not-run",
+                      "cases": [{"name": name, "status": "not-run"} for name in names],
+                  }
+                  summary["files"].append(row)
+                  by_path[path] = row
+              target = test_report_paths[suite]
+              if not target.exists() and not target.is_symlink():
+                  return summary
+              errors = []
+              try:
+                  assert target.is_file() and not target.is_symlink()
+                  with target.open("rb") as stream:
+                      data = stream.read(2097153)
+                  assert 0 < len(data) <= 2097152
+                  summary["rawReport"] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+                  report = json.loads(data)
+                  assert isinstance(report, dict) and isinstance(report["testResults"], list)
+                  seen = set()
+                  for file in report["testResults"]:
+                      assert isinstance(file, dict) and isinstance(file.get("name"), str)
+                      path = Path(file["name"]).resolve().relative_to(root).as_posix()
+                      if path not in expected or path in seen:
+                          errors.append("unexpected-or-duplicate-file")
+                          continue
+                      seen.add(path)
+                      row = by_path[path]
+                      observed = file.get("assertionResults")
+                      assert isinstance(observed, list) and len(observed) <= summary["expectedCaseCount"]
+                      row["reportedCount"] = len(observed)
+                      actual = {}
+                      for case in observed:
+                          assert isinstance(case, dict)
+                          name, status = case.get("fullName"), case.get("status")
+                          if name not in expected[path] or name in actual:
+                              errors.append("unexpected-or-duplicate-case")
+                              continue
+                          if status not in test_statuses:
+                              errors.append("invalid-case-status")
+                              continue
+                          actual[name] = status
+                      for case in row["cases"]:
+                          case["status"] = actual.get(case["name"], "not-run")
+                      file_passed = (
+                          file.get("status") == "passed" and len(observed) == len(expected[path]) and
+                          set(actual) == set(expected[path]) and all(status == "passed" for status in actual.values())
+                      )
+                      row["status"] = "passed" if file_passed else "not-qualified"
+                  counts = {
+                      "total": report.get("numTotalTests"), "passed": report.get("numPassedTests"),
+                      "failed": report.get("numFailedTests"), "pending": report.get("numPendingTests"),
+                      "todo": report.get("numTodoTests", 0),
+                  }
+                  assert all(type(value) is int and 0 <= value <= summary["expectedCaseCount"] for value in counts.values())
+                  summary["reportCounts"] = counts
+                  phase_record = next((item for item in results["phases"] if item["name"] == phase_name), {})
+                  capture = phase_record.get("capture", {})
+                  execution_passed = (
+                      capture.get("exitCode") == 0 and capture.get("outputComplete") is True and
+                      capture.get("ownedGroupDrained") is True and capture.get("forcedKill") is False and
+                      capture.get("timedOut") is False and report.get("success") is True and
+                      seen == set(expected) and all(row["status"] == "passed" for row in summary["files"]) and
+                      counts["total"] == counts["passed"] == summary["expectedCaseCount"] and
+                      counts["failed"] == counts["pending"] == counts["todo"] == 0 and not errors
+                  )
+                  summary["reportOutcome"] = "passed" if execution_passed else "not-qualified"
+                  if not execution_passed:
+                      errors.append("incomplete-or-failed-cases")
+              except (AssertionError, OSError, ValueError, KeyError, TypeError):
+                  errors.append("invalid-or-incomplete-report")
+                  summary["reportOutcome"] = "not-qualified"
+              summary["failureCodes"] = sorted(set(errors))
+              summary["qualification"] = (
+                  "passed" if summary["reportOutcome"] == "passed" and results["r4DatabaseCleanup"] == "passed"
+                  else "not-qualified"
+              )
+              return summary
+
+          def save_test_projections():
+              evidence = {}
+              for suite, path in test_projection_paths.items():
+                  summary = test_projection(suite)
+                  value = (json.dumps(summary, indent=2) + "\n").encode()
+                  assert len(value) <= 131072
+                  path.write_bytes(value)
+                  evidence[suite] = {
+                      "path": path.name, "qualification": summary["qualification"],
+                      "reportOutcome": summary["reportOutcome"], "expectedCaseCount": summary["expectedCaseCount"],
+                      "rawReport": summary["rawReport"], "projectionSha256": hashlib.sha256(value).hexdigest(),
+                  }
+              results["r4Tests"] = evidence
+              save()
+              return all(item["qualification"] == "passed" for item in evidence.values())
+
+          save_test_projections()
+
           pg_census = r'''
           import assert from "node:assert/strict";
           import { Client } from "pg";
@@ -766,6 +728,46 @@ jobs:
             console.log(JSON.stringify({ version: "17.5", databases: rows.rows.map(row => row.datname) }));
           } finally { await db.end(); }
           '''
+          webhook_database = r'''
+          import assert from "node:assert/strict";
+          import { Client } from "pg";
+          const name = "rr_webhook_fence_test";
+          const mode = process.argv.at(-1);
+          assert.ok(mode === "create" || mode === "drop");
+          const adminUrl = new URL(process.env.AUTH_TEST_POSTGRES_ADMIN_URL);
+          assert.ok(["postgres:", "postgresql:"].includes(adminUrl.protocol));
+          assert.equal(adminUrl.hostname, "127.0.0.1");
+          assert.equal(adminUrl.pathname, "/postgres");
+          assert.equal(adminUrl.search + adminUrl.hash, "");
+          const target = new URL(process.env.REVIEW_ROUTER_WEBHOOK_FENCE_TEST_DATABASE_URL);
+          const expected = new URL(adminUrl);
+          expected.pathname = "/" + name;
+          assert.equal(target.toString(), expected.toString());
+          const admin = new Client({ connectionString: adminUrl.toString(), connectionTimeoutMillis: 2000, query_timeout: 3000 });
+          await admin.connect();
+          try {
+            assert.equal((await admin.query("SHOW server_version_num")).rows[0].server_version_num, "170005");
+            const existing = await admin.query("SELECT datname FROM pg_database WHERE datname=$1", [name]);
+            if (mode === "create") {
+              assert.equal(existing.rows.length, 0);
+              await admin.query('CREATE DATABASE "rr_webhook_fence_test"');
+            } else {
+              assert.equal(existing.rows.length, 1);
+              const test = new Client({ connectionString: target.toString(), connectionTimeoutMillis: 2000, query_timeout: 3000 });
+              await test.connect();
+              try {
+                assert.equal((await test.query("SELECT current_database() AS name")).rows[0].name, name);
+                const schemas = await test.query("SELECT nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' AND nspname NOT IN ('public','information_schema')");
+                assert.deepEqual(schemas.rows, []);
+              } finally { await test.end(); }
+              // No FORCE: leaked test connections or schema ownership fail qualification.
+              await admin.query('DROP DATABASE "rr_webhook_fence_test"');
+            }
+            console.log(JSON.stringify({ database: name, operation: mode, completed: true }));
+          } finally { await admin.end(); }
+          '''
+
+
           ready_script = r'''
           import subprocess,sys,time
           deadline=time.monotonic()+50
@@ -880,6 +882,57 @@ jobs:
               assert before_databases["databases"] == ["postgres", "template0", "template1"]
               results["postgresBefore"] = before_databases
               save()
+              test_environment = {
+                  "AUTH_TEST_POSTGRES_ADMIN_URL": environment["IDENTITY_CONNECTIONS_UI_POSTGRES_ADMIN_URL"],
+                  "DATABASE_URL": environment["IDENTITY_CONNECTIONS_UI_POSTGRES_ADMIN_URL"] + "?schema=public",
+                  "GITHUB_AUTH_REQUIRE_POSTGRES": "1",
+                  "REVIEW_ROUTER_WEBHOOK_FENCE_TEST_DATABASE_URL": "postgresql://postgres:postgres@127.0.0.1:" + port + "/rr_webhook_fence_test",
+              }
+              r4_error = None
+              webhook_dropped = False
+              try:
+                  phase("webhook-database-create", ["node", "--input-type=module", "--eval", webhook_database, "create"], 30, additional_environment=test_environment)
+                  for suite in ["postgres", "unit"]:
+                      phase(
+                          "r4-" + suite + "-tests",
+                          [pnpm, "exec", "vitest", "run", "--no-file-parallelism", "--maxWorkers=1", "--reporter=json", "--outputFile=" + str(test_report_paths[suite]), *inputs["r4TestCases"][suite]],
+                          600, additional_environment=test_environment,
+                      )
+                      save_test_projections()
+                      assert test_projection(suite)["reportOutcome"] == "passed", "R4 named test evidence incomplete: " + suite
+              except BaseException as error:
+                  r4_error = error
+              finally:
+                  # Keep the original test failure and still join every owned cleanup.
+                  try:
+                      phase("webhook-database-drop", ["node", "--input-type=module", "--eval", webhook_database, "drop"], 30, additional_environment=test_environment)
+                      webhook_dropped = True
+                  except BaseException as error:
+                      if r4_error is None:
+                          r4_error = error
+                  try:
+                      r4_after = json.loads(phase("r4-postgres-after", ["node", "--input-type=module", "--eval", pg_census], 30, additional_environment=environment))
+                      results["r4PostgresAfter"] = r4_after
+                      assert r4_after == before_databases
+                      results["r4DatabaseCleanup"] = "passed" if webhook_dropped else "not-qualified"
+                  except BaseException as error:
+                      results["r4DatabaseCleanup"] = "not-qualified"
+                      if r4_error is None:
+                          r4_error = error
+                  try:
+                      r4_completed = save_test_projections()
+                  except BaseException as error:
+                      r4_completed = False
+                      if r4_error is None:
+                          r4_error = error
+                  save()
+              if r4_error is not None:
+                  raise r4_error
+              assert r4_completed and results["r4DatabaseCleanup"] == "passed"
+              verify_source(allow_native_metadata=True)
+              results["r4TestQualification"] = "completed-awaiting-evidence-seal"
+              save()
+
               ui_error = None
               try:
                   phase("actual-ui", [pnpm, "exec", "tsx", "scripts/provider-setup-visual/identity-connections-run.ts"], 1800, additional_environment=environment)
@@ -1015,144 +1068,6 @@ jobs:
                   return hashlib.sha1(b"tree " + str(len(data)).encode() + b"\0" + data).hexdigest()
               return digest(tree)
 
-          def validate_retained_r4(data, original, test_cases, coordinates):
-              """Admit only the reviewed RR59 source qualification from one sealed run."""
-              expected_coordinates = {
-                  "consumerCommit": "59ee5bfa3b2c9701ccc2e873aa24722577752266",
-                  "consumerTree": "0e5cd84bc8f8423586d187895b04b27857bf35f4",
-                  "consumerLockBlobSha": "146fdab844b5c5dd0c161574bf77bad37aee2649",
-                  "consumerLockSha256": "edbc4cb023fe36e5fae0d2be9eef5f83cd66568f0110f116285743b278eedbec",
-              }
-              assert all(coordinates[key] == value for key, value in expected_coordinates.items())
-              assert len(data) == 75816 and blob(data) == "fa6f6cef742c3a327a9b7f33c15a0c712caab365"
-              assert hashlib.sha256(data).hexdigest() == "78c7e1b03ce7a5ef5018f00d0ffcb8fc76fd9b4ff282f1ae598d705e5359f69e"
-              retained = json.loads(data)
-              assert set(retained) == {"kind", "schemaVersion", "origin", "source", "qualification", "independentVerification", "files"}
-              assert retained["kind"] == "rr-r4-retained-source-qualification-v1" and retained["schemaVersion"] == 1
-              origin = retained["origin"]
-              assert origin["repository"] == "agent-teams-ai/identity"
-              assert origin["runId"] == 46251107938 and origin["jobId"] == 141309309805 and origin["attempt"] == 1
-              assert origin["helperCommit"] == "1521215bba9f161fe0ce80fc4c8e877eddb48c06"
-              assert origin["workflowBlobSha"] == "26d6f78898aaa713e7f22376671fc0a334dad37b"
-              assert origin["workflowSha256"] == "74912be834ee69f0fcfb59431a2c0b5496cbdc14b7a5215a2eb1239af5e23708"
-              assert origin["jobConclusion"] == "failure"
-              assert origin["artifact"] == {
-                  "id": 15306571377, "name": "rr-r4-ui-1521215bba9f161fe0ce80fc4c8e877eddb48c06",
-                  "zipBytes": 1358817, "zipSha256": "3ca920235fd3777cf8838cfa5b0d340de8702910c60a840820409424ee28bc9f",
-                  "closedMembers": 13, "verifiedOutputs": 12,
-              }
-              source = retained["source"]
-              assert source["repository"] == "777genius/review-router-ai"
-              assert source["commit"] == coordinates["consumerCommit"] and source["tree"] == coordinates["consumerTree"]
-              assert source["fileCount"] == len(original) == 5162
-              assert all(set(item) == {"mode", "gitBlobSha", "sha256", "bytes"} for item in original.values())
-              # Stable ASCII escaping, recursively sorted keys, compact separators, no newline.
-              # This binds every original path, mode, Git blob, SHA256 and byte length.
-              inventory = json.dumps(original, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
-              assert len(inventory) == source["originalInventory"]["bytes"] == 1189841
-              assert hashlib.sha256(inventory).hexdigest() == source["originalInventory"]["sha256"] == "5db79e55d8e0144bef81523399827e36a8f0a33829bf8cc4c040c40ba256acba"
-              assert source["rootLock"] == {"path": "pnpm-lock.yaml", **original["pnpm-lock.yaml"]}
-              assert original["pnpm-lock.yaml"]["gitBlobSha"] == coordinates["consumerLockBlobSha"]
-              assert original["pnpm-lock.yaml"]["sha256"] == coordinates["consumerLockSha256"]
-              assert source["sourceInputs"]["sha256"] == "08c7b86c65d307af5d72bb817576a971b1d3ff0a8ecc8a8f3db818769f5269b5"
-              assert source["sourceObservations"]["sha256"] == "fa03c03169422c2fc9e072731238d4237729f93df524fc32bb286ead1bdf66bf"
-              assert source["declaredNativeOutput"] == "apps/web/next-env.d.ts"
-              assert source["allowedNativeOutput"]["before"] == original["apps/web/next-env.d.ts"]
-              assert source["allowedNativeOutput"]["after"]["gitBlobSha"] == "a419cbe4e3a5e8d4b481b851dbf4ac767de069e6"
-              assert source["observedTreeIncludingNativeMetadata"] == "024ad373980300472e94e540d72fd64636f081a8"
-              expected_files = {"manifest.json", "native-results.json", "r4-postgres-tests.json", "r4-unit-tests.json"}
-              assert isinstance(retained["files"], list) and len(retained["files"]) == 4
-              assert {item["path"] for item in retained["files"]} == expected_files
-              records, documents = {}, {}
-              for item in retained["files"]:
-                  assert set(item) == {"path", "bytes", "sha256", "gitBlobSha", "content"}
-                  assert isinstance(item["content"], str)
-                  value = item["content"].encode("utf-8")
-                  assert 0 < len(value) == item["bytes"] <= 131072
-                  assert hashlib.sha256(value).hexdigest() == item["sha256"] and blob(value) == item["gitBlobSha"]
-                  records[item["path"]] = {key: item[key] for key in ["path", "bytes", "sha256", "gitBlobSha"]}
-                  documents[item["path"]] = json.loads(value)
-              manifest, native = documents["manifest.json"], documents["native-results.json"]
-              assert records["manifest.json"]["sha256"] == "e80990d999518a0410b595875b8c47c7da10906a0f04cc57f70cb57437f3f3ca"
-              assert records["native-results.json"]["sha256"] == "720fb53d443eebd86f5ca325789a66024b1abf96f26fb1554be9509262e0a460"
-              assert all(manifest[key] == value for key, value in expected_coordinates.items())
-              assert manifest["helperCommit"] == origin["helperCommit"]
-              assert manifest["sourceCustody"] == manifest["r4SourceQualification"] == "passed"
-              assert manifest["automatedUiQualification"] == "not-qualified" and manifest["screenshotCount"] == 0
-              assert manifest["r4RequiredCaseCounts"] == {"postgres": 52, "unit": 40} and not manifest["r4FailureCodes"]
-              output_records = {item["path"]: item for item in manifest["outputs"]}
-              assert len(output_records) == len(manifest["outputs"]) == 12
-              assert all(records[path] == output_records[path] for path in expected_files - {"manifest.json"})
-              assert source["sourceInputs"] == output_records["source-inputs.json"]
-              assert source["sourceObservations"] == output_records["source-observations.json"]
-              phases = native["phases"]
-              names = [item["name"] for item in phases]
-              assert len(manifest["expectedPhases"]) == 45 and len(names) == len(set(names)) == 43
-              assert manifest["expectedPhases"][-2:] == ["ui-final-format-check", "source-diff-check"]
-              assert names == manifest["expectedPhases"][:-2]
-              assert [item["name"] for item in phases if item["capture"]["exitCode"] != 0] == ["actual-ui"]
-              for item in phases:
-                  capture = item["capture"]
-                  assert capture["outputComplete"] is True and capture["ownedGroupDrained"] is True
-                  assert capture["forcedKill"] is False and capture["timedOut"] is False and capture["outputOverflow"] is False
-                  assert capture["capturedBytes"] == capture["observedBytes"]
-                  assert capture["exitCode"] == capture["commandReturnCode"] == (1 if item["name"] == "actual-ui" else 0)
-              census = {"version": "17.5", "databases": ["postgres", "template0", "template1"]}
-              assert native["postgresBefore"] == native["r4PostgresAfter"] == native["postgresAfter"] == census
-              assert native["r4DatabaseCleanup"] == native["postgresCleanup"] == "passed"
-              assert native["sourceApplied"] is True and native["r4TestQualification"] == "completed-awaiting-evidence-seal"
-              assert native["uiQualification"] == "not-qualified"
-              test_evidence = {}
-              projection_fields = {"schemaVersion", "suite", "consumerCommit", "consumerTree", "expectedFileCount", "expectedCaseCount", "reportOutcome", "qualification", "databaseCleanup", "rawReport", "reportCounts", "failureCodes", "files"}
-              for suite, expected_count in [("postgres", 52), ("unit", 40)]:
-                  path = "r4-" + suite + "-tests.json"
-                  projection = documents[path]
-                  expected = test_cases[suite]
-                  assert set(projection) == projection_fields
-                  assert projection["schemaVersion"] == 1 and projection["suite"] == suite
-                  assert projection["consumerCommit"] == coordinates["consumerCommit"] and projection["consumerTree"] == coordinates["consumerTree"]
-                  assert projection["expectedFileCount"] == len(expected)
-                  assert projection["expectedCaseCount"] == sum(len(items) for items in expected.values()) == expected_count
-                  assert projection["reportOutcome"] == projection["qualification"] == projection["databaseCleanup"] == "passed"
-                  assert projection["reportCounts"] == {"total": expected_count, "passed": expected_count, "failed": 0, "pending": 0, "todo": 0}
-                  assert projection["failureCodes"] == []
-                  assert [row["path"] for row in projection["files"]] == list(expected)
-                  for row in projection["files"]:
-                      assert set(row) == {"path", "sourceBlobSha", "expectedCount", "reportedCount", "status", "cases"}
-                      source_path = row["path"]
-                      assert row["sourceBlobSha"] == original[source_path]["gitBlobSha"]
-                      assert row["expectedCount"] == row["reportedCount"] == len(expected[source_path])
-                      assert row["status"] == "passed"
-                      assert row["cases"] == [{"name": name, "status": "passed"} for name in expected[source_path]]
-                  assert projection["rawReport"] == native["r4Tests"][suite]["rawReport"]
-                  assert set(projection["rawReport"]) == {"bytes", "sha256"} and 0 < projection["rawReport"]["bytes"] <= 2097152
-                  assert records[path]["sha256"] == native["r4Tests"][suite]["projectionSha256"]
-                  evidence = manifest["r4TestEvidence"][suite]
-                  assert evidence == {"path": path, "bytes": records[path]["bytes"], "sha256": records[path]["sha256"], "qualification": "passed", "reportOutcome": "passed", "expectedCaseCount": expected_count}
-                  test_evidence[suite] = {**evidence, "rawReport": projection["rawReport"]}
-              qualification = retained["qualification"]
-              assert qualification["execution"] == "retained-from-run"
-              assert qualification["r4SourceQualification"] == qualification["sourceCustody"] == "passed"
-              assert qualification["requiredCases"] == {"postgres": 52, "unit": 40}
-              assert qualification["r4DatabaseCleanup"] == qualification["postgresCleanup"] == "passed"
-              assert qualification["postgresCensusBefore"] == qualification["postgresCensusAfterTests"] == qualification["postgresCensusAfterUi"] == census
-              assert qualification["originalPhaseCounts"] == {"planned": 45, "executed": 43, "passed": 42, "failed": 1}
-              assert qualification["failedPhases"] == ["actual-ui"] and qualification["notExecutedPhases"] == manifest["expectedPhases"][-2:]
-              assert qualification["automatedUiQualification"] == "not-qualified" and qualification["screenshots"] == 0
-              verification = retained["independentVerification"]
-              assert verification["peer"]["sha256"] == "a404007344cfac1e87670222daf2db144046ff5242eab3d6b416df81c74137c3"
-              assert verification["root"]["sha256"] == "3882eaa7459e9df2d7e38de0b3d96b26f4de613ff008f2ec4c5af33698f91b42"
-              assert verification["closedZipAndEveryOutputHash"] == verification["completeOriginalAndObservedSourceCensus"] == verification["exactNamedCasesWithNoSkips"] == "passed"
-              return {
-                  "execution": "retained-from-run", "qualification": "passed", "origin": origin,
-                  **expected_coordinates, "originalInventory": source["originalInventory"],
-                  "evidence": {"path": "retained-r4-source-evidence.json", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "gitBlobSha": blob(data)},
-                  "requiredCaseCounts": {"postgres": 52, "unit": 40}, "testEvidence": test_evidence,
-                  "sourceCustody": "passed", "r4DatabaseCleanup": "passed", "postgresCleanup": "passed",
-                  "originalPhaseCounts": qualification["originalPhaseCounts"],
-                  "originalAutomatedUiQualification": "not-qualified", "originalScreenshots": 0,
-              }
-
           assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root).decode().strip() == inputs["consumerCommit"]
           assert subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=root).decode().strip() == inputs["consumerTree"]
           assert subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode == 0
@@ -1180,7 +1095,7 @@ jobs:
               "files": observed, "failures": failures,
           }))
 
-          expected_phases = ["node-version","pnpm-version","frozen-install","accounts-reference-frozen-install","subscription-runtime-prepare","native-compiler-prepare","prisma-native-engines","offline-prisma-generate","prisma-schema-validate","shared-build","database-build","auth-build","outbox-build","installation-build","web-typegen","auth-strict","installation-strict","web-strict","r4-format-check","r4-lint","architecture","ui-format-check","ui-lint","ui-strict-before","chromium-install","chromium-path","postgres-image","postgres-start","postgres-ready","postgres-before","actual-ui","ui-strict-after","postgres-after","postgres-owner-census","postgres-stop","postgres-state","postgres-remove","postgres-absence","ui-final-format-check","source-diff-check"]
+          expected_phases = ["node-version","pnpm-version","frozen-install","accounts-reference-frozen-install","subscription-runtime-prepare","native-compiler-prepare","prisma-native-engines","offline-prisma-generate","prisma-schema-validate","shared-build","database-build","auth-build","outbox-build","installation-build","web-typegen","auth-strict","installation-strict","web-strict","r4-format-check","r4-lint","architecture","ui-format-check","ui-lint","ui-strict-before","chromium-install","chromium-path","postgres-image","postgres-start","postgres-ready","postgres-before","webhook-database-create","r4-postgres-tests","r4-unit-tests","webhook-database-drop","r4-postgres-after","actual-ui","ui-strict-after","postgres-after","postgres-owner-census","postgres-stop","postgres-state","postgres-remove","postgres-absence","ui-final-format-check","source-diff-check"]
           phases = results.get("phases", [])
           names = [item["name"] for item in phases]
           assert len(names) == len(set(names)) and all(name in expected_phases for name in names)
@@ -1189,12 +1104,76 @@ jobs:
               capture = by_phase.get(name, {}).get("capture", {})
               return capture.get("exitCode") == 0 and capture.get("outputComplete") is True and capture.get("ownedGroupDrained") is True and capture.get("forcedKill") is False and capture.get("timedOut") is False
 
-          retained_path = artifact / "retained-r4-source-evidence.json"
-          assert retained_path.is_file() and not retained_path.is_symlink()
-          retained_bytes = retained_path.read_bytes()
-          retained_r4 = validate_retained_r4(retained_bytes, inputs["original"], inputs["r4TestCases"], inputs)
-          assert retained_r4 == inputs["retainedR4SourceQualification"]
-          assert results.get("currentR4Tests", "not-run") == "not-run"
+          test_projection_fields = {
+              "schemaVersion", "suite", "consumerCommit", "consumerTree", "expectedFileCount",
+              "expectedCaseCount", "reportOutcome", "qualification", "databaseCleanup",
+              "rawReport", "reportCounts", "failureCodes", "files",
+          }
+          test_failure_codes = {
+              "unexpected-or-duplicate-file", "unexpected-or-duplicate-case", "invalid-case-status",
+              "incomplete-or-failed-cases", "invalid-or-incomplete-report",
+          }
+          r4_test_errors = []
+          test_evidence = {}
+          for suite in ["postgres", "unit"]:
+              path = "r4-" + suite + "-tests.json"
+              target = artifact / path
+              try:
+                  assert target.is_file() and not target.is_symlink()
+                  value = target.read_bytes()
+                  assert len(value) <= 131072
+                  projection = json.loads(value)
+                  assert set(projection) == test_projection_fields
+                  assert projection["schemaVersion"] == 1 and projection["suite"] == suite
+                  assert projection["consumerCommit"] == inputs["consumerCommit"] and projection["consumerTree"] == inputs["consumerTree"]
+                  expected_cases = inputs["r4TestCases"][suite]
+                  expected_count = sum(len(names) for names in expected_cases.values())
+                  assert projection["expectedFileCount"] == len(expected_cases) and projection["expectedCaseCount"] == expected_count
+                  assert projection["reportOutcome"] in {"not-run", "not-qualified", "passed"}
+                  assert projection["qualification"] in {"not-qualified", "passed"}
+                  assert projection["databaseCleanup"] in {"not-run", "not-qualified", "passed"}
+                  assert projection["databaseCleanup"] == results.get("r4DatabaseCleanup")
+                  assert isinstance(projection["failureCodes"], list) and set(projection["failureCodes"]).issubset(test_failure_codes)
+                  rows = projection["files"]
+                  assert isinstance(rows, list) and len(rows) == len(expected_cases)
+                  assert [row["path"] for row in rows] == list(expected_cases)
+                  for row in rows:
+                      assert set(row) == {"path", "sourceBlobSha", "expectedCount", "reportedCount", "status", "cases"}
+                      source_path = row["path"]
+                      assert row["sourceBlobSha"] == inputs["original"][source_path]["gitBlobSha"]
+                      assert row["expectedCount"] == len(expected_cases[source_path])
+                      assert type(row["reportedCount"]) is int and 0 <= row["reportedCount"] <= expected_count
+                      assert row["status"] in {"not-run", "not-qualified", "passed"}
+                      assert len(row["cases"]) == row["expectedCount"]
+                      assert all(set(case) == {"name", "status"} for case in row["cases"])
+                      assert [case["name"] for case in row["cases"]] == expected_cases[source_path]
+                      assert all(case["status"] in {"not-run", "passed", "failed", "pending", "todo", "skipped"} for case in row["cases"])
+                  raw = projection["rawReport"]
+                  if raw is not None:
+                      assert set(raw) == {"bytes", "sha256"}
+                      assert type(raw["bytes"]) is int and 0 < raw["bytes"] <= 2097152
+                      assert re.fullmatch(r"[0-9a-f]{64}", raw["sha256"])
+                      private_path = temporary / ("rr-r4-" + suite + "-vitest-private.json")
+                      assert private_path.is_file() and not private_path.is_symlink()
+                      with private_path.open("rb") as stream:
+                          data = stream.read(2097153)
+                      assert len(data) == raw["bytes"] and hashlib.sha256(data).hexdigest() == raw["sha256"]
+                  counts = projection["reportCounts"]
+                  if counts is not None:
+                      assert set(counts) == {"total", "passed", "failed", "pending", "todo"}
+                      assert all(type(count) is int and 0 <= count <= expected_count for count in counts.values())
+                  if projection["reportOutcome"] == "passed":
+                      assert successful("r4-" + suite + "-tests") and raw is not None and counts is not None
+                      assert counts["total"] == counts["passed"] == expected_count
+                      assert counts["failed"] == counts["pending"] == counts["todo"] == 0 and not projection["failureCodes"]
+                      assert all(row["status"] == "passed" and row["reportedCount"] == row["expectedCount"] and all(case["status"] == "passed" for case in row["cases"]) for row in rows)
+                  if projection["qualification"] == "passed":
+                      assert projection["reportOutcome"] == projection["databaseCleanup"] == "passed"
+                  evidence_record = {"path": path, "bytes": len(value), "sha256": hashlib.sha256(value).hexdigest(), "qualification": projection["qualification"], "reportOutcome": projection["reportOutcome"], "expectedCaseCount": expected_count}
+                  assert results["r4Tests"][suite]["projectionSha256"] == evidence_record["sha256"]
+                  test_evidence[suite] = evidence_record
+              except (AssertionError, OSError, ValueError, KeyError, TypeError):
+                  r4_test_errors.append("invalid-or-missing-" + suite + "-evidence")
 
           checks = [
               "missing-state-and-safe-notice", "real-begin-controlled-decline-real-callback",
@@ -1320,8 +1299,18 @@ jobs:
                   known = {Path(path).parent.name for path in inputs["original"] if re.fullmatch(r"packages/platform/db/prisma/migrations/[A-Za-z0-9_-]{1,128}/migration\.sql", path)}
                   migration_diagnostic["sourceMigrations"] = sorted({name for name in re.findall(r"(?m)^Migration name: ([A-Za-z0-9_-]{1,128})\s*$", text) if name in known})[:4]
 
+          required_r4_phases = ["node-version","pnpm-version","frozen-install","subscription-runtime-prepare","native-compiler-prepare","prisma-native-engines","offline-prisma-generate","prisma-schema-validate","shared-build","database-build","auth-build","outbox-build","installation-build","web-typegen","auth-strict","installation-strict","web-strict","r4-format-check","r4-lint","architecture","postgres-image","postgres-start","postgres-ready","postgres-before","webhook-database-create","r4-postgres-tests","r4-unit-tests","webhook-database-drop","r4-postgres-after","postgres-owner-census","postgres-stop","postgres-state","postgres-remove","postgres-absence"]
+          r4_qualified = (
+              source_applied and source_custody and
+              all(successful(name) for name in required_r4_phases) and
+              results.get("r4TestQualification") == "completed-awaiting-evidence-seal" and
+              results.get("r4DatabaseCleanup") == results.get("postgresCleanup") == "passed" and
+              results.get("r4PostgresAfter") == results.get("postgresBefore") and
+              set(test_evidence) == {"postgres", "unit"} and
+              all(item["qualification"] == "passed" for item in test_evidence.values()) and not r4_test_errors
+          )
           qualified = (
-              os.environ["NATIVE_OUTCOME"] == "success" and retained_r4["qualification"] == "passed" and source_applied and source_custody and
+              os.environ["NATIVE_OUTCOME"] == "success" and r4_qualified and source_applied and source_custody and
               names == expected_phases and all(successful(name) for name in expected_phases) and
               results.get("uiQualification") == "completed-awaiting-evidence-seal" and
               results.get("postgresCleanup") == "passed" and ui_valid and not failures
@@ -1333,7 +1322,7 @@ jobs:
                   "consumerCommit": inputs["consumerCommit"], "consumerTree": inputs["consumerTree"],
                   "consumerLockSha256": inputs["consumerLockSha256"], "helperCommit": os.environ["GITHUB_SHA"],
                   "uiSourceBlob": inputs["uiInputBlobSha"], "sourceCustody": "passed",
-                  "currentR4Tests": "not-run", "retainedR4SourceQualification": retained_r4,
+                  "r4SourceQualification": "passed" if r4_qualified else "not-qualified",
                   "automatedUiQualification": "passed" if qualified else "not-qualified",
                   "visualInspection": "pending-review-of-actual-screenshots",
                   "files": [{"path": path, "oldBlobSha": None, **record(path, True)} for path in sorted(paths)],
@@ -1342,7 +1331,7 @@ jobs:
               assert len(value) <= 262144
               (artifact / "public-source-recovery.json").write_bytes(value)
 
-          allowed = {"source-inputs.json", "candidate-input.json", "native-results.json", "source-observations.json", "public-source-recovery.json", "retained-r4-source-evidence.json"}
+          allowed = {"source-inputs.json", "candidate-input.json", "native-results.json", "source-observations.json", "public-source-recovery.json", "r4-postgres-tests.json", "r4-unit-tests.json"}
           allowed.update("ui/" + path for path in public_ui | shot_paths)
           manifest = {
               "schemaVersion": 1, "helperCommit": os.environ["GITHUB_SHA"],
@@ -1350,7 +1339,9 @@ jobs:
               "consumerLockBlobSha": inputs["consumerLockBlobSha"], "consumerLockSha256": inputs["consumerLockSha256"],
               "uiInputBlobSha": inputs["uiInputBlobSha"], "uiInputSha256": inputs["uiInputSha256"],
               "sourceCustody": "passed" if source_custody else "failed",
-              "currentR4Tests": "not-run", "retainedR4SourceQualification": retained_r4,
+              "r4SourceQualification": "passed" if r4_qualified else "not-qualified",
+              "r4RequiredCaseCounts": {"postgres": 52, "unit": 40},
+              "r4TestEvidence": test_evidence, "r4FailureCodes": r4_test_errors,
               "r3Qualification": "not-run-in-this-ui-only-workflow",
               "automatedUiQualification": "passed" if qualified else "not-qualified",
               "fullMigrationChain": validated_migration,
@@ -1391,9 +1382,8 @@ jobs:
               value = (artifact / path).read_bytes()
               assert len(value) <= 4194304
               records += carrier("RR_R4_UI_JSON", path, value, {})
-          records += carrier("RR_R4_RETAINED_SOURCE", "retained-r4-source-evidence.json", retained_bytes, {
-              "execution": "retained-from-run", "originRunId": retained_r4["origin"]["runId"],
-          })
+          for item in test_evidence.values():
+              records += carrier("RR_R4_TESTS", item["path"], (artifact / item["path"]).read_bytes(), {"qualification": manifest["r4SourceQualification"]})
           if recovery is not None:
               records += carrier("RR_R4_UI_SOURCE", "public-source-recovery.json", (artifact / "public-source-recovery.json").read_bytes(), {})
           png_carrier = "disabled"
@@ -1415,8 +1405,9 @@ jobs:
                   print(line, flush=True)
               print("::" + token + "::", flush=True)
           print("RR_R4_UI_RESULT=" + json.dumps({
-              "currentR4Tests": manifest["currentR4Tests"],
-              "retainedR4SourceQualification": manifest["retainedR4SourceQualification"],
+              "r4SourceQualification": manifest["r4SourceQualification"],
+              "r4RequiredCaseCounts": manifest["r4RequiredCaseCounts"],
+              "r4TestEvidence": manifest["r4TestEvidence"], "r4FailureCodes": manifest["r4FailureCodes"],
               "automatedUiQualification": manifest["automatedUiQualification"],
               "sourceCustody": manifest["sourceCustody"], "screenshots": len(png_records),
               "fullMigrationChain": manifest["fullMigrationChain"],
@@ -1426,7 +1417,7 @@ jobs:
 
           PY
 
-      - name: Preserve the closed retained R4 and current UI evidence set
+      - name: Preserve the closed R4 test and UI evidence set
         if: ${{ !cancelled() && steps.seal.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -1434,7 +1425,7 @@ jobs:
           path: ${{ runner.temp }}/rr-r4-ui-evidence/
           if-no-files-found: error
           retention-days: 14
-      - name: Require valid retained R4 evidence and complete fresh UI qualification after upload
+      - name: Require complete R4 source and automated UI qualification after evidence upload
         if: ${{ !cancelled() && steps.seal.outcome == 'success' }}
         shell: bash
         run: |
@@ -1443,16 +1434,10 @@ jobs:
           import json,os
           from pathlib import Path
           manifest=json.loads((Path(os.environ["RUNNER_TEMP"])/"rr-r4-ui-evidence/manifest.json").read_bytes())
-          assert manifest["sourceCustody"] == manifest["automatedUiQualification"] == "passed"
-          assert manifest["currentR4Tests"] == "not-run" and len(manifest["expectedPhases"]) == 40
-          retained = manifest["retainedR4SourceQualification"]
-          assert retained["execution"] == "retained-from-run" and retained["qualification"] == "passed"
-          assert retained["origin"]["runId"] == 46251107938 and retained["origin"]["jobId"] == 141309309805
-          assert retained["origin"]["jobConclusion"] == "failure" and retained["originalAutomatedUiQualification"] == "not-qualified"
-          assert retained["requiredCaseCounts"] == {"postgres": 52, "unit": 40}
-          assert set(retained["testEvidence"]) == {"postgres", "unit"}
-          assert all(item["qualification"] == "passed" for item in retained["testEvidence"].values())
-          assert retained["sourceCustody"] == retained["r4DatabaseCleanup"] == retained["postgresCleanup"] == "passed"
+          assert manifest["sourceCustody"] == manifest["r4SourceQualification"] == manifest["automatedUiQualification"] == "passed"
+          assert manifest["r4RequiredCaseCounts"] == {"postgres": 52, "unit": 40}
+          assert set(manifest["r4TestEvidence"]) == {"postgres", "unit"} and not manifest["r4FailureCodes"]
+          assert all(item["qualification"] == "passed" for item in manifest["r4TestEvidence"].values())
           assert manifest["r3Qualification"] == "not-run-in-this-ui-only-workflow"
           assert manifest["fullMigrationChain"] == "passed"
           assert manifest["caseCount"] == 6 and manifest["screenshotCount"] == 18
