@@ -512,8 +512,11 @@ jobs:
                            if path.startswith("packages/platform/db/prisma/migrations/") and path.endswith("/migration.sql")]
           assert len(sql_inventory) == manifest["completeMigrationCount"] == 180
           assert digest(encoded(sql_inventory)) == os.environ["SQL_INVENTORY_SHA256"]
-          models = re.findall(r"^model\s+([A-Za-z][A-Za-z0-9_]*)\s*\{", (root / prisma_format_path).read_text(), re.M)
-          assert len(models) == len(set(models)) == 291
+          declarations = re.findall(r"^(model|enum|generator|datasource)\s+([A-Za-z][A-Za-z0-9_]*)\s*\{", (root / prisma_format_path).read_text(), re.M)
+          assert len(declarations) == len({name for _, name in declarations}) == 291
+          assert {kind: sum(actual == kind for actual, _ in declarations) for kind in ("model", "enum", "generator", "datasource")} == {"model": 193, "enum": 96, "generator": 1, "datasource": 1}
+          models = [name for kind, name in declarations if kind == "model"]
+          assert len(models) == len(set(models)) == 193
           unit_counts = json.loads(os.environ["UNIT_FILE_COUNTS"])
           assert isinstance(unit_counts, dict) and len(unit_counts) == int(os.environ["UNIT_FILE_COUNT"]) == 24
           assert list(unit_counts) == sorted(unit_counts)
@@ -578,6 +581,7 @@ jobs:
               "generatedOldBlobSha": "fed422593f8419daabb952ef77a2539835e6ad05",
               "producer": {"revision": producer_revision, "tree": producer_tree, "files": producer_records},
               "migrationInventory": sql_inventory, "prismaModels": sorted(models),
+              "prismaDeclarations": sorted(kind + " " + name for kind, name in declarations),
               "sourceLiteralBindings": {
                   "path": "scripts/identity-r0-e2e/src/actual-web-source.ts",
                   "constructors": [
@@ -894,8 +898,12 @@ jobs:
                   assert len(data) == record["bytes"] and blob(data) == record["gitBlobSha"] and digest(data) == record["sha256"]
 
           def verify_schema_inventory():
-              models = re.findall(r"^model\s+([A-Za-z][A-Za-z0-9_]*)\s*\{", (root / inputs["prismaFormatPath"]).read_text(), re.M)
-              assert len(models) == len(set(models)) == 291 and sorted(models) == inputs["prismaModels"]
+              declarations = re.findall(r"^(model|enum|generator|datasource)\s+([A-Za-z][A-Za-z0-9_]*)\s*\{", (root / inputs["prismaFormatPath"]).read_text(), re.M)
+              assert len(declarations) == len({name for _, name in declarations}) == 291
+              assert {kind: sum(actual == kind for actual, _ in declarations) for kind in ("model", "enum", "generator", "datasource")} == {"model": 193, "enum": 96, "generator": 1, "datasource": 1}
+              assert sorted(kind + " " + name for kind, name in declarations) == inputs["prismaDeclarations"]
+              models = [name for kind, name in declarations if kind == "model"]
+              assert len(models) == len(set(models)) == 193 and sorted(models) == inputs["prismaModels"]
               for record in inputs["migrationInventory"]:
                   assert source_record(record["path"]) == inputs["original"][record["path"]]
               assert len(inputs["migrationInventory"]) == 180
@@ -1219,8 +1227,12 @@ jobs:
                   assert len(data) == record["bytes"] and blob(data) == record["gitBlobSha"] and digest(data) == record["sha256"]
 
           def verify_schema_inventory():
-              models = re.findall(r"^model\s+([A-Za-z][A-Za-z0-9_]*)\s*\{", (root / inputs["prismaFormatPath"]).read_text(), re.M)
-              assert len(models) == len(set(models)) == 291 and sorted(models) == inputs["prismaModels"]
+              declarations = re.findall(r"^(model|enum|generator|datasource)\s+([A-Za-z][A-Za-z0-9_]*)\s*\{", (root / inputs["prismaFormatPath"]).read_text(), re.M)
+              assert len(declarations) == len({name for _, name in declarations}) == 291
+              assert {kind: sum(actual == kind for actual, _ in declarations) for kind in ("model", "enum", "generator", "datasource")} == {"model": 193, "enum": 96, "generator": 1, "datasource": 1}
+              assert sorted(kind + " " + name for kind, name in declarations) == inputs["prismaDeclarations"]
+              models = [name for kind, name in declarations if kind == "model"]
+              assert len(models) == len(set(models)) == 193 and sorted(models) == inputs["prismaModels"]
               for record in inputs["migrationInventory"]:
                   assert source_record(record["path"]) == inputs["original"][record["path"]]
               assert len(inputs["migrationInventory"]) == 180
@@ -1361,7 +1373,7 @@ jobs:
               "declaredFileCount": 112, "formatFileCount": 110, "immutableLeavesOutsideDeclaredLocksAndBundle": 5184,
               "prismaFormatPath": inputs["prismaFormatPath"],
               "immutableDeclaredPaths": inputs["immutableDeclaredPaths"], "immutableNativeLeafCount": 5185,
-              "nativeLockPaths": inputs["nativeLockPaths"], "migrationCount": 180, "prismaModelCount": 291,
+              "nativeLockPaths": inputs["nativeLockPaths"], "migrationCount": 180, "prismaModelCount": 193, "prismaEnumCount": 96, "prismaDeclarationCount": 291,
               "producerSourceCustody": "passed", "producerRevision": inputs["producer"]["revision"],
               "generatedBundleChanged": generated_changed,
               "original": inputs["original"], "observed": observed,
@@ -1423,7 +1435,7 @@ jobs:
               "nativeLocks": "passed" if locks_prepared else "not-qualified",
               "sourceLiteralBindings": "passed" if bindings_prepared else "not-qualified",
               "nativeNextMetadata": "passed" if next_prepared else "not-qualified",
-              "producerSourceCustody": "passed", "migrationCount": 180, "prismaModelCount": 291,
+              "producerSourceCustody": "passed", "migrationCount": 180, "prismaModelCount": 193, "prismaEnumCount": 96, "prismaDeclarationCount": 291,
               "prismaFormatPath": inputs["prismaFormatPath"],
               "generatedBundleChanged": generated_changed, "PostgreSQL": "not-run",
               "owningUnitFiles": "passed" if unit_passed else "not-qualified",
@@ -1504,7 +1516,8 @@ jobs:
           assert manifest['inputMode'] == 'verify-only' and manifest['sourceBlobCount'] == 5299
           assert manifest['declaredFileCount'] == 112 and manifest['formatFileCount'] == 110
           assert manifest['nativeLocks'] == manifest['sourceLiteralBindings'] == manifest['nativeNextMetadata'] == manifest['producerSourceCustody'] == 'passed'
-          assert manifest['migrationCount'] == 180 and manifest['prismaModelCount'] == 291
+          assert manifest['migrationCount'] == 180 and manifest['prismaModelCount'] == 193
+          assert manifest['prismaEnumCount'] == 96 and manifest['prismaDeclarationCount'] == 291
           assert manifest['actualHost'] == {'centralWeb': 19, 'worker': 7, 'nativeWebBaseline': 1, 'status': 'not-run'}
           assert manifest['R5PostgreSQL'] == {'count': 15, 'status': 'not-run', 'owner': 'scripts/identity-r0-e2e/actual-host-ci.ts'}
           assert manifest['prismaFormatPath'] == os.environ['PRISMA_FORMAT_PATH']
