@@ -70,8 +70,22 @@ void test("human admission pins proof separately from renewable status observati
     40_000,
     40_200,
   );
-  assert.equal(newer.statusDeadlineMonotonicMs, 90_100);
+  assert.equal(newer.statusDeadlineMonotonicMs, 90_000);
   assert.equal(newer.proofDeadlineMonotonicMs, original.proofDeadlineMonotonicMs);
+  // A response observed much later than request start spends this request's
+  // validity budget even while its source deadline and human proof remain live.
+  const delayedStatus = status({
+    observedAt: "2026-11-28T00:00:40Z",
+    validUntil: "2026-11-28T00:01:35Z",
+  });
+  const delayed = observeConsumerStatus(original, delayedStatus, policy, 1_000, 40_200);
+  assert.equal(delayed.statusDeadlineMonotonicMs, 51_000);
+  assert.equal(delayed.proofDeadlineMonotonicMs, original.proofDeadlineMonotonicMs);
+  assert.equal(
+    observeConsumerStatus(original, delayedStatus, policy, 1_000, 50_999).statusDeadlineMonotonicMs,
+    51_000,
+  );
+  rejects(() => observeConsumerStatus(original, delayedStatus, policy, 1_000, 51_000));
   rejects(() => observeConsumerStatus(original, status(), policy, 60_000, 60_100));
   rejects(() =>
     observeConsumerStatus(

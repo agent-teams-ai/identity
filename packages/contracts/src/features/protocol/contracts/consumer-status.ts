@@ -258,6 +258,9 @@ export function observeConsumerStatus(
   }
   const statusDeadlineMonotonicMs = Math.min(
     session.proofDeadlineMonotonicMs,
+    requestStartedMonotonicMs +
+      (bounds.validUntilMs - bounds.observedMs) -
+      policy.clockUncertaintyMs,
     session.clockAnchorRequestStartedMonotonicMs +
       bounds.validUntilMs -
       session.clockAnchorObservedAtMs -
