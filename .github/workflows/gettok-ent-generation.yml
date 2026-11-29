@@ -1,0 +1,97 @@
+# Generates the canonical GetTok Ent field delta without changing its toolchain.
+name: GetTok canonical Ent generation
+
+on:
+  push:
+    branches: [qualification/gettok-ent-20261129]
+    paths: [.github/workflows/gettok-ent-generation.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gettok-ent-generation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate the canonical Ent model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOTOOLCHAIN: local
+      GOWORK: "off"
+      GOFLAGS: -p=2
+      GOMAXPROCS: "2"
+      GOGC: "50"
+    steps:
+      - name: Check out the exact canonical source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: get-tok/get-tok
+          ref: 4ced45bb1854eb3296015fb4b092b64a8c263b46
+          persist-credentials: false
+      - name: Install the existing GetTok Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.4"
+          check-latest: false
+          cache: false
+      - name: Generate and verify the bounded field delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 4ced45bb1854eb3296015fb4b092b64a8c263b46
+          test "$(git hash-object backend/ent/schema/user.go)" = c302341d21e648fe4bec0e3f73c89aeadca1b248
+          test -z "$(git status --porcelain)"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          path = Path('backend/ent/schema/user.go')
+          raw = path.read_bytes()
+          needle = b'\t\t// Global account role.\n'
+          addition = (b'\t\t// This sticky authentication fence is activated with the central binding.\n'
+              b'\t\t// Generic profile updates cannot restore legacy human credential authority.\n'
+              b'\t\tfield.Bool("central_managed").Default(false).Immutable(),\n')
+          assert raw.count(needle) == 1
+          result = raw.replace(needle, addition + needle, 1)
+          assert hashlib.sha1(b'blob ' + str(len(result)).encode() + b'\0' + result).hexdigest() == '82bc7fa4ce46fa37552b47bc2210cc4186d6962e'
+          path.write_bytes(result)
+          PY
+          test "$(go version)" = 'go version go1.27.4 linux/amd64'
+          test "$(cd backend && go list -m entgo.io/ent)" = 'entgo.io/ent v0.14.5'
+          (cd backend && go generate ./ent)
+          git diff --check
+          git diff --exit-code -- backend/go.mod
+          test -z "$(git ls-files --others --exclude-standard)"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, subprocess
+          expected = {'backend/ent/schema/user.go','backend/ent/migrate/schema.go','backend/ent/mutation.go','backend/ent/runtime/runtime.go','backend/ent/user.go','backend/ent/user/user.go','backend/ent/user/where.go','backend/ent/user_create.go'}
+          changed = set(subprocess.check_output(['git','diff','--name-only'],text=True).splitlines())
+          unexpected = changed - expected - {'backend/go.sum'}
+          missing = expected - changed
+          out = Path('ent-generation-evidence')
+          out.mkdir(exist_ok=False)
+          entries = []
+          for name in sorted(changed):
+              raw = Path(name).read_bytes()
+              dest = out/'files'/name
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              dest.write_bytes(raw)
+              entries.append({'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'gitBlob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()})
+          (out/'ent.patch').write_bytes(subprocess.check_output(['git','diff','--binary','--','backend/ent']))
+          (out/'generator-go-sum.patch').write_bytes(subprocess.check_output(['git','diff','--binary','--','backend/go.sum']))
+          receipt = {'repository':'get-tok/get-tok','base':'4ced45bb1854eb3296015fb4b092b64a8c263b46','schemaPath':'backend/ent/schema/user.go','schemaBefore':'c302341d21e648fe4bec0e3f73c89aeadca1b248','schemaAfter':'82bc7fa4ce46fa37552b47bc2210cc4186d6962e','command':'(cd backend && go generate ./ent)','goVersion':subprocess.check_output(['go','version'],text=True).strip(),'entVersion':subprocess.check_output(['go','list','-m','-f','{{.Version}}','entgo.io/ent'],cwd='backend',text=True).strip(),'scope':'Ent generation only; no Wire, tests, native SSO or runtime acceptance claim','unexpectedChangedPaths':sorted(unexpected),'missingExpectedChangedPaths':sorted(missing),'files':entries}
+          (out/'manifest.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          assert not unexpected, sorted(unexpected)
+          assert not missing, sorted(missing)
+          PY
+      - name: Retain the generated source and manifest
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: gettok-canonical-ent-4ced45bb
+          path: ent-generation-evidence/
+          if-no-files-found: error
+          retention-days: 14
