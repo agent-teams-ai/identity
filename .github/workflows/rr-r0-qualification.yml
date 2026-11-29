@@ -402,7 +402,7 @@ jobs:
               if facts["exitCode"] != 0:
                   # Compilation/format diagnostics contain public source only. Runtime
                   # test failures are represented by closed case/stack metadata below.
-                  if name in {"format-check", "auth-build", "outbox-build", "installation-build", "shared-build", "database-build", "auth-strict", "installation-strict", "web-strict", "changed-lint", "architecture"}:
+                  if name in {"format-check", "auth-build", "outbox-build", "installation-build", "shared-build", "database-build", "auth-strict", "installation-strict", "web-strict", "changed-lint", "architecture", "prisma-native-engines", "offline-prisma-generate", "prisma-schema-validate"}:
                       diagnostic = data.decode("utf8", errors="replace")
                       assert len(diagnostic.encode()) <= 262144
                       record["publicSourceDiagnostic"] = diagnostic
@@ -603,6 +603,7 @@ jobs:
               compiler = json.loads((root / "scripts/local-checks/native/node_modules/typescript-native/package.json").read_bytes())
               assert compiler["name"] == "typescript" and compiler["version"] == "7.0.2"
               versions["typescript-native"] = compiler["version"]
+              phase("prisma-native-engines", [pnpm, "rebuild", "@prisma/engines", "prisma", "esbuild"], 300)
               phase("offline-prisma-generate", [pnpm, "db:generate:offline"], 300)
               phase("prisma-schema-validate", [pnpm, "--filter", "@reviewrouter/platform-db", "exec", "prisma", "validate", "--config", "prisma.config.ts"], 120)
               phase("shared-build", [pnpm, "--filter", "@reviewrouter/shared", "build"], 300, True)
@@ -737,7 +738,7 @@ jobs:
 
           phase_names = [
               "node-version", "pnpm-version", "baseline-frozen-install", "native-importer-lock", "importer-lock-only-guard",
-              "candidate-frozen-install", "format-check", "native-compiler-prepare", "offline-prisma-generate", "prisma-schema-validate",
+              "candidate-frozen-install", "format-check", "native-compiler-prepare", "prisma-native-engines", "offline-prisma-generate", "prisma-schema-validate",
               "shared-build", "database-build", "auth-build", "outbox-build", "installation-build", "web-typegen", "auth-strict", "installation-strict", "web-strict", "changed-lint", "architecture",
               "postgres-before", "webhook-database-create", "selected-tests", "webhook-database-drop", "postgres-after", "diff-check", "final-format-check",
           ]
