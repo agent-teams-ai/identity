@@ -1,23 +1,8 @@
-name: Identity Contract Candidate Artifacts
+# Fixed reviewed H2 producer inputs: immutable overlay, digest and closed path census.
+# Native/formatter outputs are candidates until independently reviewed.
+name: Identity Producer Native Materialization
 
 on:
-  pull_request:
-    paths:
-      - ".github/workflows/identity-contract-candidate.yml"
-      - ".node-version"
-      - ".npmrc"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "tools/contract-generation.ts"
-      - "tools/generate-contracts.ts"
-      - "packages/contracts/package.json"
-      - "packages/contracts/buf.yaml"
-      - "packages/contracts/buf.gen.yaml"
-      - "packages/contracts/buf.lock"
-      - "packages/contracts/proto/**"
-      - "packages/contracts/gen/go/go.mod"
-      - "packages/contracts/gen/go/go.sum"
   push:
     branches: [qualification/identity-contract-candidate-20261128]
 
@@ -25,24 +10,825 @@ permissions:
   contents: read
 
 concurrency:
-  group: identity-contract-candidate-${{ github.ref }}
-  cancel-in-progress: true
+  group: identity-terminal-preflight-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  candidate:
-    name: Generate reviewable contract candidates
+  materialize:
+    if: github.repository == 'agent-teams-ai/identity'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     env:
       GOTOOLCHAIN: local
       GOWORK: "off"
-      SOURCE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+      GOFLAGS: -mod=readonly
+      SOURCE_REVISION: edc8337029624e5622bb4ec073ed0f4ac723b6dd
+      SOURCE_TREE: 4512230054b7cc1cc7484ea303efb21f4f0f0996
+      HELPER_REVISION: ${{ github.sha }}
+      CANDIDATE_BLOB_SHA: 6e0c0de92da5f44565bbfadb5b7627a3c8f0f5ad
+      CANDIDATE_SHA256: 66748c76859c1eadd55a8231030e561c3b4a3fba013a8bcdc5c4f9b045c5cdb0
+      CANDIDATE_PATHS: |
+        apps/server/package.json
+        apps/server/src/composition/configuration.ts
+        apps/server/src/composition/event-delivery.ts
+        apps/server/src/composition/server.root.ts
+        apps/server/tests/features/http/event-delivery.test.ts
+        apps/server/tests/features/http/gettok-consumer.native.ts
+        apps/server/tests/features/http/native-nats-process.ts
+        apps/server/tests/features/http/native-nats.ts
+        apps/server/tests/features/http/provider-session-control.native.ts
+        architecture/foundation/feature-modules.json
+        architecture/foundation/source-dependencies.yaml
+        architecture/testing/node-test-execution.json
+        deploy/keycloak/README.md
+        docs/operations/lifecycle-delivery.md
+        packages/contracts/README.md
+        packages/contracts/gen/go/identity/v1/identity_vectors_test.go
+        packages/contracts/gen/go/testdata/account-lifecycle-v1.json
+        packages/contracts/proto/identity/v1/identity.proto
+        packages/contracts/src/index.ts
+        packages/contracts/tests/features/protocol/wire.test.ts
+        packages/identity/package.json
+        packages/identity/src/composition/identity.declaration.ts
+        packages/identity/src/composition/identity.module.ts
+        packages/identity/src/composition/identity.root.ts
+        packages/identity/src/features/account/adapters/inbound/direct-event-delivery.ts
+        packages/identity/src/features/account/adapters/outbound/jetstream-events.ts
+        packages/identity/src/features/account/composition/account.contracts.ts
+        packages/identity/src/features/account/composition/account.declaration.ts
+        packages/identity/src/features/account/composition/account.module.ts
+        packages/identity/src/features/account/contracts/events.ts
+        packages/identity/src/index.ts
+        pnpm-workspace.yaml
+        tools/check-contracts.ts
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the exact accepted producer baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          repository: agent-teams-ai/identity
+          ref: edc8337029624e5622bb4ec073ed0f4ac723b6dd
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1; fixed bootstrap
+      - name: Bind all source bytes before installing or applying the candidate
+        id: source
+        shell: bash
+        env:
+          CANDIDATE_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/identity-materializer"
+          cat > "$RUNNER_TEMP/identity-materializer/custody.py" <<'PY'
+          import base64, hashlib, json, os, pathlib, re, selectors, signal, stat, subprocess, sys, time
+          
+          ROOT = pathlib.Path.cwd()
+          TEMP = pathlib.Path(os.environ["RUNNER_TEMP"]) / "identity-materializer"
+          OUT = TEMP / "artifact"
+          STATE = TEMP / "state.json"
+          GENERATED = [
+              "packages/contracts/src/features/protocol/contracts/gen/identity/v1/identity_pb.ts",
+              "packages/contracts/gen/go/identity/v1/identity.pb.go",
+              "packages/contracts/gen/go/identity/v1/identityv1connect/identity.connect.go",
+          ]
+          TOPOLOGY = "architecture/foundation/quality-source-topology.json"
+          INPUTS = "architecture/format/native-inputs.json"
+          LOCK = "pnpm-lock.yaml"
+          NATIVE = [*GENERATED, TOPOLOGY, INPUTS, LOCK]
+          PROTO = "packages/contracts/proto/identity/v1/identity.proto"
+          GO_VECTOR = "packages/contracts/gen/go/identity/v1/identity_vectors_test.go"
+          SUPPORTED = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".json", ".jsonc", ".yaml", ".yml", ".md"}
+          SYNTAX = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
+          PROTECTED = {
+              ".node-version", ".npmrc", "toolchain.config.json",
+              "tools/contract-generation.ts", "tools/generate-contracts.ts",
+              "tools/project-topology.ts", "tools/clean-build.ts",
+              "tools/build-evidence.ts", "tools/record-build-evidence.ts",
+              "packages/contracts/package.json", "packages/contracts/buf.yaml",
+              "packages/contracts/buf.gen.yaml", "packages/contracts/gen/go/go.mod",
+              "packages/contracts/gen/go/go.sum",
+          }
+          PHASES = [
+              "baseline-install", "apply-reviewed-overlay", "declared-dependencies",
+              "native-lock", "lock-boundaries", "frozen-install", "tool-pins",
+              "go-generators", "native-schema-format", "data-format", "generator-inputs", "contract-generation",
+              "native-descriptor", "source-fix",
+              "public-topology", "topology-format", "contracts-check", "native-input-candidate", "native-build",
+              "literal-format", "static-checks",
+              "format-authority-controls", "repository-format",
+          ]
+          
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+          
+          def blob(data):
+              return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
+          
+          def tree_hash(entries):
+              root = {}
+              for item in entries:
+                  parts = item["path"].split("/")
+                  node = root
+                  for part in parts[:-1]:
+                      node = node.setdefault(part, {})
+                  assert parts[-1] not in node
+                  node[parts[-1]] = item["gitBlobSha"]
+              def digest(node):
+                  rows = []
+                  for name, item in node.items():
+                      is_tree = isinstance(item, dict)
+                      rows.append(((name + ("/" if is_tree else "")).encode("utf-8"),
+                                   ("40000" if is_tree else "100644").encode("ascii") + b" " +
+                                   name.encode("utf-8") + b"\0" + bytes.fromhex(digest(item) if is_tree else item)))
+                  content = b"".join(item for _, item in sorted(rows))
+                  return hashlib.sha1(b"tree " + str(len(content)).encode("ascii") + b"\0" + content).hexdigest()
+              return digest(root)
+          
+          def encode(value):
+              return (json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+          
+          def save(path, value):
+              path.write_bytes(encode(value))
+          
+          def safe_path(path):
+              assert isinstance(path, str) and re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", path)
+              assert all(part not in ("", ".", "..") for part in path.split("/"))
+              assert path == "package.json" or path == "pnpm-workspace.yaml" or path.startswith(
+                  ("apps/", "packages/", "architecture/", "tools/", "docs/", "deploy/", ".github/"))
+          
+          def source_bytes(path, limit=1048576):
+              target = ROOT / path
+              for parent in (target, *target.parents):
+                  if parent == ROOT.parent:
+                      break
+                  assert not parent.is_symlink(), "Source symlink"
+              info = target.stat()
+              assert stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+              assert not (info.st_mode & 0o111) and info.st_size <= limit
+              return target.read_bytes()
+          
+          def row(path, data):
+              return {"path": path, "mode": "100644", "gitBlobSha": blob(data),
+                      "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+          
+          def baseline():
+              assert git("rev-parse", "HEAD").decode().strip() == os.environ["SOURCE_REVISION"]
+              assert git("rev-parse", "HEAD^{tree}").decode().strip() == os.environ["SOURCE_TREE"]
+              assert not git("status", "--porcelain=v1", "--untracked-files=all")
+              entries = []
+              for item in git("ls-tree", "-rz", "--full-tree", "HEAD").split(b"\0"):
+                  if not item:
+                      continue
+                  metadata, name = item.split(b"\t", 1)
+                  mode, kind, expected = metadata.decode("ascii").split()
+                  path = name.decode("utf-8")
+                  assert mode == "100644" and kind == "blob"
+                  data = source_bytes(path)
+                  assert blob(data) == expected
+                  entries.append(row(path, data))
+              assert len(entries) == 194 and sum(item["bytes"] for item in entries) <= 16777216
+              return sorted(entries, key=lambda item: item["path"])
+          
+          def bind():
+              assert re.fullmatch(r"[0-9a-f]{40}", os.environ["CANDIDATE_BLOB_SHA"])
+              assert re.fullmatch(r"[0-9a-f]{64}", os.environ["CANDIDATE_SHA256"])
+              assert re.fullmatch(r"[0-9a-f]{40}", os.environ["HELPER_REVISION"])
+              TEMP.mkdir(exist_ok=True)
+              OUT.mkdir()
+              (OUT / "logs").mkdir()
+              original = baseline()
+              response = json.loads((TEMP / "blob-response.json").read_bytes())
+              assert response["sha"] == os.environ["CANDIDATE_BLOB_SHA"] and response["encoding"] == "base64"
+              payload = base64.b64decode("".join(response["content"].split()), validate=True)
+              assert 0 < len(payload) <= 2097152 and response["size"] == len(payload)
+              assert blob(payload) == os.environ["CANDIDATE_BLOB_SHA"]
+              assert hashlib.sha256(payload).hexdigest() == os.environ["CANDIDATE_SHA256"]
+              envelope = json.loads(payload.decode("utf-8"))
+              assert set(envelope) == {"manifest", "manifestSha256", "payload"}
+              manifest = envelope["manifest"]
+              assert hashlib.sha256(encode(manifest)[:-1]).hexdigest() == envelope["manifestSha256"]
+              assert manifest["repository"] == "agent-teams-ai/identity"
+              assert manifest["baseCommit"] == os.environ["SOURCE_REVISION"]
+              assert manifest["baseTree"] == os.environ["SOURCE_TREE"] and manifest["baseBlobCount"] == 194
+              assert set(manifest["pendingNativeOutputs"]) == set(NATIVE)
+              value = envelope["payload"]
+              assert set(value) == {"repository", "baseCommit", "files"}
+              assert value["repository"] == "agent-teams-ai/identity"
+              assert value["baseCommit"] == os.environ["SOURCE_REVISION"]
+              paths = os.environ["CANDIDATE_PATHS"].splitlines()
+              assert 1 <= len(paths) <= 80 and len(paths) == len(set(paths))
+              assert len(paths) == len({path.lower() for path in paths})
+              for path in paths:
+                  safe_path(path)
+              assert not set(paths).intersection(NATIVE + list(PROTECTED))
+              files = value["files"]
+              assert isinstance(files, list) and len(files) == len(paths)
+              assert {item["path"] for item in files} == set(paths)
+              by_path = {item["path"]: item for item in original}
+              authored = []
+              declared = {item["path"]: item for item in manifest["files"]}
+              assert len(declared) == len(manifest["files"]) == len(paths) and set(declared) == set(paths)
+              for item in files:
+                  assert set(item) == {"path", "oldBlobSha", "content"}
+                  path = item["path"]
+                  assert isinstance(item["content"], str)
+                  data = item["content"].encode("utf-8")
+                  assert b"\0" not in data and len(data) <= 262144
+                  old = by_path.get(path)
+                  assert item["oldBlobSha"] == (None if old is None else old["gitBlobSha"])
+                  if old is None:
+                      assert not (ROOT / path).exists()
+                  # Check every parent before any candidate write.
+                  for parent in (ROOT / path, *(ROOT / path).parents):
+                      if parent == ROOT.parent:
+                          break
+                      assert not parent.is_symlink()
+                  observed = row(path, data)
+                  asserted = declared[path]
+                  assert asserted["repository"] == value["repository"] and asserted["baseCommit"] == value["baseCommit"]
+                  assert asserted["oldBlobSha"] == item["oldBlobSha"] and asserted.get("mode", "100644") == "100644"
+                  assert asserted["blobSha"] == observed["gitBlobSha"]
+                  assert asserted["sha256"] == observed["sha256"] and asserted["bytes"] == observed["bytes"]
+                  authored.append({**observed, "oldBlobSha": item["oldBlobSha"]})
+              assert PROTO in paths and GO_VECTOR in paths
+              assert {"packages/identity/package.json", "apps/server/package.json", "pnpm-workspace.yaml"}.issubset(paths)
+              before = {item["path"]: item for item in original}
+              projected = {**before, **{item["path"]: {k: v for k, v in item.items() if k != "oldBlobSha"} for item in authored}}
+              assert len(projected) == manifest["sourceBlobCount"]
+              assert len(set(before) - set(paths)) == manifest["unchangedBaseBlobCount"]
+              assert tree_hash(original) == os.environ["SOURCE_TREE"]
+              assert tree_hash(projected.values()) == manifest["preNativeTree"]
+              syntax = sorted(path for path in paths if pathlib.PurePosixPath(path).suffix in SYNTAX)
+              literal = sorted(path for path in [*paths, TOPOLOGY, INPUTS]
+                               if pathlib.PurePosixPath(path).suffix in SUPPORTED)
+              assert syntax and len(literal) == len(set(literal))
+              data_paths = sorted(set(literal) - set(syntax) - {INPUTS, TOPOLOGY})
+              native_paths = [PROTO, GO_VECTOR]
+              assert all(path in syntax or path in data_paths or path in native_paths for path in paths)
+              document = {
+                  "schemaVersion": 1, "repository": value["repository"],
+                  "sourceRevision": os.environ["SOURCE_REVISION"], "sourceTree": os.environ["SOURCE_TREE"],
+                  "helperRevision": os.environ["HELPER_REVISION"],
+                  "candidateBlobSha": os.environ["CANDIDATE_BLOB_SHA"],
+                  "candidateSha256": os.environ["CANDIDATE_SHA256"],
+                  "reviewManifestSha256": envelope["manifestSha256"], "preNativeTree": manifest["preNativeTree"],
+                  "sourceInputs": original, "authoredInputs": sorted(authored, key=lambda item: item["path"]),
+                  "candidateInputs": sorted(projected.values(), key=lambda item: item["path"]),
+                  "authoredPaths": sorted(paths), "syntaxPaths": syntax, "literalPaths": literal,
+                  "dataPaths": data_paths, "nativePaths": native_paths,
+                  "nativeOutputPaths": sorted(NATIVE),
+              }
+              save(STATE, document)
+              save(OUT / "source-inputs.json", document)
+              (TEMP / "reviewed-payload.json").write_bytes(payload)
+              selected = ["package.json", "pnpm-workspace.yaml", LOCK, INPUTS,
+                          "packages/identity/package.json", "apps/server/package.json", "packages/contracts/package.json"]
+              save(TEMP / "baseline-owner-inputs.json", {path: source_bytes(path).decode("utf-8") for path in selected})
+              (TEMP / "phases.tsv").write_text("")
+              save(TEMP / "phase-inventory.json", PHASES)
+          
+          def overlay():
+              state = json.loads(STATE.read_bytes())
+              assert baseline() == state["sourceInputs"]
+              value = json.loads((TEMP / "reviewed-payload.json").read_bytes())["payload"]
+              # All original blob, mode and path guards were checked again above, before mutation.
+              for item in value["files"]:
+                  target = ROOT / item["path"]
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(item["content"].encode("utf-8"))
+                  target.chmod(0o644)
+              for item in state["candidateInputs"]:
+                  assert row(item["path"], source_bytes(item["path"])) == item
+              assert sorted(filter(None, git("ls-files", "--others", "--exclude-standard").decode().splitlines())) == sorted(
+                  item["path"] for item in state["authoredInputs"] if item["oldBlobSha"] is None)
+          
+          def capture_command():
+              name, budget_text, *command = sys.argv[2:]
+              assert name in PHASES and command
+              assert re.fullmatch(r"[1-9][0-9]{0,2}s", budget_text)
+              budget = int(budget_text[:-1])
+              assert budget <= 480
+              limit = 262144
+              process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+              assert process.stdout is not None and process.pid > 1
+              reader = selectors.DefaultSelector()
+              os.set_blocking(process.stdout.fileno(), False)
+              reader.register(process.stdout, selectors.EVENT_READ)
+              captured = bytearray()
+              observed = 0
+              output_eof = False
+              overflow = False
+              timed_out = False
+              forced = False
+              group_drained = False
+              reason = None
+              term_at = None
+              kill_at = None
+              leader_deadline = None
+              deadline = time.monotonic() + budget
+          
+              def group_exists():
+                  try:
+                      os.killpg(process.pid, 0)
+                      return True
+                  except ProcessLookupError:
+                      return False
+          
+              def signal_owned(value):
+                  try:
+                      os.killpg(process.pid, value)
+                  except ProcessLookupError:
+                      pass
+          
+              try:
+                  while True:
+                      now = time.monotonic()
+                      code = process.poll()
+                      alive = group_exists()
+                      if code is not None and not alive and output_eof:
+                          group_drained = True
+                          break
+                      if code is not None and leader_deadline is None:
+                          leader_deadline = now + 5
+                      if now >= deadline and reason is None:
+                          timed_out = True
+                          reason = "timeout"
+                      if leader_deadline is not None and now >= leader_deadline and reason is None:
+                          reason = "incomplete-command-cleanup"
+                      if reason is not None and term_at is None:
+                          signal_owned(signal.SIGTERM)
+                          term_at = now
+                      if term_at is not None and now - term_at >= 5 and kill_at is None:
+                          signal_owned(signal.SIGKILL)
+                          forced = True
+                          kill_at = now
+                      if kill_at is not None and now - kill_at >= 5:
+                          break
+                      for key, _ in reader.select(0.1):
+                          try:
+                              data = os.read(key.fd, 65536)
+                          except BlockingIOError:
+                              continue
+                          if not data:
+                              output_eof = True
+                              reader.unregister(key.fileobj)
+                              continue
+                          observed += len(data)
+                          remaining = limit - len(captured)
+                          captured.extend(data[:remaining])
+                          if len(data) > remaining:
+                              overflow = True
+                              if reason is None:
+                                  reason = "output-overflow"
+              finally:
+                  # Only the session/group created above is eligible for escalation.
+                  if process.poll() is None or group_exists():
+                      signal_owned(signal.SIGKILL)
+                      forced = True
+                  try:
+                      process.wait(timeout=5)
+                  finally:
+                      drain_deadline = time.monotonic() + 5
+                      while group_exists() and time.monotonic() < drain_deadline:
+                          time.sleep(0.025)
+                      group_drained = not group_exists()
+                      reader.close()
+                      process.stdout.close()
+          
+              code = process.returncode
+              complete = output_eof and observed == len(captured) and not overflow and group_drained and not forced
+              exit_code = (code if code >= 0 else 128 - code) if code is not None else 125
+              if timed_out:
+                  exit_code = 124
+              elif reason is not None or not complete:
+                  exit_code = 125
+              assert 0 <= exit_code <= 255
+              (OUT / "logs" / (name + ".log")).write_bytes(captured)
+              facts_path = TEMP / "capture-facts.json"
+              facts = json.loads(facts_path.read_bytes()) if facts_path.is_file() else {}
+              assert name not in facts
+              facts[name] = {
+                  "exitCode": exit_code, "commandReturnCode": code, "outputComplete": complete,
+                  "capturedBytes": len(captured), "observedBytes": observed, "outputOverflow": overflow,
+                  "timedOut": timed_out, "forcedKill": forced, "ownedGroupDrained": group_drained,
+              }
+              save(facts_path, facts)
+              sys.exit(exit_code)
+          
+          def seal():
+              state = json.loads(STATE.read_bytes())
+              assert git("rev-parse", "HEAD").decode().strip() == state["sourceRevision"]
+              assert git("rev-parse", "HEAD^{tree}").decode().strip() == state["sourceTree"]
+              initial = {item["path"]: item for item in state["candidateInputs"]}
+              before = {item["path"]: item for item in state["sourceInputs"]}
+              output_paths = sorted(set(state["authoredPaths"] + state["nativeOutputPaths"]))
+              allowed_mutations = set(state["syntaxPaths"] + state["dataPaths"] + state["nativePaths"] + state["nativeOutputPaths"])
+              assert set(output_paths) == set(state["authoredPaths"]) | set(NATIVE)
+              phase_rows = []
+              for line in (TEMP / "phases.tsv").read_text().splitlines():
+                  name, code = line.split("\t")
+                  assert name in PHASES and name not in {item["name"] for item in phase_rows}
+                  assert code.isdigit() and 0 <= int(code) <= 255
+                  phase_rows.append({"name": name, "exitCode": int(code)})
+              statuses = {item["name"]: item["exitCode"] for item in phase_rows}
+              facts_path = TEMP / "capture-facts.json"
+              capture_facts = json.loads(facts_path.read_bytes()) if facts_path.is_file() else {}
+              assert set(capture_facts).issubset(statuses)
+              for name, code in statuses.items():
+                  if code == 0:
+                      fact = capture_facts[name]
+                      assert fact["exitCode"] == 0 and fact["outputComplete"] is True
+                      assert fact["ownedGroupDrained"] is True and fact["forcedKill"] is False
+                      assert fact["outputOverflow"] is False and fact["timedOut"] is False
+              overlay_applied = statuses.get("apply-reviewed-overlay") == 0
+              expected = initial if overlay_applied else before
+              assert set(filter(None, git("ls-files", "-z").decode().split("\0"))) == set(before)
+              new_files = sorted(set(expected) - set(before))
+              assert sorted(filter(None, git("ls-files", "--others", "--exclude-standard", "-z").decode().split("\0"))) == new_files
+              final_rows, candidate_files, changed_from_review = [], [], []
+              for path, item in sorted(expected.items()):
+                  data = source_bytes(path)
+                  actual = row(path, data)
+                  final_rows.append(actual)
+                  if actual != item:
+                      assert path in allowed_mutations, "Unowned source mutation"
+                      changed_from_review.append(path)
+                  if path not in allowed_mutations:
+                      assert actual == item
+                  if overlay_applied and path in output_paths:
+                      assert len(data) <= 524288
+                      candidate_files.append({**actual, "oldBlobSha": before.get(path, {}).get("gitBlobSha"),
+                                              "content": data.decode("utf-8")})
+              if overlay_applied:
+                  assert len(candidate_files) == len(output_paths)
+              # Generated byte inventories stay exact: no generator silently adds a fourth binding.
+              expected_generated = set(GENERATED) | {
+                  path for path in expected if path.startswith("packages/contracts/gen/go/")}
+              actual_generated = set()
+              for directory in ("packages/contracts/src/features/protocol/contracts/gen", "packages/contracts/gen/go"):
+                  for path in (ROOT / directory).rglob("*"):
+                      assert not path.is_symlink()
+                      if path.is_file():
+                          actual_generated.add(path.relative_to(ROOT).as_posix())
+              assert actual_generated == expected_generated
+              if (OUT / "topology.raw.json").is_file():
+                  raw = json.loads((OUT / "topology.raw.json").read_bytes())
+                  assert json.loads(source_bytes(TOPOLOGY)) == raw
+                  derived = raw["derivedFrom"]
+                  for item in derived:
+                      assert hashlib.sha256(source_bytes(item["path"])).hexdigest() == item["sha256"]
+              if (ROOT / ".test-build/build-evidence.json").is_file():
+                  evidence = (ROOT / ".test-build/build-evidence.json").read_bytes()
+                  assert len(evidence) <= 1048576
+                  json.loads(evidence)
+                  (OUT / "build-evidence.json").write_bytes(evidence)
+              report_names = ["dependency-inputs.json", "native-lock-delta.json", "tool-pins.json",
+                              "generator-inputs.json", "source-fix.json", "data-format.json", "capture-facts.json",
+                              "native-input-changes.json", "literal-format.json", "topology-provenance.json"]
+              reports = {}
+              for name in report_names:
+                  path = TEMP / name
+                  if path.is_file():
+                      data = path.read_bytes()
+                      assert len(data) <= 1048576
+                      reports[name] = json.loads(data)
+              if "generator-inputs.json" in reports:
+                  for item in reports["generator-inputs.json"]["inputs"]:
+                      assert hashlib.sha256(source_bytes(item["path"])).hexdigest() == item["sha256"]
+              if "literal-format.json" in reports:
+                  literal = reports["literal-format.json"]
+                  if literal["exitCode"] == 0:
+                      assert literal["completed"] is True and literal["sourceBytesUnchanged"] is True
+                      assert literal["requested"] == literal["validated"] == literal["attempted"] == state["literalPaths"]
+              save(OUT / "phases.json", phase_rows)
+              save(OUT / "native-provenance.json", reports)
+              save(OUT / "final-source.json", final_rows)
+              all_pass = [item["name"] for item in phase_rows] == PHASES and all(item["exitCode"] == 0 for item in phase_rows)
+              materialized = os.environ["MATERIALIZE_OUTCOME"] == "success" and all_pass and overlay_applied
+              candidate = {"repository": state["repository"], "baseCommit": state["sourceRevision"], "files": candidate_files}
+              save(OUT / "formatted-candidate.json", candidate)
+              recovery = {
+                  "schemaVersion": 1, "qualification": "producer-materialization-only",
+                  "materialization": "passed" if materialized else "failed",
+                  "nativeE2E": "not-run", "postgresqlTests": "not-run",
+                  "ordinaryRepositoryGates": "not-run", "publication": "not-performed",
+                  "sourceReview": "required-for-native-and-formatted-output",
+                  "source": state, "finalSource": final_rows, "finalTree": tree_hash(final_rows), "phases": phase_rows,
+                  "provenance": reports, "candidate": candidate,
+                  "rawTopology": json.loads((OUT / "topology.raw.json").read_bytes()) if (OUT / "topology.raw.json").is_file() else None,
+              }
+              descriptor = OUT / "descriptor.bin"
+              if descriptor.is_file():
+                  data = descriptor.read_bytes()
+                  assert 0 < len(data) <= 1048576
+                  recovery["descriptor"] = {"encoding": "base64", "data": base64.b64encode(data).decode("ascii"),
+                                            "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+              recovery_bytes = encode(recovery)
+              assert len(recovery_bytes) <= 2097152
+              (OUT / "public-source-recovery.json").write_bytes(recovery_bytes)
+              outputs = []
+              for path in sorted(OUT.rglob("*")):
+                  assert not path.is_symlink()
+                  if not path.is_file():
+                      continue
+                  relative = path.relative_to(OUT).as_posix()
+                  assert relative in {
+                      "source-inputs.json", "topology.raw.json", "descriptor.bin", "build-evidence.json",
+                      "phases.json", "native-provenance.json", "final-source.json",
+                      "formatted-candidate.json", "public-source-recovery.json",
+                  } or (relative.startswith("logs/") and relative[5:-4] in PHASES and relative.endswith(".log"))
+                  data = path.read_bytes()
+                  assert len(data) <= (262144 if relative.startswith("logs/") else 2097152)
+                  outputs.append({"path": relative, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)})
+              manifest = {
+                  "schemaVersion": 1, "repository": state["repository"], "sourceRevision": state["sourceRevision"],
+                  "sourceTree": state["sourceTree"], "helperRevision": state["helperRevision"],
+                  "candidateBlobSha": state["candidateBlobSha"], "candidateSha256": state["candidateSha256"],
+                  "runId": os.environ["GITHUB_RUN_ID"], "runAttempt": os.environ["GITHUB_RUN_ATTEMPT"],
+                  "materialization": "passed" if materialized else "failed",
+                  "sourceCustody": "passed", "finalTree": tree_hash(final_rows), "nativeE2E": "not-run", "postgresqlTests": "not-run",
+                  "ordinaryRepositoryGates": "not-run", "sdkPublication": "not-performed",
+                  "nativeAndFormatterOutputsRequireReview": True, "changedFromReviewedSource": changed_from_review,
+                  "phases": phase_rows, "outputs": outputs,
+              }
+              manifest_bytes = encode(manifest)
+              assert len(manifest_bytes) <= 262144
+              assert sum(item["bytes"] for item in outputs) + len(manifest_bytes) <= 16777216
+              (OUT / "manifest.json").write_bytes(manifest_bytes)
+              digest = hashlib.sha256(recovery_bytes).hexdigest()
+              encoded = base64.b64encode(recovery_bytes).decode("ascii")
+              parts = [encoded[offset:offset + 8192] for offset in range(0, len(encoded), 8192)]
+              metadata = {"file": "public-source-recovery.json", "sha256": digest,
+                          "bytes": len(recovery_bytes), "encoding": "base64", "chunks": len(parts)}
+              print("IDENTITY_NATIVE_MATERIALIZATION_FILE " + json.dumps(metadata, separators=(",", ":")))
+              for index, part in enumerate(parts):
+                  item = {**metadata, "part": index + 1, "data": part}
+                  line = "IDENTITY_NATIVE_MATERIALIZATION_CHUNK " + json.dumps(item, separators=(",", ":"), ensure_ascii=True)
+                  assert len(line.encode("ascii")) <= 16384
+                  print(line)
+              print(json.dumps({"producerMaterialization": manifest["materialization"], "sourceCustody": "passed",
+                                "nativeE2E": "not-run", "ordinaryRepositoryGates": "not-run"}, separators=(",", ":")))
+          
+          {"bind": bind, "overlay": overlay, "capture": capture_command, "seal": seal}[sys.argv[1]]()
+          PY
+          [[ "$CANDIDATE_BLOB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$CANDIDATE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
+            --connect-timeout 10 --max-time 60 --max-filesize 4194304 \
+            -H "Authorization: Bearer $CANDIDATE_READ_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            -H 'X-GitHub-Api-Version: 2022-11-28' \
+            --output "$RUNNER_TEMP/identity-materializer/blob-response.json" \
+            "https://api.github.com/repos/agent-teams-ai/identity/git/blobs/$CANDIDATE_BLOB_SHA"
+          unset CANDIDATE_READ_TOKEN
+          python3 "$RUNNER_TEMP/identity-materializer/custody.py" bind
+          cat > "$RUNNER_TEMP/identity-materializer/native-operations.mjs.txt" <<'JS'
+          import assert from "node:assert/strict";
+          import { createHash } from "node:crypto";
+          import { readFileSync, writeFileSync, realpathSync } from "node:fs";
+          import { createRequire } from "node:module";
+          import { dirname, join, relative } from "node:path";
+          import { spawnSync } from "node:child_process";
+          import { parseDocument } from "yaml";
+          import { fixFiles, formatFilesContractVersion, runCommand } from "stack-toolchain";
+          
+          const root = process.cwd();
+          const temporary = join(process.env.RUNNER_TEMP, "identity-materializer");
+          const state = JSON.parse(readFileSync(join(temporary, "state.json"), "utf8"));
+          const baseline = JSON.parse(readFileSync(join(temporary, "baseline-owner-inputs.json"), "utf8"));
+          const nats = ["@nats-io/jetstream", "@nats-io/transport-node"];
+          const read = (path) => readFileSync(path, "utf8");
+          const json = (path) => JSON.parse(read(path));
+          const digest = (value) => createHash("sha256").update(value).digest("hex");
+          const save = (name, value) => writeFileSync(join(temporary, name), JSON.stringify(value) + "\n");
+          const yaml = (text) => {
+            const document = parseDocument(text, { uniqueKeys: true });
+            assert.deepEqual(document.errors, []);
+            return document.toJS({ maxAliasCount: 0 });
+          };
+          function execute(command, args, cwd = root) {
+            const result = spawnSync(command, args, { cwd, env: process.env, encoding: "utf8", timeout: 90_000, maxBuffer: 1_048_576 });
+            assert.equal(result.error, undefined);
+            assert.equal(result.signal, null);
+            assert.equal(result.status, 0, result.stdout + result.stderr);
+            return result.stdout.trim();
+          }
+          function entriesPreserved(oldValue, currentValue) {
+            for (const [key, value] of Object.entries(oldValue)) {
+              assert.deepEqual(currentValue[key], value, "Existing native graph changed: " + key);
+            }
+          }
+          function owners() {
+            assert.equal(process.versions.node, "26.11.1");
+            assert.equal(execute("pnpm", ["--version"]), "11.20.0");
+            assert.deepEqual(json("package.json"), JSON.parse(baseline["package.json"]));
+            assert.deepEqual(json("packages/contracts/package.json"), JSON.parse(baseline["packages/contracts/package.json"]));
+            const oldCatalog = yaml(baseline["pnpm-workspace.yaml"]);
+            const currentCatalog = yaml(read("pnpm-workspace.yaml"));
+            assert.deepEqual(currentCatalog, {
+              ...oldCatalog, catalog: { ...oldCatalog.catalog, ...Object.fromEntries(nats.map((name) => [name, "3.5.0"])) },
+            });
+            const oldCore = JSON.parse(baseline["packages/identity/package.json"]);
+            assert.deepEqual(json("packages/identity/package.json"), {
+              ...oldCore, dependencies: {
+                ...oldCore.dependencies, "@agent-teams/identity-contracts": "workspace:*", "@bufbuild/protobuf": "catalog:",
+                ...Object.fromEntries(nats.map((name) => [name, "catalog:"])),
+              },
+            });
+            const oldServer = JSON.parse(baseline["apps/server/package.json"]);
+            assert.deepEqual(json("apps/server/package.json"), {
+              ...oldServer, devDependencies: {
+                ...(oldServer.devDependencies ?? {}), ...Object.fromEntries(nats.map((name) => [name, "catalog:"])),
+              },
+            });
+            save("dependency-inputs.json", {
+              scope: "reviewed-declarations-only", packageManager: "pnpm@11.20.0",
+              newCatalog: Object.fromEntries(nats.map((name) => [name, "3.5.0"])),
+              runtimeOwner: "packages/identity", testOwner: "apps/server",
+              sourceHashes: ["package.json", "pnpm-workspace.yaml", "packages/identity/package.json", "apps/server/package.json", "packages/contracts/package.json"]
+                .map((path) => ({ path, sha256: digest(readFileSync(path)) })),
+            });
+          }
+          function lockBoundaries() {
+            owners();
+            const previous = yaml(baseline["pnpm-lock.yaml"]);
+            const current = yaml(read("pnpm-lock.yaml"));
+            assert.equal(current.lockfileVersion, "9.0");
+            assert.deepEqual(Object.keys(current).sort(), Object.keys(previous).sort());
+            for (const [key, value] of Object.entries(previous)) {
+              if (!["catalogs", "importers", "packages", "snapshots"].includes(key)) assert.deepEqual(current[key], value);
+            }
+            assert.deepEqual(current.catalogs, {
+              ...previous.catalogs,
+              default: { ...previous.catalogs.default, ...Object.fromEntries(nats.map((name) => [name, { specifier: "3.5.0", version: "3.5.0" }])) },
+            });
+            const natsEntries = Object.fromEntries(nats.map((name) => [name, { specifier: "catalog:", version: "3.5.0" }]));
+            assert.deepEqual(current.importers, {
+              ...previous.importers,
+              "packages/identity": {
+                ...previous.importers["packages/identity"],
+                dependencies: {
+                  ...previous.importers["packages/identity"].dependencies,
+                  "@agent-teams/identity-contracts": { specifier: "workspace:*", version: "link:../contracts" },
+                  "@bufbuild/protobuf": previous.importers["packages/contracts"].dependencies["@bufbuild/protobuf"],
+                  ...natsEntries,
+                },
+              },
+              "apps/server": { ...previous.importers["apps/server"], devDependencies: natsEntries },
+            });
+            entriesPreserved(previous.packages, current.packages);
+            entriesPreserved(previous.snapshots, current.snapshots);
+            const addedPackages = Object.fromEntries(Object.entries(current.packages).filter(([key]) => !(key in previous.packages)));
+            const addedSnapshots = Object.fromEntries(Object.entries(current.snapshots).filter(([key]) => !(key in previous.snapshots)));
+            for (const name of nats) {
+              assert.match(addedPackages[name + "@3.5.0"].resolution.integrity, /^sha512-[A-Za-z0-9+/=]+$/u);
+            }
+            for (const value of Object.values(addedPackages)) assert.match(value.resolution.integrity, /^sha512-[A-Za-z0-9+/=]+$/u);
+            save("native-lock-delta.json", {
+              beforeSha256: digest(baseline["pnpm-lock.yaml"]), afterSha256: digest(readFileSync("pnpm-lock.yaml")),
+              existingPackagesPreserved: Object.keys(previous.packages).length,
+              existingSnapshotsPreserved: Object.keys(previous.snapshots).length,
+              addedPackages, addedSnapshots, nativeDependencyOutputsRequireReview: true,
+            });
+          }
+          function tools() {
+            owners();
+            const packages = {
+              "stack-toolchain": "0.3.1", "@agent-teams/engineering-foundation": "4.0.2",
+              "@agent-teams/feature-module-standard": "0.4.3", "@bufbuild/buf": "1.75.0", "@bufbuild/protoc-gen-es": "2.17.0",
+            };
+            for (const [name, version] of Object.entries(packages)) {
+              assert.equal(json(join("node_modules", name, "package.json")).version, version);
+            }
+            for (const directory of ["packages/identity", "apps/server"]) {
+              for (const name of nats) assert.equal(json(join(directory, "node_modules", name, "package.json")).version, "3.5.0");
+            }
+            const go = execute("go", ["version"]);
+            assert.match(go, /^go version go1\.27\.4 /u);
+            assert.equal(execute(join(root, "node_modules/.bin/buf"), ["--version"]), "1.75.0");
+            const pins = json(join("node_modules", "stack-toolchain", "toolchain-manifest.json"));
+            assert.equal(pins.oxfmt, "0.74.0");
+            save("tool-pins.json", { node: process.versions.node, pnpm: "11.20.0", go, packages, natsVersion: "3.5.0", stackPins: pins });
+          }
+          function nativeSchemaFormat() {
+            execute(join(root, "node_modules/.bin/buf"), ["format", "--write"], join(root, "packages/contracts"));
+            execute("gofmt", ["-w", "packages/contracts/gen/go/identity/v1/identity_vectors_test.go"]);
+          }
+          function descriptor() {
+            execute(join(root, "node_modules/.bin/buf"), ["build", "--output", join(temporary, "artifact/descriptor.bin")], join(root, "packages/contracts"));
+          }
+          function generatorInputs() {
+            const paths = [
+              ".node-version", ".npmrc", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml",
+              "tools/contract-generation.ts", "tools/generate-contracts.ts", "packages/contracts/package.json",
+              "packages/contracts/buf.yaml", "packages/contracts/buf.gen.yaml",
+              "packages/contracts/proto/identity/v1/identity.proto",
+              "packages/contracts/gen/go/go.mod", "packages/contracts/gen/go/go.sum",
+            ];
+            assert.equal(execute("protoc-gen-go", ["--version"]), "protoc-gen-go v1.36.12");
+            assert.equal(execute("protoc-gen-connect-go", ["--version"]), "1.21.1");
+            save("generator-inputs.json", {
+              producer: "declared contracts:generate", inputs: paths.map((path) => ({ path, sha256: digest(readFileSync(path)) })),
+              nativeGenerators: { go: "1.36.12", connectGo: "1.21.1", es: "2.17.0", buf: "1.75.0" },
+              outputs: state.nativeOutputPaths.filter((path) => path.includes("/identity.pb.go") || path.endsWith("/identity.connect.go") || path.endsWith("/identity_pb.ts")),
+              vectors: "handwritten-reviewed-inputs", publicSurface: "handwritten-reviewed-inputs",
+            });
+          }
+          async function sourceFix() {
+            const report = await fixFiles({
+              cwd: root, signal: AbortSignal.timeout(120_000), budgetMs: 120_000, files: state.syntaxPaths,
+            });
+            const detail = report.details;
+            save("source-fix.json", {
+              exitCode: report.exitCode, requested: detail.requested, attempted: detail.attempted,
+              changed: detail.changed, completed: detail.completed, sourceObservationComplete: detail.sourceObservationComplete,
+            });
+            assert.equal(report.exitCode, 0);
+            assert.equal(detail.completed, true);
+            assert.equal(detail.sourceObservationComplete, true);
+            assert.deepEqual(detail.requested, state.syntaxPaths);
+            assert.deepEqual(detail.attempted.toSorted(), state.syntaxPaths);
+          }
+          function formatData(paths) {
+            // Invoke the published native CLI from Stack's exact locked dependency; no private API imports.
+            const requireFromStack = createRequire(import.meta.resolve("stack-toolchain/package.json"));
+            const oxfmtPackage = requireFromStack.resolve("oxfmt/package.json");
+            const manifest = json(oxfmtPackage);
+            assert.equal(manifest.version, "0.74.0");
+            const stackPackage = json(join("node_modules", "stack-toolchain", "package.json"));
+            assert.equal(stackPackage.version, "0.3.1");
+            const packageRoot = dirname(realpathSync(oxfmtPackage));
+            assert.ok(relative(realpathSync("node_modules"), packageRoot).split("/")[0] !== "..");
+            const declaredBin = typeof manifest.bin === "string" ? manifest.bin : manifest.bin.oxfmt;
+            assert.equal(declaredBin.replace(/^\.\//u, ""), "bin/oxfmt");
+            const executable = join(packageRoot, declaredBin);
+            const config = join(temporary, "owned-format.json");
+            const ignore = join(temporary, "owned-empty.ignore");
+            writeFileSync(config, "{}\n");
+            writeFileSync(ignore, "");
+            assert.deepEqual(json(join("node_modules", "stack-toolchain", "presets", "format.json")), {});
+            execute(process.execPath, [executable, "--write", "--disable-nested-config", "--config", config, "--ignore-path", ignore, "--", ...paths.map((path) => "./" + path)]);
+          }
+          function dataFormat() {
+            formatData(state.dataPaths);
+            save("data-format.json", { formatter: "oxfmt@0.74.0", authority: "Stack 0.3.1 declared native CLI and format preset", requested: state.dataPaths, exitCode: 0 });
+          }
+          function topologyFormat() {
+            const path = "architecture/foundation/quality-source-topology.json";
+            const raw = readFileSync(path);
+            writeFileSync(join(temporary, "artifact/topology.raw.json"), raw);
+            formatData([path]);
+            assert.deepEqual(json(path), JSON.parse(raw.toString("utf8")));
+            const topology = json(path);
+            assert.deepEqual(topology.derivedFrom.map((item) => item.path), [
+              "architecture/foundation/feature-modules.json", "architecture/foundation/quality-source-coverage.yaml",
+            ]);
+            for (const item of topology.derivedFrom) assert.equal(digest(readFileSync(item.path)), item.sha256);
+            save("topology-provenance.json", { producer: "@agent-teams/feature-module-standard@0.4.3/public-projector",
+              command: "node tools/project-topology.ts --write", rawSha256: digest(raw),
+              formattedSha256: digest(readFileSync(path)), semanticEquality: true, derivedFrom: topology.derivedFrom });
+          }
+          function nativeInputs() {
+            const path = "architecture/format/native-inputs.json";
+            assert.equal(read(path), baseline[path]);
+            const initial = JSON.parse(baseline[path]);
+            const allowed = new Set([
+              "pnpm-lock.yaml", "packages/contracts/proto/identity/v1/identity.proto",
+              "packages/contracts/gen/go/identity/v1/identity_vectors_test.go",
+              ...state.nativeOutputPaths.filter((entry) => entry.endsWith("/identity_pb.ts") || entry.endsWith("/identity.pb.go") || entry.endsWith("/identity.connect.go")),
+            ]);
+            const changes = [];
+            const proposed = { ...initial, inputs: initial.inputs.map((item) => {
+              const sha256 = digest(readFileSync(item.path));
+              if (sha256 === item.sha256) return item;
+              assert.ok(allowed.has(item.path), "Unreviewed native input changed");
+              changes.push({ path: item.path, beforeSha256: item.sha256, afterSha256: sha256 });
+              return { ...item, sha256 };
+            }) };
+            assert.deepEqual(proposed.inputs.map((item) => item.path), initial.inputs.map((item) => item.path));
+            writeFileSync(path, JSON.stringify(proposed, null, 2) + "\n");
+            formatData([path]);
+            assert.deepEqual(json(path), proposed);
+            save("native-input-changes.json", { status: "candidate-hashes-require-independent-review", changes });
+          }
+          async function literalFormat() {
+            assert.equal(formatFilesContractVersion, 1);
+            const report = await runCommand({
+              command: "format:check", cwd: root, signal: AbortSignal.timeout(120_000),
+              budgetMs: 120_000, formatFiles: state.literalPaths,
+            });
+            const detail = report.details;
+            save("literal-format.json", { exitCode: report.exitCode, requested: detail.requested, validated: detail.validated,
+              attempted: detail.attempted, completed: detail.completed, sourceBytesUnchanged: detail.sourceBytesUnchanged });
+            assert.equal(report.exitCode, 0);
+            assert.equal(detail.completed, true);
+            assert.equal(detail.sourceBytesUnchanged, true);
+            for (const value of [detail.requested, detail.validated, detail.attempted]) assert.deepEqual(value, state.literalPaths);
+          }
+          await ({
+            owners, lock: lockBoundaries, tools, nativeFormat: nativeSchemaFormat, descriptor, inputs: generatorInputs,
+            fix: sourceFix, data: dataFormat, topology: topologyFormat,
+            native: nativeInputs, literal: literalFormat,
+          })[process.env.MATERIALIZER_OPERATION]();
+          JS
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.20.0
           run_install: false
@@ -55,70 +841,82 @@ jobs:
           go-version: "1.27.4"
           check-latest: false
           cache-dependency-path: packages/contracts/gen/go/go.sum
-      - name: Install the exact dependency graph
-        run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Install pinned native contract generators
-        run: |
-          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
-          go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.1
-      - name: Generate and bind candidates to their source
+      - name: Materialize and validate the declared producer candidates
+        id: materialization
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
-          test "$(find packages/contracts/proto -type f -o -type l)" = packages/contracts/proto/identity/v1/identity.proto
-          test ! -L packages/contracts/proto/identity/v1/identity.proto
-          test ! -e packages/contracts/buf.lock
-          candidate_dir="$RUNNER_TEMP/identity-contract-candidate"
-          mkdir "$candidate_dir"
-          digests() {
-            sha256sum "$@" | jq -Rn '[inputs | capture("^(?<sha256>[0-9a-f]{64})  (?<path>.+)$")]'
+          test "$(node --version)" = v26.11.1
+          test "$(pnpm --version)" = 11.20.0
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          materializer="$RUNNER_TEMP/identity-materializer"
+          operations="$materializer/native-operations.mjs.txt"
+          capture() {
+            local phase_name="$1" phase_budget="$2"
+            shift 2
+            local phase_code=0
+            python3 "$materializer/custody.py" capture "$phase_name" "$phase_budget" "$@" || phase_code=$?
+            printf '%s\t%s\n' "$phase_name" "$phase_code" >> "$materializer/phases.tsv"
+            printf 'Producer preparation phase %s: exit %s\n' "$phase_name" "$phase_code"
+            return "$phase_code"
           }
-          digests \
-            .github/workflows/identity-contract-candidate.yml \
-            .node-version .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml \
-            tools/contract-generation.ts tools/generate-contracts.ts \
-            packages/contracts/package.json \
-            packages/contracts/buf.yaml packages/contracts/buf.gen.yaml \
-            packages/contracts/proto/identity/v1/identity.proto \
-            packages/contracts/gen/go/go.mod packages/contracts/gen/go/go.sum \
-            > "$RUNNER_TEMP/identity-contract-source-digests.json"
-          pnpm contracts:generate
-          (
-            cd packages/contracts
-            ../../node_modules/.bin/buf lint
-            ../../node_modules/.bin/buf build --output "$candidate_dir/descriptor.bin"
-          )
-          for path in \
-            packages/contracts/src/features/protocol/contracts/gen/identity/v1/identity_pb.ts \
-            packages/contracts/gen/go/identity/v1/identity.pb.go \
-            packages/contracts/gen/go/identity/v1/identityv1connect/identity.connect.go; do
-            test -s "$path"
-            install -D -m 0644 "$path" "$candidate_dir/$path"
-          done
-          test -s "$candidate_dir/descriptor.bin"
-          (
-            cd "$candidate_dir"
-            digests \
-              packages/contracts/src/features/protocol/contracts/gen/identity/v1/identity_pb.ts \
-              packages/contracts/gen/go/identity/v1/identity.pb.go \
-              packages/contracts/gen/go/identity/v1/identityv1connect/identity.connect.go \
-              descriptor.bin
-          ) > "$RUNNER_TEMP/identity-contract-candidate-digests.json"
-          jq -n --arg sourceRevision "$SOURCE_REVISION" \
-            --slurpfile sourceInputs "$RUNNER_TEMP/identity-contract-source-digests.json" \
-            --slurpfile candidateArtifacts "$RUNNER_TEMP/identity-contract-candidate-digests.json" \
-            '{schemaVersion: 1, sourceRevision: $sourceRevision, sourceInputs: $sourceInputs[0], candidateArtifacts: $candidateArtifacts[0], qualification: "candidate-generation-only"}' \
-            > "$candidate_dir/manifest.json"
-      - name: Preserve only declared contract candidates and provenance
+          capture baseline-install 360s pnpm install --frozen-lockfile --ignore-scripts
+          capture apply-reviewed-overlay 30s python3 "$materializer/custody.py" overlay
+          capture declared-dependencies 60s env MATERIALIZER_OPERATION=owners node --input-type=module < "$operations"
+          capture native-lock 360s pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+          capture lock-boundaries 60s env MATERIALIZER_OPERATION=lock node --input-type=module < "$operations"
+          capture frozen-install 360s pnpm install --frozen-lockfile --ignore-scripts
+          capture tool-pins 60s env MATERIALIZER_OPERATION=tools node --input-type=module < "$operations"
+          capture go-generators 300s bash -euo pipefail -c \
+            'go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+             go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.1'
+          capture native-schema-format 100s env MATERIALIZER_OPERATION=nativeFormat node --input-type=module < "$operations"
+          capture data-format 100s env MATERIALIZER_OPERATION=data node --input-type=module < "$operations"
+          capture generator-inputs 60s env MATERIALIZER_OPERATION=inputs node --input-type=module < "$operations"
+          capture contract-generation 240s pnpm contracts:generate
+          capture native-descriptor 100s env MATERIALIZER_OPERATION=descriptor node --input-type=module < "$operations"
+          capture source-fix 130s env MATERIALIZER_OPERATION=fix node --input-type=module < "$operations"
+          capture public-topology 60s node tools/project-topology.ts --write
+          capture topology-format 100s env MATERIALIZER_OPERATION=topology node --input-type=module < "$operations"
+          capture contracts-check 240s pnpm contracts:check
+          capture native-input-candidate 100s env MATERIALIZER_OPERATION=native node --input-type=module < "$operations"
+          capture native-build 240s pnpm build
+          materializer_failed=0
+          capture literal-format 130s env MATERIALIZER_OPERATION=literal node --input-type=module < "$operations" || materializer_failed=1
+          capture static-checks 480s pnpm check:static || materializer_failed=1
+          capture format-authority-controls 240s pnpm format:qualify || materializer_failed=1
+          capture repository-format 180s pnpm format:check || materializer_failed=1
+          exit "$materializer_failed"
+      - name: Seal bounded source candidates and public recovery chunks
+        id: seal
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
+        env:
+          MATERIALIZE_OUTCOME: ${{ steps.materialization.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          recovery_marker="$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+          printf '::stop-commands::%s\n' "$recovery_marker"
+          trap 'printf "::%s::\n" "$recovery_marker"' EXIT
+          python3 "$RUNNER_TEMP/identity-materializer/custody.py" seal
+      - name: Preserve only reviewed source and declared native outputs
+        if: ${{ !cancelled() && steps.seal.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: identity-contract-candidate-${{ env.SOURCE_REVISION }}
-          path: |
-            ${{ runner.temp }}/identity-contract-candidate/packages/contracts/src/features/protocol/contracts/gen/identity/v1/identity_pb.ts
-            ${{ runner.temp }}/identity-contract-candidate/packages/contracts/gen/go/identity/v1/identity.pb.go
-            ${{ runner.temp }}/identity-contract-candidate/packages/contracts/gen/go/identity/v1/identityv1connect/identity.connect.go
-            ${{ runner.temp }}/identity-contract-candidate/descriptor.bin
-            ${{ runner.temp }}/identity-contract-candidate/manifest.json
+          name: identity-producer-materialization-${{ github.sha }}
+          path: ${{ runner.temp }}/identity-materializer/artifact
           if-no-files-found: error
           retention-days: 7
+      - name: Require complete producer materialization
+        if: ${{ !cancelled() && steps.seal.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          value = json.loads((Path(os.environ["RUNNER_TEMP"]) / "identity-materializer/artifact/manifest.json").read_bytes())
+          assert value["materialization"] == "passed"
+          assert value["sourceCustody"] == "passed"
+          assert value["nativeE2E"] == "not-run" and value["ordinaryRepositoryGates"] == "not-run"
+          PY
