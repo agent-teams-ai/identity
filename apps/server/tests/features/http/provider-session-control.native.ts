@@ -321,9 +321,11 @@ try {
   } else {
     assert.ok(action === "logout" || action === "verify");
     assert.ok(subject !== undefined && sessionId !== undefined && accountId !== undefined);
-    for (const value of [subject, sessionId, accountId]) {
+    for (const value of [subject, accountId]) {
       assert.match(value, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u);
     }
+    // Keycloak 26.8.2 encodes 18 session-ID bytes as 24 URL-safe characters.
+    assert.match(sessionId, /^[A-Za-z0-9_-]{24}$/u);
     await observeSession(action, subject, sessionId, accountId);
   }
 } catch (error) {
