@@ -1,7 +1,8 @@
-# Qualification for the exact GitLab instance expansion and owning native checks.
-# All 49 declared files already belong to the checkout; inputs are verified without an overlay.
-# The 28 opted-in private PostgreSQL cases and the separate R3/R4 runtime gates are not run here.
-name: Review Router GitLab Instance Native Qualification
+# Native preparation for the exact actual-Web and ordinary lifecycle candidate.
+# All 112 authored paths already belong to the checkout; no source overlay is applied.
+# Only native owner formatting, two lockfiles, explicit literal bindings and the bundle may change.
+# PostgreSQL and actual Web/worker runtime remain in the existing owning actual-host job.
+name: Review Router Actual Host Native Preparation
 
 on:
   push:
@@ -16,125 +17,259 @@ concurrency:
 
 jobs:
   scoped:
-    if: true # Immutable input and source guards apply to this job.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      SOURCE_REVISION: b80abcacb1a138015ebbe60a77ecd7aede5d7e18
-      SOURCE_PARENT_HEAD: 2365b0d69b8e58afc6213ba306fe0eb76121397d
-      SOURCE_PARENT_MAIN: 56a8b27c7f2abc1e9ffbf7b9956131a773bad664
-      SOURCE_TREE: 93bf8d269d809b1979c7f45213163195a4b10d63
-      SOURCE_BLOB_COUNT: "5240"
+      SOURCE_REVISION: bf360da030a03d775dcf6f5aa7df83651aaeff75
+      SOURCE_PARENT_REVISION: 739f3dd6ad7a8e239bb6396cb68d47e3d1670511
+      SOURCE_TREE: e38a257a401877ffa76ec7edc6744272a2225f36
+      SOURCE_BLOB_COUNT: "5299"
       SOURCE_LOCK_BLOB_SHA: 1f79e3f66e3388dae6557bdcd8e35ebeae122e94
       SOURCE_LOCK_SHA256: 0e200e601e932392c086cccabb34ac3e3dd6d9470dec1bdfd2d4c566b5c2aaa3
-      SOURCE_PACKET_BLOB: ea314ee6431d9110e87b9459456739912acf1d49
-      SOURCE_PACKET_SHA256: 1f5ca8f122a6817846caebbae4297889f85abed0be48fba430c53482e78bffc1
-      SOURCE_PACKET_BYTES: "2011621"
-      SOURCE_PACKET_MANIFEST_SHA256: 54a989bbabc7e271a7a2420fd353a7238155db9c8e7df6e5ca9f83aaccefdea0
-      SOURCE_COMBINED_TREE: 93bf8d269d809b1979c7f45213163195a4b10d63
-      UNIT_FILE_COUNT: "18"
-      UNIT_CASE_COUNT: "605"
+      SOURCE_PACKET_BLOB: 521577717862e38dc63da34d499fd3e236018c95
+      SOURCE_PACKET_SHA256: aacb4cc728a6d5961988c95cdcf19c3be74e19e1501c450c1cce4b974f6bc533
+      SOURCE_PACKET_BYTES: "2594899"
+      SOURCE_PACKET_MANIFEST_SHA256: dc5367e4f558ae73448d5ccccf326122d5a4fb569213511fe8bb23d1e77f38fc
+      SOURCE_COMBINED_TREE: e38a257a401877ffa76ec7edc6744272a2225f36
+      UNIT_FILE_COUNT: "24"
+      UNIT_CASE_COUNT: "679"
+      SOURCE_PACKET_RESPONSE_LIMIT: "3591582"
+      FIXTURE_LOCK_BLOB_SHA: 9f449e98b4aececd15a05f620f7cf2a33687b7a3
+      FIXTURE_LOCK_SHA256: 38aeda97e7986843ed66ab4522ee5eff6f205a64120f41f518bd24a5c661cf85
+      PRODUCER_REVISION: 5b51856e8936d2f345ff1219cfde548162c8208d
+      PRODUCER_TREE: 05c6233e6c8890dc1b8868c95735ac55772578d6
+      SQL_INVENTORY_SHA256: 7baa5828cdc5838917ab994e5ee3b3b64921532f04e300a04165a86fb4711431
       GOMAXPROCS: "2"
       GOMEMLIMIT: 2048MiB
       AUTHOR_PATHS: |
         .github/workflows/identity-r0-e2e.yml
-        ai-docs/deployments/2026-11-28-identity-r0-compatibility.md
-        ai-docs/deployments/2026-11-28-identity-r2-persistence.md
-        ai-docs/deployments/2026-11-29-identity-r2-gitlab-instance-expansion.md
-        ai-docs/deployments/2026-11-29-identity-r3-live-proof.md
-        ai-docs/deployments/2026-11-29-identity-r4-github-consent.md
-        ai-docs/deployments/2026-11-29-identity-r5-terminal-closure.md
+        ai-docs/deployments/2026-11-29-identity-actual-web-composition.md
+        ai-docs/deployments/2026-11-29-identity-r5-ordinary-lifecycle.md
         ai-docs/deployments/README.md
-        apps/web/src/auth/auth-options.test.ts
-        apps/web/src/auth/auth-options.ts
-        apps/web/src/auth/next-auth.d.ts
+        apps/web/app/api/auth/[...nextauth]/route.ts
+        apps/web/app/api/dashboard/codex-rotating/setup-recovery/route.authorization-order.test.ts
+        apps/web/app/auth-sign-in-context.tsx
+        apps/web/app/auth/signin/central-sign-in-button.tsx
+        apps/web/app/auth/signin/central-sign-in.tsx
+        apps/web/app/auth/signin/page.tsx
+        apps/web/app/github-sign-in-button.tsx
+        apps/web/app/layout.tsx
+        apps/web/next.config.ts
+        apps/web/src/auth/auth-deployment.ts
+        apps/web/src/auth/central-auth-configuration.ts
+        apps/web/src/auth/central-auth-options.ts
+        apps/web/src/auth/central-composition.ts
+        apps/web/src/auth/central-nextauth-adapter.ts
+        apps/web/src/auth/central-session-request.ts
+        apps/web/src/auth/central-signin-intents.ts
+        apps/web/src/auth/composition.ts
+        apps/web/src/auth/native-composition.test.ts
+        apps/web/src/auth/native-composition.ts
         apps/web/src/server/dashboard-mutations.test.ts
         apps/web/src/server/dashboard-mutations.ts
-        apps/web/src/server/dashboard-session-identity.test.ts
-        apps/web/src/server/dashboard-session-identity.ts
-        apps/web/src/server/dashboard-user-source.test.ts
+        apps/web/src/server/dashboard-principal.ts
+        apps/web/src/server/dashboard-provider-selections.ts
+        apps/web/src/server/dashboard-repository-guards.ts
         apps/web/src/server/dashboard-user-source.ts
+        apps/web/src/server/github-connection.ts
+        apps/web/src/server/review-skills-composition.test.ts
+        apps/worker/package.json
+        apps/worker/src/central-lifecycle-worker-runtime.test.ts
+        apps/worker/src/central-lifecycle-worker-runtime.ts
+        apps/worker/src/worker-batch-database.postgres.test.ts
+        apps/worker/src/worker-batch.test.ts
+        apps/worker/src/worker-batch.ts
+        apps/worker/src/worker-identity-deployment.ts
+        apps/worker/src/worker-options.ts
+        apps/worker/src/worker.ts
         eslint.config.mjs
+        packages/features/auth/package.json
+        packages/features/auth/src/application/ports/central-lifecycle-ports.ts
+        packages/features/auth/src/application/ports/central-session-authority-port.ts
+        packages/features/auth/src/application/ports/user-repository-port.ts
+        packages/features/auth/src/application/ports/workspace-membership-repository-port.ts
+        packages/features/auth/src/application/use-cases/consume-central-lifecycle.ts
+        packages/features/auth/src/application/use-cases/link-external-identity.ts
+        packages/features/auth/src/application/use-cases/link-github-identity.ts
+        packages/features/auth/src/central-session.ts
         packages/features/auth/src/domain/authenticated-principal.ts
-        packages/features/auth/src/domain/external-identity.ts
-        packages/features/auth/src/domain/gitlab-provider-instance.ts
-        packages/features/auth/src/index.ts
+        packages/features/auth/src/domain/central-lifecycle-observation.ts
+        packages/features/auth/src/domain/central-lifecycle.ts
+        packages/features/auth/src/domain/central-session.ts
+        packages/features/auth/src/infrastructure/github/github-user-authorization.ts
+        packages/features/auth/src/infrastructure/prisma/central-lifecycle-reconciliation.ts
+        packages/features/auth/src/infrastructure/prisma/central-lifecycle-records.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-central-lifecycle-store.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-central-session-store.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-central-session-transaction.ts
         packages/features/auth/src/infrastructure/prisma/prisma-user-repository.ts
-        packages/features/auth/src/interface/next/gitlab-profile.ts
-        packages/features/auth/src/tests/fixtures/central-session-base.sql
-        packages/features/auth/src/tests/gitlab-profile.test.ts
-        packages/features/auth/src/tests/gitlab-provider-instance.test.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-workspace-membership-repository.ts
+        packages/features/auth/src/native/central-session-runtime.ts
+        packages/features/auth/src/tests/central-lifecycle-test-facts.ts
+        packages/features/auth/src/tests/central-lifecycle-unit-facts.ts
+        packages/features/auth/src/tests/central-lifecycle.test.ts
+        packages/features/auth/src/tests/central-session-postgres-fixture.ts
+        packages/features/auth/src/tests/consume-central-lifecycle.test.ts
         packages/features/auth/src/tests/link-github-identity.test.ts
-        packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts
-        packages/features/auth/src/tests/prisma-user-repository.test.ts
+        packages/features/auth/src/tests/prisma-central-lifecycle-store.postgres.test.ts
+        packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts
+        packages/features/auth/src/tests/prisma-workspace-membership-repository.test.ts
+        packages/features/provider-accounts/tests/postgres-fences.ts
         packages/features/release-rollout/src/domain/release-migration-transition.test.ts
         packages/features/review-config/src/tests/gateway-configuration.postgres.test.ts
-        packages/platform/db/prisma/migrations/000171_gitlab_identity_instance_expand/migration.sql
+        packages/platform/db/prisma/migrations/000172_central_identity_lifecycle_inbox/migration.sql
         packages/platform/db/prisma/schema.prisma
-        pnpm-lock.yaml
-        scripts/accounts-reference-e2e/src/auth.ts
-        scripts/accounts-reference-e2e/src/contracts.ts
-        scripts/accounts-reference-e2e/src/database.ts
         scripts/codex-rotating-release-migration-workflow.test.ts
-        scripts/identity-r0-e2e/README.md
-        scripts/lib/provider-key-checkout-admission.test.ts
+        scripts/identity-r0-e2e/actual-host-ci.ts
+        scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts
+        scripts/identity-r0-e2e/package.json
+        scripts/identity-r0-e2e/src/actual-host-ci-process.ts
+        scripts/identity-r0-e2e/src/actual-web-browser.ts
+        scripts/identity-r0-e2e/src/actual-web-consent.ts
+        scripts/identity-r0-e2e/src/actual-web-context.ts
+        scripts/identity-r0-e2e/src/actual-web-custody.ts
+        scripts/identity-r0-e2e/src/actual-web-database.ts
+        scripts/identity-r0-e2e/src/actual-web-environment.ts
+        scripts/identity-r0-e2e/src/actual-web-evidence.ts
+        scripts/identity-r0-e2e/src/actual-web-faults.ts
+        scripts/identity-r0-e2e/src/actual-web-native.ts
+        scripts/identity-r0-e2e/src/actual-web-prerequisites.ts
+        scripts/identity-r0-e2e/src/actual-web-protocol.ts
+        scripts/identity-r0-e2e/src/actual-web-source.ts
+        scripts/identity-r0-e2e/src/actual-web-test-auth.ts
+        scripts/identity-r0-e2e/src/closure.ts
+        scripts/identity-r0-e2e/src/lifecycle-authority.ts
+        scripts/identity-r0-e2e/src/lifecycle-delivery.ts
+        scripts/identity-r0-e2e/src/lifecycle-exercise.ts
+        scripts/identity-r0-e2e/src/lifecycle-fixture.ts
+        scripts/identity-r0-e2e/src/lifecycle-markers.ts
+        scripts/identity-r0-e2e/src/lifecycle-nats-process.ts
+        scripts/identity-r0-e2e/src/lifecycle-nats.ts
+        scripts/identity-r0-e2e/src/lifecycle-wire.ts
+        scripts/identity-r0-e2e/src/lifecycle-worker-construction.ts
+        scripts/identity-r0-e2e/src/native.ts
         scripts/lib/render-historical96-checkout.mjs
         scripts/lib/render-historical96-checkout.test.ts
         scripts/lib/render-schema-handoff-policy.mjs
         scripts/lib/render-schema-handoff-policy.test.ts
-        scripts/lib/render-schema-handoff-transaction.test.ts
-        scripts/provider-setup-visual/identity-connections-fixture.ts
         scripts/rehearse-private-pg17-rollout.mjs
         scripts/rehearse-private-pg17-rollout.test.ts
       FORMAT_PATHS: |
         .github/workflows/identity-r0-e2e.yml
-        ai-docs/deployments/2026-11-28-identity-r0-compatibility.md
-        ai-docs/deployments/2026-11-28-identity-r2-persistence.md
-        ai-docs/deployments/2026-11-29-identity-r2-gitlab-instance-expansion.md
-        ai-docs/deployments/2026-11-29-identity-r3-live-proof.md
-        ai-docs/deployments/2026-11-29-identity-r4-github-consent.md
-        ai-docs/deployments/2026-11-29-identity-r5-terminal-closure.md
+        ai-docs/deployments/2026-11-29-identity-actual-web-composition.md
+        ai-docs/deployments/2026-11-29-identity-r5-ordinary-lifecycle.md
         ai-docs/deployments/README.md
-        apps/web/src/auth/auth-options.test.ts
-        apps/web/src/auth/auth-options.ts
-        apps/web/src/auth/next-auth.d.ts
+        apps/web/app/api/auth/[...nextauth]/route.ts
+        apps/web/app/api/dashboard/codex-rotating/setup-recovery/route.authorization-order.test.ts
+        apps/web/app/auth-sign-in-context.tsx
+        apps/web/app/auth/signin/central-sign-in-button.tsx
+        apps/web/app/auth/signin/central-sign-in.tsx
+        apps/web/app/auth/signin/page.tsx
+        apps/web/app/github-sign-in-button.tsx
+        apps/web/app/layout.tsx
+        apps/web/next.config.ts
+        apps/web/src/auth/auth-deployment.ts
+        apps/web/src/auth/central-auth-configuration.ts
+        apps/web/src/auth/central-auth-options.ts
+        apps/web/src/auth/central-composition.ts
+        apps/web/src/auth/central-nextauth-adapter.ts
+        apps/web/src/auth/central-session-request.ts
+        apps/web/src/auth/central-signin-intents.ts
+        apps/web/src/auth/composition.ts
+        apps/web/src/auth/native-composition.test.ts
+        apps/web/src/auth/native-composition.ts
         apps/web/src/server/dashboard-mutations.test.ts
         apps/web/src/server/dashboard-mutations.ts
-        apps/web/src/server/dashboard-session-identity.test.ts
-        apps/web/src/server/dashboard-session-identity.ts
-        apps/web/src/server/dashboard-user-source.test.ts
+        apps/web/src/server/dashboard-principal.ts
+        apps/web/src/server/dashboard-provider-selections.ts
+        apps/web/src/server/dashboard-repository-guards.ts
         apps/web/src/server/dashboard-user-source.ts
+        apps/web/src/server/github-connection.ts
+        apps/web/src/server/review-skills-composition.test.ts
+        apps/worker/package.json
+        apps/worker/src/central-lifecycle-worker-runtime.test.ts
+        apps/worker/src/central-lifecycle-worker-runtime.ts
+        apps/worker/src/worker-batch-database.postgres.test.ts
+        apps/worker/src/worker-batch.test.ts
+        apps/worker/src/worker-batch.ts
+        apps/worker/src/worker-identity-deployment.ts
+        apps/worker/src/worker-options.ts
+        apps/worker/src/worker.ts
         eslint.config.mjs
+        packages/features/auth/package.json
+        packages/features/auth/src/application/ports/central-lifecycle-ports.ts
+        packages/features/auth/src/application/ports/central-session-authority-port.ts
+        packages/features/auth/src/application/ports/user-repository-port.ts
+        packages/features/auth/src/application/ports/workspace-membership-repository-port.ts
+        packages/features/auth/src/application/use-cases/consume-central-lifecycle.ts
+        packages/features/auth/src/application/use-cases/link-external-identity.ts
+        packages/features/auth/src/application/use-cases/link-github-identity.ts
+        packages/features/auth/src/central-session.ts
         packages/features/auth/src/domain/authenticated-principal.ts
-        packages/features/auth/src/domain/external-identity.ts
-        packages/features/auth/src/domain/gitlab-provider-instance.ts
-        packages/features/auth/src/index.ts
+        packages/features/auth/src/domain/central-lifecycle-observation.ts
+        packages/features/auth/src/domain/central-lifecycle.ts
+        packages/features/auth/src/domain/central-session.ts
+        packages/features/auth/src/infrastructure/github/github-user-authorization.ts
+        packages/features/auth/src/infrastructure/prisma/central-lifecycle-reconciliation.ts
+        packages/features/auth/src/infrastructure/prisma/central-lifecycle-records.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-central-lifecycle-store.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-central-session-store.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-central-session-transaction.ts
         packages/features/auth/src/infrastructure/prisma/prisma-user-repository.ts
-        packages/features/auth/src/interface/next/gitlab-profile.ts
-        packages/features/auth/src/tests/gitlab-profile.test.ts
-        packages/features/auth/src/tests/gitlab-provider-instance.test.ts
+        packages/features/auth/src/infrastructure/prisma/prisma-workspace-membership-repository.ts
+        packages/features/auth/src/native/central-session-runtime.ts
+        packages/features/auth/src/tests/central-lifecycle-test-facts.ts
+        packages/features/auth/src/tests/central-lifecycle-unit-facts.ts
+        packages/features/auth/src/tests/central-lifecycle.test.ts
+        packages/features/auth/src/tests/central-session-postgres-fixture.ts
+        packages/features/auth/src/tests/consume-central-lifecycle.test.ts
         packages/features/auth/src/tests/link-github-identity.test.ts
-        packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts
-        packages/features/auth/src/tests/prisma-user-repository.test.ts
+        packages/features/auth/src/tests/prisma-central-lifecycle-store.postgres.test.ts
+        packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts
+        packages/features/auth/src/tests/prisma-workspace-membership-repository.test.ts
+        packages/features/provider-accounts/tests/postgres-fences.ts
         packages/features/release-rollout/src/domain/release-migration-transition.test.ts
         packages/features/review-config/src/tests/gateway-configuration.postgres.test.ts
-        scripts/accounts-reference-e2e/src/auth.ts
-        scripts/accounts-reference-e2e/src/contracts.ts
-        scripts/accounts-reference-e2e/src/database.ts
         scripts/codex-rotating-release-migration-workflow.test.ts
-        scripts/identity-r0-e2e/README.md
-        scripts/lib/provider-key-checkout-admission.test.ts
+        scripts/identity-r0-e2e/actual-host-ci.ts
+        scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts
+        scripts/identity-r0-e2e/package.json
+        scripts/identity-r0-e2e/src/actual-host-ci-process.ts
+        scripts/identity-r0-e2e/src/actual-web-browser.ts
+        scripts/identity-r0-e2e/src/actual-web-consent.ts
+        scripts/identity-r0-e2e/src/actual-web-context.ts
+        scripts/identity-r0-e2e/src/actual-web-custody.ts
+        scripts/identity-r0-e2e/src/actual-web-database.ts
+        scripts/identity-r0-e2e/src/actual-web-environment.ts
+        scripts/identity-r0-e2e/src/actual-web-evidence.ts
+        scripts/identity-r0-e2e/src/actual-web-faults.ts
+        scripts/identity-r0-e2e/src/actual-web-native.ts
+        scripts/identity-r0-e2e/src/actual-web-prerequisites.ts
+        scripts/identity-r0-e2e/src/actual-web-protocol.ts
+        scripts/identity-r0-e2e/src/actual-web-source.ts
+        scripts/identity-r0-e2e/src/actual-web-test-auth.ts
+        scripts/identity-r0-e2e/src/closure.ts
+        scripts/identity-r0-e2e/src/lifecycle-authority.ts
+        scripts/identity-r0-e2e/src/lifecycle-delivery.ts
+        scripts/identity-r0-e2e/src/lifecycle-exercise.ts
+        scripts/identity-r0-e2e/src/lifecycle-fixture.ts
+        scripts/identity-r0-e2e/src/lifecycle-markers.ts
+        scripts/identity-r0-e2e/src/lifecycle-nats-process.ts
+        scripts/identity-r0-e2e/src/lifecycle-nats.ts
+        scripts/identity-r0-e2e/src/lifecycle-wire.ts
+        scripts/identity-r0-e2e/src/lifecycle-worker-construction.ts
+        scripts/identity-r0-e2e/src/native.ts
         scripts/lib/render-historical96-checkout.mjs
         scripts/lib/render-historical96-checkout.test.ts
         scripts/lib/render-schema-handoff-policy.mjs
         scripts/lib/render-schema-handoff-policy.test.ts
-        scripts/lib/render-schema-handoff-transaction.test.ts
-        scripts/provider-setup-visual/identity-connections-fixture.ts
         scripts/rehearse-private-pg17-rollout.mjs
         scripts/rehearse-private-pg17-rollout.test.ts
       PRISMA_FORMAT_PATH: packages/platform/db/prisma/schema.prisma
       UNIT_FILE_COUNTS: |
-        {"apps/web/app/api/dashboard/codex-rotating/setup-recovery/route.authorization-order.test.ts":2,"apps/web/src/auth/auth-env.test.ts":7,"apps/web/src/auth/auth-options.test.ts":5,"apps/web/src/server/dashboard-mutations.test.ts":32,"apps/web/src/server/dashboard-session-identity.test.ts":6,"apps/web/src/server/dashboard-user-source.test.ts":6,"apps/web/src/server/review-skills-composition.test.ts":7,"packages/features/auth/src/tests/gitlab-profile.test.ts":3,"packages/features/auth/src/tests/gitlab-provider-instance.test.ts":10,"packages/features/auth/src/tests/link-github-identity.test.ts":2,"packages/features/auth/src/tests/prisma-user-repository.test.ts":7,"packages/features/release-rollout/src/domain/release-migration-transition.test.ts":16,"scripts/codex-rotating-release-migration-workflow.test.ts":20,"scripts/lib/provider-key-checkout-admission.test.ts":8,"scripts/lib/render-historical96-checkout.test.ts":121,"scripts/lib/render-schema-handoff-policy.test.ts":201,"scripts/lib/render-schema-handoff-transaction.test.ts":15,"scripts/rehearse-private-pg17-rollout.test.ts":137}
+        {"apps/web/app/api/dashboard/codex-rotating/setup-recovery/route.authorization-order.test.ts":2,"apps/web/src/auth/auth-env.test.ts":7,"apps/web/src/auth/auth-options.test.ts":5,"apps/web/src/auth/native-composition.test.ts":11,"apps/web/src/server/dashboard-mutations.test.ts":35,"apps/web/src/server/dashboard-session-identity.test.ts":6,"apps/web/src/server/dashboard-user-source.test.ts":6,"apps/web/src/server/review-skills-composition.test.ts":7,"apps/worker/src/central-lifecycle-worker-runtime.test.ts":5,"apps/worker/src/worker-batch.test.ts":18,"packages/features/auth/src/tests/central-lifecycle.test.ts":8,"packages/features/auth/src/tests/consume-central-lifecycle.test.ts":10,"packages/features/auth/src/tests/gitlab-profile.test.ts":3,"packages/features/auth/src/tests/gitlab-provider-instance.test.ts":10,"packages/features/auth/src/tests/link-github-identity.test.ts":2,"packages/features/auth/src/tests/prisma-user-repository.test.ts":7,"packages/features/auth/src/tests/prisma-workspace-membership-repository.test.ts":3,"packages/features/release-rollout/src/domain/release-migration-transition.test.ts":16,"scripts/codex-rotating-release-migration-workflow.test.ts":20,"scripts/lib/provider-key-checkout-admission.test.ts":8,"scripts/lib/render-historical96-checkout.test.ts":132,"scripts/lib/render-schema-handoff-policy.test.ts":205,"scripts/lib/render-schema-handoff-transaction.test.ts":15,"scripts/rehearse-private-pg17-rollout.test.ts":138}
+      UNIT_NAMED_CASES: |
+        {"apps/web/src/auth/native-composition.test.ts":["native Web session authority after public RSC projection retains a live signed deadline when the public expires field is removed","native Web session authority after public RSC projection cannot use a rolling presentation expiry to extend the original JWT deadline","native Web session authority after public RSC projection refuses an already expired JWT despite a future public presentation","native Web session authority after public RSC projection refuses a missing trusted expiry rather than substituting the presentation","native Web session authority after public RSC projection refuses a not finite trusted expiry rather than substituting the presentation","native Web session authority after public RSC projection refuses a not a number trusted expiry rather than substituting the presentation","native Web session authority after public RSC projection refuses a fractional trusted expiry rather than substituting the presentation","native Web session authority after public RSC projection refuses a nonpositive trusted expiry rather than substituting the presentation","native Web session authority after public RSC projection refuses a unsafe milliseconds trusted expiry rather than substituting the presentation","native Web session authority after public RSC projection preserves the existing session callback and its failure","native Web session authority after public RSC projection does not create authority for a signed-out library result"],"apps/worker/src/central-lifecycle-worker-runtime.test.ts":["fixed central lifecycle worker ownership keeps the checked-in native construction unconfigured without starting any authority","fixed central lifecycle worker ownership retains one exact pending operation across overlapping batch observations","fixed central lifecycle worker ownership retains uncertain delivery failure through an empty poll until confirmed duplicate acknowledgement","fixed central lifecycle worker ownership aborts and joins the retained operation and both resources before close can finish","fixed central lifecycle worker ownership joins the other resource and reports a closed category when cleanup fails"],"apps/worker/src/worker-batch.test.ts":["worker owner scheduling continues every independent owner after sdkGrowthMaintenance fails","worker owner scheduling continues every independent owner after processOutbox fails","worker owner scheduling continues every independent owner after pruneRateLimits fails","worker owner scheduling continues every independent owner after pruneActionOidcReplayNonces fails","worker owner scheduling continues every independent owner after pruneReviewSnapshots fails","worker owner scheduling continues every independent owner after pruneReviewExecutionCheckpoints fails","worker owner scheduling continues every independent owner after reviewInvestigationMaintenance fails","worker owner scheduling continues every independent owner after memoryMaintenance fails","worker owner scheduling continues every independent owner after pruneMemoryUsageTelemetry fails","worker owner scheduling continues every independent owner after reviewV2Maintenance fails","worker owner scheduling continues every independent owner after centralIdentityLifecycle fails","worker owner scheduling starts known owners in composition order and preserves actual results","worker owner scheduling preserves SDK enqueue-before-outbox order in a one-shot and awaits real settlement","worker owner scheduling retains a stuck owner across passes, observes its late failure once and recovers","worker owner scheduling bounds retained settlement observers while healthy owners keep advancing","worker owner scheduling uses one pass budget for multiple stuck owners and drains their actual outcomes","worker owner scheduling starts no owner after shutdown and removes its observation listener","worker owner scheduling propagates resolved review-v2 degradation into the outer pass"],"packages/features/auth/src/tests/central-lifecycle.test.ts":["ordinary central lifecycle immutable evidence reads each event scalar once and clones caller-owned timestamps","ordinary central lifecycle immutable evidence copies all status cuts before caller-owned Date internals can change","ordinary central lifecycle immutable evidence rejects unsupported envelope identities, counters and timestamp values","ordinary central lifecycle immutable evidence permits skipped recipient revisions but refuses contradictory or regressed counters","ordinary central lifecycle immutable evidence subtracts the original request and uncertainty budgets before any SQL wait","ordinary central lifecycle immutable evidence cannot renew the captured deadline by mutating exposed dates or timing configuration","ordinary central lifecycle immutable evidence rejects an already-consumed request budget and a regressed or expired live clock","ordinary central lifecycle immutable evidence requires explicit bounded public timing policy instead of inventing a deployment default"],"packages/features/auth/src/tests/consume-central-lifecycle.test.ts":["ordinary central lifecycle transaction and acknowledgement ownership waits for both transaction commits around public status IO before acknowledging","ordinary central lifecycle transaction and acknowledgement ownership acknowledges an already applied immutable receipt without another status or apply call","ordinary central lifecycle transaction and acknowledgement ownership does not issue public status IO or acknowledge after receive fails","ordinary central lifecycle transaction and acknowledgement ownership retains pending denial without apply or acknowledgement when status IO fails","ordinary central lifecycle transaction and acknowledgement ownership refuses expired original status evidence before the second transaction","ordinary central lifecycle transaction and acknowledgement ownership does not acknowledge a refused second transaction","ordinary central lifecycle transaction and acknowledgement ownership keeps an applied commit unacknowledged when cancellation wins before acknowledgement","ordinary central lifecycle transaction and acknowledgement ownership preserves a committed receipt and propagates an uncertain acknowledgement","ordinary central lifecycle transaction and acknowledgement ownership refuses changed construction scope before pull and foreign delivered scope before SQL","ordinary central lifecycle transaction and acknowledgement ownership reports an empty poll without creating a receipt, status request or acknowledgement"],"packages/features/auth/src/tests/prisma-workspace-membership-repository.test.ts":["PrismaWorkspaceMembershipRepository creates a fresh opaque stable-User workspace for either provider","PrismaWorkspaceMembershipRepository rejects a missing persisted User before workspace creation","PrismaWorkspaceMembershipRepository returns the persisted membership role on repeated provision"]}
     steps:
       - name: Require exact source coordinates
         shell: bash
@@ -142,13 +277,13 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_REPOSITORY" == agent-teams-ai/identity ]]
           [[ "$GITHUB_REF" == refs/heads/qualification/rr-r0-20261128 ]]
-          for name in SOURCE_REVISION SOURCE_PARENT_HEAD SOURCE_PARENT_MAIN SOURCE_TREE SOURCE_LOCK_BLOB_SHA SOURCE_PACKET_BLOB SOURCE_COMBINED_TREE; do
+          for name in SOURCE_REVISION SOURCE_PARENT_REVISION SOURCE_TREE SOURCE_LOCK_BLOB_SHA FIXTURE_LOCK_BLOB_SHA SOURCE_PACKET_BLOB SOURCE_COMBINED_TREE PRODUCER_REVISION PRODUCER_TREE; do
             [[ "${!name}" =~ ^[0-9a-f]{40}$ ]]
           done
-          for name in SOURCE_LOCK_SHA256 SOURCE_PACKET_SHA256 SOURCE_PACKET_MANIFEST_SHA256; do
+          for name in SOURCE_LOCK_SHA256 FIXTURE_LOCK_SHA256 SOURCE_PACKET_SHA256 SOURCE_PACKET_MANIFEST_SHA256 SQL_INVENTORY_SHA256; do
             [[ "${!name}" =~ ^[0-9a-f]{64}$ ]]
           done
-          [[ "$SOURCE_PACKET_BYTES" =~ ^[1-9][0-9]{0,6}$ ]]
+          [[ "$SOURCE_PACKET_BYTES" == 2594899 && "$SOURCE_PACKET_RESPONSE_LIMIT" == 3591582 ]]
       - name: Check out the immutable ReviewRouter baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -156,7 +291,14 @@ jobs:
           ref: ${{ env.SOURCE_REVISION }}
           path: review-router
           persist-credentials: false
-      - name: Verify the closed namespace source already present in the checkout
+      - name: Check out the immutable packed SDK producer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: agent-teams-ai/identity
+          ref: ${{ env.PRODUCER_REVISION }}
+          path: identity
+          persist-credentials: false
+      - name: Verify the complete reviewed source already present in the checkout
         id: inputs
         env:
           SOURCE_READ_TOKEN: ${{ github.token }}
@@ -164,7 +306,7 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
-            --connect-timeout 10 --max-time 60 --max-filesize 4194304 \
+            --connect-timeout 10 --max-time 60 --max-filesize "$SOURCE_PACKET_RESPONSE_LIMIT" \
             -H "Authorization: Bearer $SOURCE_READ_TOKEN" \
             -H 'Accept: application/vnd.github+json' \
             -H 'X-GitHub-Api-Version: 2022-11-28' \
@@ -246,26 +388,25 @@ jobs:
           author_paths = os.environ["AUTHOR_PATHS"].splitlines()
           format_paths = os.environ["FORMAT_PATHS"].splitlines()
           prisma_format_path = os.environ["PRISMA_FORMAT_PATH"]
-          assert prisma_format_path == "packages/platform/db/prisma/schema.prisma"
           immutable_declared_paths = [
-              "packages/features/auth/src/tests/fixtures/central-session-base.sql",
-              "packages/platform/db/prisma/migrations/000171_gitlab_identity_instance_expand/migration.sql",
-              "pnpm-lock.yaml",
+              "packages/platform/db/prisma/migrations/000172_central_identity_lifecycle_inbox/migration.sql",
           ]
-          assert author_paths == sorted(set(author_paths)) and len(author_paths) == 49
+          lock_paths = ["pnpm-lock.yaml", "scripts/identity-r0-e2e/pnpm-lock.yaml"]
+          assert author_paths == sorted(set(author_paths)) and len(author_paths) == 112
           assert all(safe_path(path) for path in author_paths)
+          assert prisma_format_path == "packages/platform/db/prisma/schema.prisma"
           assert set(immutable_declared_paths) | {prisma_format_path} <= set(author_paths)
           assert format_paths == sorted(set(author_paths) - set(immutable_declared_paths) - {prisma_format_path})
-          assert len(format_paths) == 45
-          assert all(path.endswith((".ts", ".tsx", ".mjs", ".md", ".yml")) for path in format_paths)
+          assert len(format_paths) == 110
+          assert all(path.endswith((".ts", ".tsx", ".mjs", ".md", ".yml", ".json")) for path in format_paths)
+          assert not set(lock_paths) & set(author_paths)
           assert "action-dist/conflict-runtime.cjs" not in author_paths
           assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip() == revision
           assert subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=root, text=True).strip() == expected_tree
           raw_commit = subprocess.check_output(["git", "cat-file", "-p", "HEAD"], cwd=root, text=True)
           headers = raw_commit.split("\n\n", 1)[0].splitlines()
           parents = [line.removeprefix("parent ") for line in headers if line.startswith("parent ")]
-          assert parents == [os.environ["SOURCE_PARENT_HEAD"], os.environ["SOURCE_PARENT_MAIN"]]
-          assert os.environ["SOURCE_COMBINED_TREE"] == expected_tree
+          assert parents == [os.environ["SOURCE_PARENT_REVISION"]]
           raw = subprocess.check_output(["git", "ls-tree", "-rz", "--full-tree", "HEAD"], cwd=root)
           entries = {}
           for entry in raw.split(b"\0"):
@@ -276,7 +417,7 @@ jobs:
               path = safe_path(name.decode())
               assert kind == "blob" and mode in {"100644", "100755"} and path not in entries
               entries[path] = {"mode": mode, "sha": sha}
-          assert len(entries) == count == 5240
+          assert len(entries) == count == 5299
           original = snapshot(entries)
           for path, row in original.items():
               assert row["mode"] == entries[path]["mode"] and row["gitBlobSha"] == entries[path]["sha"]
@@ -285,6 +426,8 @@ jobs:
           lock = original["pnpm-lock.yaml"]
           assert lock["gitBlobSha"] == os.environ["SOURCE_LOCK_BLOB_SHA"]
           assert lock["sha256"] == os.environ["SOURCE_LOCK_SHA256"]
+          assert original[lock_paths[1]]["gitBlobSha"] == os.environ["FIXTURE_LOCK_BLOB_SHA"]
+          assert original[lock_paths[1]]["sha256"] == os.environ["FIXTURE_LOCK_SHA256"]
           assert (root / ".node-version").read_text().strip() == "26.11.1"
           package = json.loads((root / "package.json").read_bytes())
           assert package["packageManager"] == "pnpm@11.28.7"
@@ -294,53 +437,93 @@ jobs:
           assert package["scripts"]["check:fast"] == "pnpm lint && pnpm typecheck && pnpm architecture:check"
           assert original["scripts/local-checks/native/pnpm-lock.yaml"]["gitBlobSha"] == "3b2f4766ba7b019a5e88f94d0fdf7a383028de0e"
           assert original["scripts/accounts-reference-e2e/pnpm-lock.yaml"]["gitBlobSha"] == "b61d26f90c31b466452aab5ab48d370a4d5c284e"
-          response = json.loads((temporary / "rr-scoped-input-response.json").read_bytes())
+          response_path = temporary / "rr-scoped-input-response.json"
+          assert 0 < response_path.stat().st_size <= int(os.environ["SOURCE_PACKET_RESPONSE_LIMIT"])
+          response = json.loads(response_path.read_bytes())
           assert response["sha"] == os.environ["SOURCE_PACKET_BLOB"] and response["encoding"] == "base64"
           packet_bytes = base64.b64decode("".join(response["content"].splitlines()), validate=True)
-          assert len(packet_bytes) == int(os.environ["SOURCE_PACKET_BYTES"]) <= 2097152
+          assert len(packet_bytes) == int(os.environ["SOURCE_PACKET_BYTES"]) == 2594899
           assert blob(packet_bytes) == os.environ["SOURCE_PACKET_BLOB"]
           assert digest(packet_bytes) == os.environ["SOURCE_PACKET_SHA256"]
           packet = json.loads(packet_bytes)
-          manifest, payload = packet["manifest"], packet["payload"]
-          assert digest(encoded(manifest)) == os.environ["SOURCE_PACKET_MANIFEST_SHA256"]
-          assert payload["repository"] == manifest["repository"] == "777genius/review-router-ai"
-          assert payload["baseCommit"] == manifest["baseCommit"] == revision
-          assert manifest["baseTree"] == expected_tree
-          assert manifest["inputMode"] == "verify-only" and manifest["sourceParents"] == parents
-          assert manifest["candidateTree"] == os.environ["SOURCE_COMBINED_TREE"] == expected_tree
-          assert len(payload["files"]) == len(manifest["files"]) == len(author_paths)
-          assert sorted(item["path"] for item in payload["files"]) == author_paths
-          assert sorted(item["path"] for item in manifest["files"]) == author_paths
-          assert manifest["leafCount"] == manifest["unchangedLeavesAndModes"] == count
-          assert manifest["declaredFileCount"] == len(author_paths) == 49
-          assert manifest["leavesOutsideDeclaredPaths"] == count - len(author_paths) == 5191
-          assert manifest["formatPaths"] == format_paths and manifest["prismaFormatPath"] == prisma_format_path
-          assert manifest["allowedNativeMutationPaths"] == sorted([*format_paths, prisma_format_path, "action-dist/conflict-runtime.cjs"])
-          assert manifest["immutableNativeLeafCount"] == count - len(format_paths) - 2 == 5193
-          declared_files = {item["path"]: item for item in manifest["files"]}
-          for file in payload["files"]:
-              declared = declared_files[file["path"]]
-              assert set(file) == {"path", "oldBlobSha", "blobSha", "sha256", "bytes", "mode", "content"}
-              path = file["path"]
-              assert path in original and original[path]["gitBlobSha"] == file["oldBlobSha"] == declared["oldBlobSha"]
-              assert file["mode"] == declared["mode"] == original[path]["mode"] == "100644"
-              assert isinstance(file["content"], str)
-              data = file["content"].encode()
-              assert len(data) == file["bytes"] == declared["bytes"] == original[path]["bytes"]
-              assert blob(data) == file["blobSha"] == declared["blobSha"] == file["oldBlobSha"]
-              assert digest(data) == file["sha256"] == declared["sha256"] == original[path]["sha256"]
-              assert (root / path).read_bytes() == data
+          manifest = packet["manifest"]
+          assert digest(encoded(manifest)) == packet["manifestSha256"] == os.environ["SOURCE_PACKET_MANIFEST_SHA256"]
+          assert manifest["repository"] == "777genius/review-router-ai"
+          assert manifest["baseCommit"] == os.environ["SOURCE_PARENT_REVISION"]
+          assert manifest["baseTree"] == "71ac949074dba185a20a739bba040fe8511ffdc6"
+          assert manifest["combinedTree"] == os.environ["SOURCE_COMBINED_TREE"] == expected_tree
+          base = {item["path"]: item for item in packet["baseInventory"]}
+          assert len(base) == len(packet["baseInventory"]) == manifest["baseFileCount"] == 5240
+          assert source_tree(base) == manifest["baseTree"]
+          expected = dict(base)
+          declared = {}
+          for item in packet["prerequisiteRecords"]:
+              path = safe_path(item["path"])
+              assert path not in declared
+              assert item["oldBlobSha"] == (base[path]["gitBlobSha"] if path in base else None)
+              value = {key: item[key] for key in ["path", "mode", "bytes", "gitBlobSha", "sha256"]}
+              expected[path] = value
+              declared[path] = value
+          assert len(declared) == manifest["r5Prerequisite"]["declaredPaths"] == 52
+          assert manifest["r5Prerequisite"]["gitBlobSha"] == "02be4b5e38def2ede9ea44a855ea16350fe01f1a"
+          assert source_tree(expected) == manifest["r5Prerequisite"]["tree"]
+          web_paths = set()
+          for item in packet["files"]:
+              path = safe_path(item["path"])
+              assert path not in web_paths
+              web_paths.add(path)
+              assert item["oldBlobSha"] == (base[path]["gitBlobSha"] if path in base else None)
+              assert item["mode"] == "100644" and isinstance(item["content"], str)
+              data = item["content"].encode()
+              assert len(data) == item["bytes"] and digest(data) == item["sha256"] and blob(data) == item["gitBlobSha"]
+              value = {key: item[key] for key in ["path", "mode", "bytes", "gitBlobSha", "sha256"]}
+              expected[path] = value
+              declared[path] = value
+          assert len(web_paths) == manifest["declaredPathCount"] == 61
+          assert web_paths & {item["path"] for item in packet["prerequisiteRecords"]} == {"packages/features/auth/src/central-session.ts"}
+          overlap = manifest["overlapResolutions"]
+          assert len(overlap) == 1 and overlap[0]["path"] == "packages/features/auth/src/central-session.ts"
+          central = next(item for item in packet["files"] if item["path"] == overlap[0]["path"])
+          assert central["content"] == central["originalContent"] + overlap[0]["lifecycleSuffix"] + overlap[0]["webSuffix"]
+          assert central["gitBlobSha"] == overlap[0]["resultBlob"]
+          assert len(packet["rootOverrides"]) == 1
+          index = packet["rootOverrides"][0]
+          assert index["path"] == "ai-docs/deployments/README.md" and index["mode"] == "100644"
+          assert index["oldBlobSha"] == expected[index["path"]]["gitBlobSha"]
+          data = index["content"].encode()
+          assert len(data) == index["bytes"] and blob(data) == index["gitBlobSha"] and digest(data) == index["sha256"]
+          value = {key: index[key] for key in ["path", "mode", "bytes", "gitBlobSha", "sha256"]}
+          expected[index["path"]] = value
+          declared[index["path"]] = value
+          assert len(declared) == manifest["combinedDeclaredPaths"] == 112
+          assert sorted(declared) == author_paths
+          assert len(expected) == manifest["combinedFileCount"] == count
+          assert expected == original and source_tree(expected) == expected_tree
+          assert sum(base[path] == original[path] for path in base) == manifest["unchangedBaseLeaves"] == 5187
+          plan = packet["nativePreparation"]
+          assert plan["source"]["sourceOnlyCombinedTree"] == expected_tree
+          assert plan["allowedNativeFormatting"] == format_paths
+          assert plan["pendingNativeOutputs"] == [*lock_paths, "action-dist/conflict-runtime.cjs"]
           candidate = snapshot(entries)
           assert candidate == original, "verify-only inputs must not change source"
-          assert source_tree(candidate) == os.environ["SOURCE_COMBINED_TREE"] == expected_tree
           untracked_clean()
+          sql_inventory = [{key: candidate[path][key] for key in ["path", "mode", "gitBlobSha"]}
+                           for path in sorted(candidate)
+                           if path.startswith("packages/platform/db/prisma/migrations/") and path.endswith("/migration.sql")]
+          assert len(sql_inventory) == manifest["completeMigrationCount"] == 180
+          assert digest(encoded(sql_inventory)) == os.environ["SQL_INVENTORY_SHA256"]
+          models = re.findall(r"^model\s+([A-Za-z][A-Za-z0-9_]*)\s*\{", (root / prisma_format_path).read_text(), re.M)
+          assert len(models) == len(set(models)) == 291
           unit_counts = json.loads(os.environ["UNIT_FILE_COUNTS"])
-          assert isinstance(unit_counts, dict) and len(unit_counts) == int(os.environ["UNIT_FILE_COUNT"])
+          assert isinstance(unit_counts, dict) and len(unit_counts) == int(os.environ["UNIT_FILE_COUNT"]) == 24
           assert list(unit_counts) == sorted(unit_counts)
           assert all(path in candidate and safe_path(path) and path.endswith(".test.ts") for path in unit_counts)
           assert all(type(value) is int and value > 0 for value in unit_counts.values())
-          assert unit_counts == manifest["unitFileCounts"]
-          assert sum(unit_counts.values()) == int(os.environ["UNIT_CASE_COUNT"]) == manifest["unitCaseCount"] == 605
+          assert sum(unit_counts.values()) == int(os.environ["UNIT_CASE_COUNT"]) == 679
+          named_units = json.loads(os.environ["UNIT_NAMED_CASES"])
+          assert set(named_units) <= set(unit_counts)
+          assert all(isinstance(names, list) and len(names) == len(set(names)) == unit_counts[path]
+                     and all(isinstance(name, str) and name for name in names) for path, names in named_units.items())
           adversarial_path = "scripts/private-pg17-activation-adversarial.test.ts"
           assert candidate[adversarial_path]["gitBlobSha"] == "79f90db2b1e082c8a61c149b316f07cf8606ee1d"
           assert adversarial_path not in unit_counts and adversarial_path not in author_paths
@@ -351,27 +534,66 @@ jobs:
           ]
           for name in ("REVIEW_ROUTER_REQUIRE_PG17_ADVERSARIAL", "REVIEW_ROUTER_PG17_ADVERSARIAL_IMAGE"):
               assert name not in os.environ, "PG opt-in must be absent"
+          producer = Path("identity").resolve()
+          producer_revision = os.environ["PRODUCER_REVISION"]
+          producer_tree = os.environ["PRODUCER_TREE"]
+          assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=producer, text=True).strip() == producer_revision
+          assert subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=producer, text=True).strip() == producer_tree
+          producer_records = {}
+          for item in subprocess.check_output(["git", "ls-tree", "-rz", "HEAD"], cwd=producer).split(b"\0"):
+              if not item:
+                  continue
+              header, name = item.split(b"\t", 1)
+              mode, kind, sha = header.decode().split()
+              path = safe_path(name.decode())
+              target = producer / path
+              assert kind == "blob" and mode in {"100644", "100755"} and path not in producer_records
+              assert target.is_file() and not any(value.is_symlink() for value in [target, *target.parents])
+              assert stat.S_IMODE(target.stat().st_mode) == (0o755 if mode == "100755" else 0o644)
+              data = target.read_bytes()
+              assert blob(data) == sha
+              producer_records[path] = {"path": path, "mode": mode, "gitBlobSha": sha,
+                                        "sha256": digest(data), "bytes": len(data)}
+          assert len(producer_records) == 210 and source_tree(producer_records) == producer_tree
+          assert subprocess.check_output(["git", "status", "--porcelain"], cwd=producer) == b""
+          assert json.loads((producer / "package.json").read_bytes())["packageManager"] == "pnpm@11.20.0"
+          allowed = sorted([*format_paths, prisma_format_path, *lock_paths, "action-dist/conflict-runtime.cjs"])
+          assert len(allowed) == 114
           inputs = {
               "schemaVersion": 1, "repository": "777genius/review-router-ai", "sourceRevision": revision,
               "sourceTree": expected_tree, "candidateTree": source_tree(candidate), "sourceBlobCount": count,
               "inputMode": "verify-only", "orderedParents": parents,
               "declaredFileCount": len(author_paths), "unchangedLeavesAndModes": count,
               "leavesOutsideDeclaredPaths": count - len(author_paths),
-              "allowedNativeMutationPaths": manifest["allowedNativeMutationPaths"],
-              "immutableNativeLeafCount": manifest["immutableNativeLeafCount"],
+              "allowedNativeMutationPaths": allowed, "immutableNativeLeafCount": count - len(allowed),
               "formatPaths": format_paths, "prismaFormatPath": prisma_format_path,
-              "immutableDeclaredPaths": immutable_declared_paths,
+              "immutableDeclaredPaths": immutable_declared_paths, "nativeLockPaths": lock_paths,
               "packet": {"gitBlobSha": blob(packet_bytes), "sha256": digest(packet_bytes), "bytes": len(packet_bytes),
                          "manifestSha256": os.environ["SOURCE_PACKET_MANIFEST_SHA256"]},
               "authorPaths": author_paths, "unitFileCounts": unit_counts, "unitCaseCount": sum(unit_counts.values()),
+              "unitNamedCases": named_units,
               "adversarialPath": adversarial_path, "adversarialNames": adversarial_names,
               "unselectedAdversarialPostgreSQLCases": 28, "original": original, "candidate": candidate,
               "generatedPath": "action-dist/conflict-runtime.cjs",
-              "generatedOldBlobSha": "f877fa5380589ea9ce9a764a251d92a0636249ef",
+              "generatedOldBlobSha": "fed422593f8419daabb952ef77a2539835e6ad05",
+              "producer": {"revision": producer_revision, "tree": producer_tree, "files": producer_records},
+              "migrationInventory": sql_inventory, "prismaModels": sorted(models),
+              "sourceLiteralBindings": {
+                  "path": "scripts/identity-r0-e2e/src/actual-web-source.ts",
+                  "constructors": [
+                      {"path": "apps/web/src/auth/auth-deployment.ts",
+                       "originalSha256": "843e5a8519ab61367427dde5944ff9c2b18431a05f49486c8c2537b6514b587a"},
+                      {"path": "apps/worker/src/worker-identity-deployment.ts",
+                       "originalSha256": "d0bf0e6ef5d23db979769cf93656e8164611e290b06dbdec5093a3cee3bd885e"},
+                  ],
+                  "eslintPath": "eslint.config.mjs", "ceilingPath": "apps/web/src/server/dashboard-mutations.ts",
+                  "oldCeiling": 718, "previousCeiling": 982,
+              },
           }
           assert original[inputs["generatedPath"]]["gitBlobSha"] == inputs["generatedOldBlobSha"]
-          assert manifest["generatedPath"] == inputs["generatedPath"]
-          assert manifest["generatedInputBlobSha"] == inputs["generatedOldBlobSha"]
+          for path in lock_paths:
+              (temporary / ("rr-original-root-lock.yaml" if path == lock_paths[0] else "rr-original-fixture-lock.yaml")).write_bytes((root / path).read_bytes())
+          (temporary / "rr-original-next-env.d.ts").write_bytes((root / "apps/web/next-env.d.ts").read_bytes())
           for name, value in {"source-inputs.json": inputs, "candidate-input.json": manifest}.items():
               data = encoded(value)
               assert len(data) <= 4194304
@@ -392,11 +614,20 @@ jobs:
           package_json_file: review-router/package.json
           dest: ~/rr-scoped-native-pnpm
           run_install: false
+      - name: Install the producer's exact pnpm
+        id: producer-pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.20.0
+          package_json_file: identity/package.json
+          dest: ~/rr-scoped-native-producer-pnpm
+          run_install: false
       - name: Run owning preparation, source checks, native generation and selected units
         id: native
         continue-on-error: true
         env:
           PNPM_EXECUTABLE: ${{ steps.pnpm.outputs.bin_dest }}/pnpm
+          PRODUCER_PNPM_EXECUTABLE: ${{ steps.producer-pnpm.outputs.bin_dest }}/pnpm
         shell: bash
         run: |
           set -euo pipefail
@@ -409,6 +640,8 @@ jobs:
           artifact = temporary / "rr-scoped-native-evidence"
           inputs = json.loads((artifact / "source-inputs.json").read_bytes())
           pnpm = os.environ["PNPM_EXECUTABLE"]
+          producer_pnpm = os.environ["PRODUCER_PNPM_EXECUTABLE"]
+          producer = Path("identity").resolve()
           current = inputs["candidate"]
           results = {"schemaVersion": 1, "status": "running", "phases": [],
                      "sourceRevision": inputs["sourceRevision"], "candidateTree": inputs["candidateTree"],
@@ -608,6 +841,10 @@ jobs:
               save()
               started = time.monotonic()
               phase_environment = environment(guarded)
+              selected_pnpm = producer_pnpm if name.startswith("producer-") else pnpm
+              phase_environment["PATH"] = str(Path(selected_pnpm).parent) + ":" + phase_environment.get("PATH", "")
+              phase_environment["RR_R0_IDENTITY_ROOT"] = str(producer)
+              phase_environment["RR_R0_IDENTITY_PNPM"] = producer_pnpm
               if name in {"prisma-schema-format", "prisma-schema-validate"}:
                   # Existing schema-only validation configuration; neither command connects to PostgreSQL.
                   phase_environment["DATABASE_URL"] = "postgresql://postgres:postgres@127.0.0.1:5432/postgres?schema=public"
@@ -620,7 +857,11 @@ jobs:
                   "prisma-schema-format", "offline-prisma-generate", "prisma-schema-validate",
                   "protocol-bootstrap", "accounts-harness-frozen-install",
                   "next-route-typegen", "authored-format-write", "authored-format-check",
-                  "owning-check-fast", "toolchain-versions",
+                  "owning-check-fast", "toolchain-versions", "producer-build-and-pack",
+                  "root-lock-generate", "fixture-lock-generate", "fixture-frozen-install",
+                  "native-lock-scope", "construction-literal-rebind", "rebound-format-write",
+                  "shared-native-build", "database-native-build", "auth-native-build",
+                  "public-dist-esm-imports", "fixture-strict",
                   "conflict-bundle-build", "conflict-bundle-check", "owned-artifact-smoke",
               }:
                   item["publicSourceDiagnostic"] = data.decode("utf8", errors="replace")
@@ -638,6 +879,26 @@ jobs:
               current = observed
               return observed
 
+
+          def verify_producer():
+              producer = Path("identity").resolve()
+              expected = inputs["producer"]
+              assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=producer, text=True).strip() == expected["revision"]
+              assert subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=producer, text=True).strip() == expected["tree"]
+              assert subprocess.check_output(["git", "status", "--porcelain"], cwd=producer) == b""
+              for path, record in expected["files"].items():
+                  target = producer / safe_path(path)
+                  assert target.is_file() and not any(item.is_symlink() for item in [target, *target.parents])
+                  assert stat.S_IMODE(target.stat().st_mode) == (0o755 if record["mode"] == "100755" else 0o644)
+                  data = target.read_bytes()
+                  assert len(data) == record["bytes"] and blob(data) == record["gitBlobSha"] and digest(data) == record["sha256"]
+
+          def verify_schema_inventory():
+              models = re.findall(r"^model\s+([A-Za-z][A-Za-z0-9_]*)\s*\{", (root / inputs["prismaFormatPath"]).read_text(), re.M)
+              assert len(models) == len(set(models)) == 291 and sorted(models) == inputs["prismaModels"]
+              for record in inputs["migrationInventory"]:
+                  assert source_record(record["path"]) == inputs["original"][record["path"]]
+              assert len(inputs["migrationInventory"]) == 180
           def project_tests(kind, target):
               adversarial = kind == "adversarial"
               expected = ({inputs["adversarialPath"]: 3} if adversarial else inputs["unitFileCounts"])
@@ -687,6 +948,10 @@ jobs:
                       else:
                           selected = [status for _, status in actual]
                           unselected = []
+                          expected_names = inputs["unitNamedCases"].get(path)
+                          if expected_names is not None:
+                              assert sorted(name for name, _ in actual) == sorted(expected_names)
+                              row["selectedCases"] = [{"name": name, "status": status} for name, status in actual]
                       assert len(selected) == expected[path]
                       row["reportedCases"] = len(cases)
                       row["selectedPassed"] = sum(value == "passed" for value in selected)
@@ -745,7 +1010,29 @@ jobs:
           try:
               assert phase("node-version", ["node", "--version"], 30) == "v26.11.1"
               assert phase("pnpm-version", [pnpm, "--version"], 30) == "11.28.7"
+              assert phase("producer-pnpm-version", [producer_pnpm, "--version"], 30) == "11.20.0"
+              verify_producer()
+              phase("producer-frozen-install", [producer_pnpm, "--dir", str(producer), "install", "--frozen-lockfile", "--ignore-scripts"], 900)
+              verify_producer()
+              verify_source()
+              phase("producer-build-and-pack", ["node", "scripts/identity-r0-e2e/prepare-contracts.ts"], 900)
+              verify_producer()
+              verify_source()
+              phase("root-lock-generate", [pnpm, "install", "--lockfile-only", "--ignore-scripts", "--no-frozen-lockfile"], 900)
+              verify_source({"pnpm-lock.yaml"})
               phase("frozen-install", [pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], 1200)
+              verify_source()
+              phase("fixture-lock-generate", [pnpm, "--dir", "scripts/identity-r0-e2e", "install", "--ignore-workspace", "--lockfile-only", "--ignore-scripts", "--no-frozen-lockfile"], 600)
+              verify_source({"scripts/identity-r0-e2e/pnpm-lock.yaml"})
+              phase("fixture-frozen-install", [pnpm, "--dir", "scripts/identity-r0-e2e", "install", "--ignore-workspace", "--frozen-lockfile", "--ignore-scripts"], 600)
+              verify_source()
+              lock_scope = phase("native-lock-scope", ["node", "--input-type=module", "--eval", "import assert from \"node:assert/strict\";\nimport { createHash } from \"node:crypto\";\nimport { readFile } from \"node:fs/promises\";\nimport { parse } from \"yaml\";\nconst [rootBeforePath, fixtureBeforePath, rootAfterPath, fixtureAfterPath, provenancePath] = process.argv.slice(1);\nassert.ok(rootBeforePath && fixtureBeforePath && rootAfterPath && fixtureAfterPath && provenancePath);\nconst bytes = await Promise.all([rootBeforePath, fixtureBeforePath, rootAfterPath, fixtureAfterPath].map((path) => readFile(path)));\nconst values = bytes.map((value) => parse(value.toString(\"utf8\")));\nconst [beforeRoot, beforeFixture, afterRoot, afterFixture] = values;\nconst clone = (value) => JSON.parse(JSON.stringify(value));\nconst expectedRoot = clone(beforeRoot);\nassert.equal(expectedRoot.importers[\"apps/worker\"].dependencies[\"@reviewrouter/features-auth\"], undefined);\nexpectedRoot.importers[\"apps/worker\"].dependencies[\"@reviewrouter/features-auth\"] = {\n  specifier: \"workspace:*\", version: \"link:../../packages/features/auth\",\n};\nassert.deepEqual(afterRoot, expectedRoot);\nconst roots = [\"@nats-io/jetstream\", \"@nats-io/transport-node\"];\nconst expectedFixture = clone(beforeFixture);\nassert.deepEqual(Object.keys(expectedFixture.importers), [\".\"]);\nfor (const name of roots) {\n  assert.equal(expectedFixture.importers[\".\"].dependencies[name], undefined);\n  expectedFixture.importers[\".\"].dependencies[name] = { specifier: \"3.5.0\", version: \"3.5.0\" };\n}\nfor (const key of Object.keys(expectedFixture).filter((key) => ![\"packages\", \"snapshots\"].includes(key))) {\n  assert.deepEqual(afterFixture[key], expectedFixture[key]);\n}\nassert.deepEqual(Object.keys(afterFixture).sort(), Object.keys(expectedFixture).sort());\nfor (const section of [\"packages\", \"snapshots\"]) {\n  for (const [name, value] of Object.entries(beforeFixture[section])) {\n    assert.deepEqual(afterFixture[section][name], value);\n  }\n}\nconst visited = new Set();\nconst pending = roots.map((name) => name + \"@3.5.0\");\nwhile (pending.length > 0) {\n  const key = pending.pop();\n  assert.equal(typeof key, \"string\");\n  if (visited.has(key)) continue;\n  visited.add(key);\n  const snapshot = afterFixture.snapshots[key];\n  assert.ok(snapshot && typeof snapshot === \"object\");\n  for (const [name, version] of Object.entries({\n    ...snapshot.dependencies, ...snapshot.optionalDependencies,\n  })) {\n    assert.equal(typeof version, \"string\");\n    assert.ok(!version.startsWith(\"link:\") && !version.startsWith(\"file:\") && !version.startsWith(\"npm:\"));\n    pending.push(name + \"@\" + version);\n  }\n}\nconst reachablePackages = new Set([...visited].map((key) => key.split(\"(\")[0]));\nconst addedPackages = Object.keys(afterFixture.packages).filter((key) => !(key in beforeFixture.packages)).sort();\nconst addedSnapshots = Object.keys(afterFixture.snapshots).filter((key) => !(key in beforeFixture.snapshots)).sort();\nassert.ok(addedPackages.length > 0 && addedSnapshots.length > 0);\nassert.ok(addedPackages.every((key) => reachablePackages.has(key)));\nassert.ok(addedSnapshots.every((key) => visited.has(key)));\nfor (const name of roots) {\n  assert.ok(afterFixture.packages[name + \"@3.5.0\"] && afterFixture.snapshots[name + \"@3.5.0\"]);\n}\nconst provenanceBytes = await readFile(provenancePath);\nconst provenance = JSON.parse(provenanceBytes.toString(\"utf8\"));\nassert.equal(provenance.identityCommit, \"5b51856e8936d2f345ff1219cfde548162c8208d\");\nassert.equal(provenance.operation, \"producer-declared-native-build-and-pnpm-pack\");\nassert.equal(provenance.qualification, \"materialized-test-candidate-not-published-sdk\");\nconst sha256 = (value) => createHash(\"sha256\").update(value).digest(\"hex\");\nprocess.stdout.write(JSON.stringify({\n  root: { beforeSha256: sha256(bytes[0]), afterSha256: sha256(bytes[2]), changedImporters: [\"apps/worker\"] },\n  fixture: { beforeSha256: sha256(bytes[1]), afterSha256: sha256(bytes[3]),\n    directAdded: roots.map((name) => ({ name, version: \"3.5.0\" })), addedPackages, addedSnapshots },\n  sdk: { commit: provenance.identityCommit, sha256: provenance.sha256,\n    provenanceSha256: sha256(provenanceBytes), qualification: provenance.qualification },\n}));\n",
+                                 str(temporary / "rr-original-root-lock.yaml"), str(temporary / "rr-original-fixture-lock.yaml"),
+                                 str(root / "pnpm-lock.yaml"), str(root / "scripts/identity-r0-e2e/pnpm-lock.yaml"),
+                                 str(root / "tmp/identity-r0/contracts-provenance.json")], 30)
+              results["nativeLocks"] = json.loads(lock_scope)
+              results["nativeLockFiles"] = {path: current[path] for path in inputs["nativeLockPaths"]}
+              save()
               verify_source()
               phase("subscription-runtime-prepare", [pnpm, "subscription-runtime:prepare"], 1200)
               verify_source()
@@ -755,6 +1042,7 @@ jobs:
               verify_source()
               phase("prisma-schema-format", [pnpm, "--filter", "@reviewrouter/platform-db", "exec", "prisma", "format", "--config", "prisma.config.ts"], 300)
               verify_source({inputs["prismaFormatPath"]})
+              verify_schema_inventory()
               results["formattedPrismaSchema"] = current[inputs["prismaFormatPath"]]
               save()
               phase("offline-prisma-generate", [pnpm, "db:generate:offline"], 300)
@@ -765,14 +1053,46 @@ jobs:
               verify_source()
               phase("accounts-harness-frozen-install", [pnpm, "--dir", "scripts/accounts-reference-e2e", "install", "--frozen-lockfile", "--ignore-scripts"], 600)
               verify_source()
-              phase("next-route-typegen", [pnpm, "--dir", "apps/web", "exec", "next", "typegen"], 300)
-              verify_source()
+              next_error = None
+              try:
+                  phase("next-route-typegen", [pnpm, "--dir", "apps/web", "exec", "next", "typegen"], 300)
+              except BaseException as caught:
+                  next_error = caught
+              verify_source({"apps/web/next-env.d.ts"})
+              results["nativeNextDeclaration"] = {
+                  "original": inputs["original"]["apps/web/next-env.d.ts"],
+                  "generated": current["apps/web/next-env.d.ts"], "restored": False,
+              }
+              (root / "apps/web/next-env.d.ts").write_bytes((temporary / "rr-original-next-env.d.ts").read_bytes())
+              verify_source({"apps/web/next-env.d.ts"})
+              assert current["apps/web/next-env.d.ts"] == inputs["original"]["apps/web/next-env.d.ts"]
+              results["nativeNextDeclaration"]["restored"] = True
+              save()
+              if next_error is not None:
+                  raise next_error
               paths = inputs["formatPaths"]
               phase("authored-format-write", [pnpm, "exec", "prettier", "--write", *paths], 300, True)
               verify_source(paths)
+              rebound = phase("construction-literal-rebind", ["python3", "-c", "import hashlib, json, re, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1])\ninputs = json.loads(Path(sys.argv[2]).read_bytes())\nbinding = inputs[\"sourceLiteralBindings\"]\npath = root / binding[\"path\"]\nbefore = path.read_text()\nafter = before\nrecords = []\nfor constructor in binding[\"constructors\"]:\n    target = root / constructor[\"path\"]\n    data = target.read_bytes()\n    old = constructor[\"originalSha256\"]\n    new = hashlib.sha256(data).hexdigest()\n    literal = '\"' + old + '\"'\n    assert before.count(literal) == 1\n    after = after.replace(literal, '\"' + new + '\"', 1)\n    records.append({\"path\": constructor[\"path\"], \"beforeSha256\": old, \"afterSha256\": new})\nassert len(records) == 2\npath.write_text(after)\neslint = root / binding[\"eslintPath\"]\nold_text = eslint.read_text()\npattern = r'(\"' + re.escape(binding[\"ceilingPath\"]) + r'\":\\s*)([0-9]+)(,)'\nmatches = list(re.finditer(pattern, old_text))\nassert len(matches) == 1 and int(matches[0].group(2)) == binding[\"oldCeiling\"]\nline_count = len((root / binding[\"ceilingPath\"]).read_text().splitlines())\nassert 0 < line_count < binding[\"previousCeiling\"] == 982\nnew_text, replacements = re.subn(pattern, lambda match: match.group(1) + str(line_count) + match.group(3), old_text)\nassert replacements == 1\neslint.write_text(new_text)\nprint(json.dumps({\"constructors\": records, \"dashboardCeiling\": {\"before\": binding[\"oldCeiling\"], \"after\": line_count},\n                  \"paths\": [binding[\"path\"], binding[\"eslintPath\"]]}, separators=(\",\", \":\")))\n",
+                              str(root), str(artifact / "source-inputs.json")], 30)
+              results["sourceLiteralBindings"] = json.loads(rebound)
+              rebound_paths = ["scripts/identity-r0-e2e/src/actual-web-source.ts", "eslint.config.mjs"]
+              verify_source(rebound_paths)
+              phase("rebound-format-write", [pnpm, "exec", "prettier", "--write", *rebound_paths], 120, True)
+              verify_source(rebound_paths)
               results["formattedFiles"] = {path: current[path] for path in paths}
               save()
               phase("authored-format-check", [pnpm, "exec", "prettier", "--check", *paths], 300, True)
+              verify_source()
+              for name, project in [
+                  ("shared-native-build", "packages/shared"), ("database-native-build", "packages/platform/db"),
+                  ("auth-native-build", "packages/features/auth"),
+              ]:
+                  phase(name, ["node", "scripts/local-checks/compiler-cli.ts", "--native", "-p", project + "/tsconfig.build.json"], 300)
+                  verify_source()
+              phase("public-dist-esm-imports", ["node", "scripts/rewrite-dist-esm-imports.mjs"], 60)
+              verify_source()
+              phase("fixture-strict", [pnpm, "--dir", "scripts/identity-r0-e2e", "run", "check"], 300)
               verify_source()
               phase("owning-check-fast", [pnpm, "check:fast"], 1200, True)
               verify_source()
@@ -794,6 +1114,8 @@ jobs:
               run_units("adversarial", [*base_command, inputs["adversarialPath"], "--testNamePattern", pattern])
               phase("source-diff-check", ["git", "diff", "--check"], 30)
               verify_source()
+              verify_producer()
+              verify_schema_inventory()
               results["qualifiedSourceTree"] = source_tree(current)
               results["status"] = "completed-awaiting-seal"
           except BaseException as error:
@@ -812,7 +1134,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import base64, hashlib, json, os, stat, subprocess, uuid
+          import base64, hashlib, json, os, re, stat, subprocess, uuid
           from pathlib import Path
 
           root = Path("review-router").resolve()
@@ -882,28 +1204,79 @@ jobs:
                   if path not in allowed:
                       assert before[path] == after[path], "source changed outside declared scope: " + path
 
+
+          def verify_producer():
+              producer = Path("identity").resolve()
+              expected = inputs["producer"]
+              assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=producer, text=True).strip() == expected["revision"]
+              assert subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=producer, text=True).strip() == expected["tree"]
+              assert subprocess.check_output(["git", "status", "--porcelain"], cwd=producer) == b""
+              for path, record in expected["files"].items():
+                  target = producer / safe_path(path)
+                  assert target.is_file() and not any(item.is_symlink() for item in [target, *target.parents])
+                  assert stat.S_IMODE(target.stat().st_mode) == (0o755 if record["mode"] == "100755" else 0o644)
+                  data = target.read_bytes()
+                  assert len(data) == record["bytes"] and blob(data) == record["gitBlobSha"] and digest(data) == record["sha256"]
+
+          def verify_schema_inventory():
+              models = re.findall(r"^model\s+([A-Za-z][A-Za-z0-9_]*)\s*\{", (root / inputs["prismaFormatPath"]).read_text(), re.M)
+              assert len(models) == len(set(models)) == 291 and sorted(models) == inputs["prismaModels"]
+              for record in inputs["migrationInventory"]:
+                  assert source_record(record["path"]) == inputs["original"][record["path"]]
+              assert len(inputs["migrationInventory"]) == 180
           expected_phases = [
-              "node-version", "pnpm-version", "frozen-install", "subscription-runtime-prepare",
-              "native-compiler-prepare", "prisma-esbuild-native", "prisma-schema-format",
-              "offline-prisma-generate", "prisma-schema-validate",
-              "protocol-bootstrap", "accounts-harness-frozen-install", "next-route-typegen",
-              "authored-format-write", "authored-format-check", "owning-check-fast",
-              "toolchain-versions", "conflict-bundle-build", "conflict-bundle-check",
-              "owned-artifact-smoke", "selected-unit-files", "selected-adversarial-units", "source-diff-check",
+              "node-version",
+              "pnpm-version",
+              "producer-pnpm-version",
+              "producer-frozen-install",
+              "producer-build-and-pack",
+              "root-lock-generate",
+              "frozen-install",
+              "fixture-lock-generate",
+              "fixture-frozen-install",
+              "native-lock-scope",
+              "subscription-runtime-prepare",
+              "native-compiler-prepare",
+              "prisma-esbuild-native",
+              "prisma-schema-format",
+              "offline-prisma-generate",
+              "prisma-schema-validate",
+              "protocol-bootstrap",
+              "accounts-harness-frozen-install",
+              "next-route-typegen",
+              "authored-format-write",
+              "construction-literal-rebind",
+              "rebound-format-write",
+              "authored-format-check",
+              "shared-native-build",
+              "database-native-build",
+              "auth-native-build",
+              "public-dist-esm-imports",
+              "fixture-strict",
+              "owning-check-fast",
+              "toolchain-versions",
+              "conflict-bundle-build",
+              "conflict-bundle-check",
+              "owned-artifact-smoke",
+              "selected-unit-files",
+              "selected-adversarial-units",
+              "source-diff-check"
           ]
           observed = snapshot(inputs["candidate"])
-          declared_scope = set(inputs["authorPaths"]) | {inputs["generatedPath"]}
-          allowed = set(inputs["formatPaths"]) | {inputs["prismaFormatPath"], inputs["generatedPath"]}
+          declared_scope = set(inputs["authorPaths"]) | set(inputs["nativeLockPaths"]) | {inputs["generatedPath"]}
+          allowed = set(inputs["formatPaths"]) | set(inputs["nativeLockPaths"]) | {inputs["prismaFormatPath"], inputs["generatedPath"]}
           assert inputs["inputMode"] == "verify-only" and inputs["original"] == inputs["candidate"]
-          assert len(declared_scope) == 50 and len(allowed) == 47
-          assert len(observed) - len(declared_scope) == 5190
+          assert len(declared_scope) == 115 and len(allowed) == 114
+          assert len(observed) - len(declared_scope) == 5184
           assert sorted(allowed) == inputs["allowedNativeMutationPaths"]
-          assert len(observed) - len(allowed) == inputs["immutableNativeLeafCount"] == 5193
+          assert len(observed) - len(allowed) == inputs["immutableNativeLeafCount"] == 5185
           unchanged_except(inputs["candidate"], observed, allowed)
           unchanged_except(inputs["original"], observed, allowed)
           for path in inputs["immutableDeclaredPaths"]:
               assert observed[path] == inputs["original"][path]
           untracked_clean()
+          verify_producer()
+          verify_schema_inventory()
           observed_tree = source_tree(observed)
           phases = results.get("phases", [])
           assert isinstance(phases, list) and len(phases) <= len(expected_phases)
@@ -942,9 +1315,39 @@ jobs:
           prisma_prepared = all(passed_phase(name) for name in [
               "prisma-schema-format", "offline-prisma-generate", "prisma-schema-validate",
           ]) and results.get("formattedPrismaSchema") == observed[inputs["prismaFormatPath"]]
+          locks_prepared = all(passed_phase(name) for name in [
+              "root-lock-generate", "frozen-install", "fixture-lock-generate", "fixture-frozen-install", "native-lock-scope",
+          ]) and results.get("nativeLockFiles") == {path: observed[path] for path in inputs["nativeLockPaths"]}
+          bindings = inputs["sourceLiteralBindings"]
+          binding_record = results.get("sourceLiteralBindings", {})
+          binding_expected = [
+              {"path": item["path"], "beforeSha256": item["originalSha256"], "afterSha256": observed[item["path"]]["sha256"]}
+              for item in bindings["constructors"]
+          ]
+          binding_text = (root / bindings["path"]).read_text()
+          ceiling_text = (root / bindings["eslintPath"]).read_text()
+          ceiling_pattern = r'("' + re.escape(bindings["ceilingPath"]) + r'":\s*)([0-9]+)(,)'
+          ceiling_matches = list(re.finditer(ceiling_pattern, ceiling_text))
+          ceiling_count = len((root / bindings["ceilingPath"]).read_text().splitlines())
+          bindings_prepared = (
+              all(passed_phase(name) for name in ["construction-literal-rebind", "rebound-format-write", "authored-format-check"]) and
+              binding_record.get("constructors") == binding_expected and
+              binding_record.get("paths") == [bindings["path"], bindings["eslintPath"]] and
+              binding_record.get("dashboardCeiling") == {"before": bindings["oldCeiling"], "after": ceiling_count} and
+              all(binding_text.count('"' + item["afterSha256"] + '"') == 1 for item in binding_expected) and
+              len(ceiling_matches) == 1 and int(ceiling_matches[0].group(2)) == ceiling_count and
+              0 < ceiling_count < bindings["previousCeiling"] == 982
+          )
+          next_metadata = results.get("nativeNextDeclaration", {})
+          next_prepared = (
+              passed_phase("next-route-typegen") and next_metadata.get("restored") is True and
+              next_metadata.get("original") == inputs["original"]["apps/web/next-env.d.ts"] and
+              observed["apps/web/next-env.d.ts"] == inputs["original"]["apps/web/next-env.d.ts"]
+          )
           complete = (
               results.get("status") == "completed-awaiting-seal" and len(phases) == len(expected_phases) and
               all(passed_phase(name) for name in expected_phases) and unit_passed and bundle_prepared and prisma_prepared and
+              locks_prepared and bindings_prepared and next_prepared and
               results.get("qualifiedSourceTree") == observed_tree and
               results.get("generatedBundle") == generated and
               results.get("formattedFiles") == {path: observed[path] for path in inputs["formatPaths"]}
@@ -955,16 +1358,18 @@ jobs:
               "schemaVersion": 1, "sourceRevision": inputs["sourceRevision"], "sourceTree": inputs["sourceTree"],
               "candidateTree": inputs["candidateTree"], "observedTree": observed_tree, "sourceBlobCount": len(observed),
               "sourceScope": "passed", "changedPaths": changed, "unchangedLeavesAndModes": len(observed) - len(changed),
-              "declaredFileCount": 49, "formatFileCount": 45, "immutableLeavesOutsideDeclaredAndBundle": 5190,
+              "declaredFileCount": 112, "formatFileCount": 110, "immutableLeavesOutsideDeclaredLocksAndBundle": 5184,
               "prismaFormatPath": inputs["prismaFormatPath"],
-              "immutableDeclaredPaths": inputs["immutableDeclaredPaths"], "immutableNativeLeafCount": 5193,
+              "immutableDeclaredPaths": inputs["immutableDeclaredPaths"], "immutableNativeLeafCount": 5185,
+              "nativeLockPaths": inputs["nativeLockPaths"], "migrationCount": 180, "prismaModelCount": 291,
+              "producerSourceCustody": "passed", "producerRevision": inputs["producer"]["revision"],
               "generatedBundleChanged": generated_changed,
               "original": inputs["original"], "observed": observed,
           }
           data = encoded(observations)
           assert len(data) <= 4194304
           (artifact / "source-observations.json").write_bytes(data)
-          recovery_paths = [*inputs["authorPaths"], *([inputs["generatedPath"]] if bundle_prepared else [])]
+          recovery_paths = [*inputs["authorPaths"], *inputs["nativeLockPaths"], *([inputs["generatedPath"]] if bundle_prepared else [])]
           recovery = {
               "schemaVersion": 1, "repository": inputs["repository"], "baseCommit": inputs["sourceRevision"],
               "baseTree": inputs["sourceTree"], "inputTree": inputs["candidateTree"], "observedTree": observed_tree,
@@ -1004,7 +1409,7 @@ jobs:
           if complete:
               assert {item["path"] for item in outputs} == allowed_members
           manifest = {
-              "schemaVersion": 1, "kind": "gitlab-instance-static-prisma-native-bundle-and-owning-unit-qualification",
+              "schemaVersion": 1, "kind": "actual-web-lifecycle-native-lock-prisma-bundle-and-owning-unit-qualification",
               "repository": inputs["repository"], "sourceRevision": inputs["sourceRevision"],
               "sourceTree": inputs["sourceTree"], "inputTree": inputs["candidateTree"], "observedTree": observed_tree,
               "sourceBlobCount": len(observed), "sourcePacket": inputs["packet"],
@@ -1014,13 +1419,19 @@ jobs:
               "nativeBundle": "passed" if complete else "not-qualified",
               "prismaSchema": "passed" if prisma_prepared else "not-qualified",
               "fullStaticChecks": "passed" if passed_phase("owning-check-fast") else "not-qualified",
-              "inputMode": "verify-only", "declaredFileCount": 49, "formatFileCount": 45,
+              "inputMode": "verify-only", "declaredFileCount": 112, "formatFileCount": 110,
+              "nativeLocks": "passed" if locks_prepared else "not-qualified",
+              "sourceLiteralBindings": "passed" if bindings_prepared else "not-qualified",
+              "nativeNextMetadata": "passed" if next_prepared else "not-qualified",
+              "producerSourceCustody": "passed", "migrationCount": 180, "prismaModelCount": 291,
               "prismaFormatPath": inputs["prismaFormatPath"],
               "generatedBundleChanged": generated_changed, "PostgreSQL": "not-run",
               "owningUnitFiles": "passed" if unit_passed else "not-qualified",
               "executedSelectedUnitCases": inputs["unitCaseCount"] + 3 if unit_passed else None,
               "adversarialPostgreSQLCases": {"count": 28, "status": "not-run"},
               "R3": "not-run", "R4UI": "not-run", "ordinaryFullCI": "pending",
+              "actualHost": {"centralWeb": 19, "worker": 7, "nativeWebBaseline": 1, "status": "not-run"},
+              "R5PostgreSQL": {"count": 15, "status": "not-run", "owner": "scripts/identity-r0-e2e/actual-host-ci.ts"},
               "R3Auth": {"realPostgreSQL": 30, "workspaceUnit": 3, "total": 33, "status": "not-run"},
               "changedPaths": changed, "outputs": outputs,
           }
@@ -1037,11 +1448,27 @@ jobs:
           token = "rr-scoped-" + uuid.uuid4().hex
           print("::stop-commands::" + token, flush=True)
           try:
-              names = {"manifest.json", "native-results.json", "source-observations.json",
-                       "public-source-recovery.json", "unit-ordinary.json", "unit-adversarial.json"}
+              # The full artifact retains both complete inventories. Stdout avoids
+              # their duplicate transport; the source pin plus complete recovery
+              # files reconstruct the observed tree independently.
+              names = ["manifest.json", "native-results.json", "unit-ordinary.json",
+                       "unit-adversarial.json", "public-source-recovery.json"]
               present = {item["path"] for item in outputs} | {"manifest.json"}
-              for path in sorted(names & present):
-                  carrier(path, (artifact / path).read_bytes())
+              carried_bytes = 0
+              raw_limit = 4718592
+              for path in names:
+                  if path not in present:
+                      continue
+                  value = (artifact / path).read_bytes()
+                  if carried_bytes + len(value) > raw_limit:
+                      print("RR_SCOPED_PUBLIC_OMITTED=" + json.dumps({
+                          "path": path, "bytes": len(value), "sha256": digest(value),
+                          "reason": "bounded-stdout-artifact-retained",
+                      }, separators=(",", ":")), flush=True)
+                      continue
+                  carrier(path, value)
+                  carried_bytes += len(value)
+              assert carried_bytes <= raw_limit
           finally:
               print("::" + token + "::", flush=True)
           print("RR_SCOPED_SEAL=" + json.dumps({"nativePreparation": manifest["nativePreparation"],
@@ -1074,8 +1501,12 @@ jobs:
           root = Path(os.environ['RUNNER_TEMP']) / 'rr-scoped-native-evidence'
           manifest = json.loads((root / 'manifest.json').read_bytes())
           assert manifest['nativePreparation'] == manifest['nativeBundle'] == manifest['prismaSchema'] == manifest['owningUnitFiles'] == manifest['fullStaticChecks'] == 'passed'
-          assert manifest['inputMode'] == 'verify-only' and manifest['sourceBlobCount'] == 5240
-          assert manifest['declaredFileCount'] == 49 and manifest['formatFileCount'] == 45
+          assert manifest['inputMode'] == 'verify-only' and manifest['sourceBlobCount'] == 5299
+          assert manifest['declaredFileCount'] == 112 and manifest['formatFileCount'] == 110
+          assert manifest['nativeLocks'] == manifest['sourceLiteralBindings'] == manifest['nativeNextMetadata'] == manifest['producerSourceCustody'] == 'passed'
+          assert manifest['migrationCount'] == 180 and manifest['prismaModelCount'] == 291
+          assert manifest['actualHost'] == {'centralWeb': 19, 'worker': 7, 'nativeWebBaseline': 1, 'status': 'not-run'}
+          assert manifest['R5PostgreSQL'] == {'count': 15, 'status': 'not-run', 'owner': 'scripts/identity-r0-e2e/actual-host-ci.ts'}
           assert manifest['prismaFormatPath'] == os.environ['PRISMA_FORMAT_PATH']
           assert manifest['PostgreSQL'] == manifest['R3'] == manifest['R4UI'] == 'not-run'
           assert manifest['R3Auth'] == {'realPostgreSQL': 30, 'workspaceUnit': 3, 'total': 33, 'status': 'not-run'}
