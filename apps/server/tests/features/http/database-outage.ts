@@ -108,9 +108,7 @@ export async function qualifyDatabaseOutage(
   await verifyOriginalReceipt();
   await joinAll(replicas.map((replica) => health(replica.process, true, signal)));
   // A finite 16-request wave is an availability witness, not a production load target.
-  await joinAll(
-    replicas.flatMap((replica) => Array.from({ length: 8 }, () => observe(replica))),
-  );
+  await joinAll(replicas.flatMap((replica) => Array.from({ length: 8 }, () => observe(replica))));
   const before = replicas.map((replica) => {
     const observed = replica.relay.snapshot();
     assert.ok(observed.connected > 0 && observed.clientBytes > 0 && observed.serverBytes > 0);
@@ -143,7 +141,10 @@ export async function qualifyDatabaseOutage(
     assert.ok(prior !== undefined);
     assert.equal(observed.connected, prior.connected, "No new upstream crosses the disabled relay");
     assert.equal(observed.active, 0);
-    assert.ok(observed.accepted > prior.accepted, "Public calls attempted real database connections");
+    assert.ok(
+      observed.accepted > prior.accepted,
+      "Public calls attempted real database connections",
+    );
   }
   await joinAll(replicas.map((replica) => replica.relay.reconnect()));
   await joinAll(replicas.map((replica) => health(replica.process, true, signal)));
