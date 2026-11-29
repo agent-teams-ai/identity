@@ -240,7 +240,10 @@ jobs:
               download_targets = sorted(path + "@" + version for path, version in permitted.items()
                                         if after_graph.get(path) == version and (path, version) not in current_sums)
               if download_targets:
-                  subprocess.run(["go", "mod", "download", *download_targets], cwd=owner, check=True)
+                  # Bare paths load the validated selected graph so Go retains
+                  # content sums for its non-root transitive modules as well.
+                  subprocess.run(["go", "mod", "download", *(target.rsplit("@", 1)[0] for target in download_targets)],
+                                 cwd=owner, check=True)
               assert read() == after, "checksum materialization changed module declarations"
               assert graph() == after_graph, "checksum materialization changed the verified MVS graph"
               after_sum = set((owner / "go.sum").read_text().splitlines())
