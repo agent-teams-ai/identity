@@ -26,11 +26,11 @@ jobs:
       SOURCE_LOCK_BLOB_SHA: 146fdab844b5c5dd0c161574bf77bad37aee2649
       SOURCE_LOCK_SHA256: edbc4cb023fe36e5fae0d2be9eef5f83cd66568f0110f116285743b278eedbec
       SOURCE_BLOB_COUNT: "5162"
-      UI_COMBINED_TREE: 96ec66c69db4410517e72039beca9ff7391cc1f2
-      UI_BLOB_SHA: 1018cb96ca02913e2f49a53646822b16c98251b5
-      UI_SHA256: 85a65963ec113d2e123c75194dee593ddb6477dc811e7b33206f3a4ee88c86f4
-      UI_MANIFEST_SHA256: 3292cc0e4be8e1c034f4485d16a840da09e861fc9fdfc54ffff0373e071ea025
-      UI_BYTES: "70337"
+      UI_COMBINED_TREE: 9d2debb907090730de07e7e10d862c6a25c71d02
+      UI_BLOB_SHA: 81f9200fe407f0ec7e8e7f1ed96d679718a89fda
+      UI_SHA256: 33bedd0e7127a23393b4b5310d89a980e3410d73f2849cd3f9bd6db89f02bcc9
+      UI_MANIFEST_SHA256: 05a99f267de8283f4bd5ed37e63788a152dcc8d894ba9fb8d29254e27b76e3c5
+      UI_BYTES: "72832"
       PUBLIC_PNG_CARRIER: "true"
       POSTGRES_IMAGE: postgres:17.5-bookworm@sha256:fbcea1bd13b6a882cd6caa6b58db3ae5c102efe50ec625b3e2a5cbc50db5bfe4
       REVIEW_ROUTER_REQUIRE_OFFLINE_PRISMA: "1"
@@ -766,6 +766,8 @@ jobs:
               results["toolVersions"] = versions
               phase("frozen-install", [pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], 1200)
               verify_source()
+              phase("accounts-reference-frozen-install", [pnpm, "--dir", "scripts/accounts-reference-e2e", "install", "--ignore-scripts", "--frozen-lockfile"], 600)
+              verify_source()
               phase("subscription-runtime-prepare", [pnpm, "subscription-runtime:prepare"], 1200)
               phase("native-compiler-prepare", [pnpm, "compiler:prepare"], 600)
               compiler = json.loads((root / "scripts/local-checks/native/node_modules/typescript-native/package.json").read_bytes())
@@ -1071,7 +1073,7 @@ jobs:
               "files": observed, "failures": failures,
           }))
 
-          expected_phases = ["node-version","pnpm-version","frozen-install","subscription-runtime-prepare","native-compiler-prepare","prisma-native-engines","offline-prisma-generate","prisma-schema-validate","shared-build","database-build","auth-build","outbox-build","installation-build","web-typegen","auth-strict","installation-strict","web-strict","r4-format-check","r4-lint","architecture","ui-format-check","ui-lint","ui-strict-before","chromium-install","chromium-path","postgres-image","postgres-start","postgres-ready","postgres-before","webhook-database-create","r4-postgres-tests","r4-unit-tests","webhook-database-drop","r4-postgres-after","actual-ui","ui-strict-after","postgres-after","postgres-owner-census","postgres-stop","postgres-state","postgres-remove","postgres-absence","ui-final-format-check","source-diff-check"]
+          expected_phases = ["node-version","pnpm-version","frozen-install","accounts-reference-frozen-install","subscription-runtime-prepare","native-compiler-prepare","prisma-native-engines","offline-prisma-generate","prisma-schema-validate","shared-build","database-build","auth-build","outbox-build","installation-build","web-typegen","auth-strict","installation-strict","web-strict","r4-format-check","r4-lint","architecture","ui-format-check","ui-lint","ui-strict-before","chromium-install","chromium-path","postgres-image","postgres-start","postgres-ready","postgres-before","webhook-database-create","r4-postgres-tests","r4-unit-tests","webhook-database-drop","r4-postgres-after","actual-ui","ui-strict-after","postgres-after","postgres-owner-census","postgres-stop","postgres-state","postgres-remove","postgres-absence","ui-final-format-check","source-diff-check"]
           phases = results.get("phases", [])
           names = [item["name"] for item in phases]
           assert len(names) == len(set(names)) and all(name in expected_phases for name in names)
@@ -1352,6 +1354,12 @@ jobs:
               return records
 
           records = []
+          public_json_paths = {"manifest.json", "native-results.json", "source-inputs.json", "source-observations.json"}
+          public_json_outputs = {item["path"] for item in manifest["outputs"]} & public_json_paths
+          for path in sorted(public_json_outputs | {"manifest.json"}):
+              value = (artifact / path).read_bytes()
+              assert len(value) <= 4194304
+              records += carrier("RR_R4_UI_JSON", path, value, {})
           for item in test_evidence.values():
               records += carrier("RR_R4_TESTS", item["path"], (artifact / item["path"]).read_bytes(), {"qualification": manifest["r4SourceQualification"]})
           if recovery is not None:
