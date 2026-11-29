@@ -234,6 +234,28 @@ jobs:
                   assert path in after_graph and after_graph[path] == permitted[path]
               for path in targets:
                   assert after_graph[path] == "v1.47.0", "reported vulnerable module was not resolved to fixed version"
+              # Load each owner's actual ordinary package closure so Go can
+              # record its necessary selected indirect roots without a tidy.
+              resolved_graph = after_graph
+              resolved_requirements = after.get("Require", [])
+              package_output = subprocess.check_output(["go", "list", "-mod=mod", "-deps", "./..."],
+                                                       cwd=owner, text=True)
+              loaded_packages = package_output.splitlines()
+              assert loaded_packages and len(loaded_packages) == len(set(loaded_packages))
+              after = read()
+              after_graph = graph()
+              assert after_graph == resolved_graph, "package loading changed the validated selected MVS graph"
+              assert {key: value for key, value in before.items() if key != "Require"} == {
+                  key: value for key, value in after.items() if key != "Require"
+              }, "package loading changed module, engine, replacement or tool declarations"
+              current = {entry["Path"]: entry for entry in after.get("Require", [])}
+              changed = sorted(path for path in prior.keys() | current.keys() if prior.get(path) != current.get(path))
+              assert set(changed) <= permitted.keys(), "package loading changed requirements outside verified fixed minima"
+              for path in changed:
+                  assert path in current and current[path]["Version"] == permitted[path]
+              package_load = {"command": ["go", "list", "-mod=mod", "-deps", "./..."], "exitCode": 0,
+                              "beforeRequirements": resolved_requirements, "afterRequirements": after.get("Require", []),
+                              "selectedGraphUnchanged": True, "packageCount": len(loaded_packages), "packages": loaded_packages}
               # Materialize only missing content checksums at already selected,
               # verified versions. This does not select new modules or versions.
               current_sums = {tuple(line.split()[:2]) for line in (owner / "go.sum").read_text().splitlines()}
@@ -255,7 +277,8 @@ jobs:
               results.append({"directory": directory, "go": engine, "before": before, "after": after,
                               "beforeGraph": before_graph, "afterGraph": after_graph,
                               "changedGraph": graph_changed, "changedRequirements": changed,
-                              "downloadTargets": download_targets, "addedSums": added, "removedSums": removed})
+                              "packageLoad": package_load, "downloadTargets": download_targets,
+                              "addedSums": added, "removedSums": removed})
           report = {"advisory": "GO-2026-6974", "fixedVersion": "v1.47.0", "moduleOwners": results,
                     "permittedMinimumVersions": permitted,
                     "otelSourceCommit": "66cfc9520e205b7d450183532772401bc2b6674c",
