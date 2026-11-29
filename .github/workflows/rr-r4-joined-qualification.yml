@@ -1,5 +1,5 @@
-# Fresh qualification of the exact joined ReviewRouter checkout and tracked UI sources.
-# Run all 52 PostgreSQL and 40 unit cases before the complete browser matrix.
+# Qualify the exact natively materialized namespace source.
+# Require all 57 PostgreSQL and 50 unit cases before the complete browser matrix.
 # R3 runs through its owning ReviewRouter workflow, outside this single-purpose helper.
 name: Review Router R4 Source Connections Qualification
 
@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: rr-identity-native-caller-${{ github.ref }}
@@ -16,21 +17,23 @@ concurrency:
 
 jobs:
   ui:
-    # Source, lock and complete source inventories are pinned and checked below.
-    if: ${{ github.repository == 'agent-teams-ai/identity' }}
+    # Bound native output and archive controls have independent source review.
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/qualification/rr-r4-joined-20261129' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      SOURCE_REVISION: 2365b0d69b8e58afc6213ba306fe0eb76121397d
-      SOURCE_TREE: bd88ed2d4c0accdf8ca6ded2da427ce2b8954cb3
-      SOURCE_LOCK_BLOB_SHA: 668250fa6e0ef457b5b42c8631efd6c9729c6d79
-      SOURCE_LOCK_SHA256: 681f25601a77cff45be3e7adb570d6d0e7bd156f1af0c30bd9a35b34b9b66ced
-      SOURCE_BLOB_COUNT: "5230"
+      SOURCE_REVISION: 739f3dd6ad7a8e239bb6396cb68d47e3d1670511
+      SOURCE_TREE: 71ac949074dba185a20a739bba040fe8511ffdc6
+      SOURCE_LOCK_BLOB_SHA: 1f79e3f66e3388dae6557bdcd8e35ebeae122e94
+      SOURCE_LOCK_SHA256: 0e200e601e932392c086cccabb34ac3e3dd6d9470dec1bdfd2d4c566b5c2aaa3
+      SOURCE_BLOB_COUNT: "5240"
+      SOURCE_MIGRATION_COUNT: "179"
+      SOURCE_MIGRATION_IDENTITY_SHA256: 54be126daad241f6f116b67c2b9bf92416a0da92ab690fec90cdee2535540656
       UI_TRACKED_BLOBS: |
         {
           "scripts/provider-setup-visual/identity-connections-README.md": "940278448da8f3a9bc21becba1860b2a9edf8494",
           "scripts/provider-setup-visual/identity-connections-browser.ts": "bb68b7e559708d27ca2d02af71cda6a123b0c135",
-          "scripts/provider-setup-visual/identity-connections-fixture.ts": "3259e30c31db7004f16f0d32983194ec0981a75e",
+          "scripts/provider-setup-visual/identity-connections-fixture.ts": "38c2dbd04af1468526799843be659570b45a8478",
           "scripts/provider-setup-visual/identity-connections-journey.ts": "d935729b41f9ed7cf3ac5b1ad07d4c36075b523d",
           "scripts/provider-setup-visual/identity-connections-network.ts": "50a9270276a0ed98b7f7e886da1e99769b0cce71",
           "scripts/provider-setup-visual/identity-connections-run.ts": "924c7bf512e510acfb79ff07df0189ec19871463"
@@ -99,13 +102,18 @@ jobs:
               "explicit GitHub consent with public OAuth and real PostgreSQL sign-out refuses an in-flight consent completion without disconnecting the user's separate grant"
             ],
             "packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts": [
+              "atomic external identity on PostgreSQL adds no inferred instance to either pre-existing provider identity",
+              "atomic external identity on PostgreSQL allows only one owner when different GitLab instances concurrently claim the same global ID",
               "atomic external identity on PostgreSQL canonicalizes numeric GitHub aliases to one persisted identity",
               "atomic external identity on PostgreSQL concurrent first github logins converge to one identity owner and personal workspace",
               "atomic external identity on PostgreSQL concurrent first gitlab logins converge to one identity owner and personal workspace",
               "atomic external identity on PostgreSQL converges with a simultaneous installation-owner writer using the same GitHub ID",
               "atomic external identity on PostgreSQL keeps different immutable IDs and providers separate despite matching login/email",
+              "atomic external identity on PostgreSQL quarantines an unscoped legacy GitLab row without adopting or changing its owner",
               "atomic external identity on PostgreSQL refuses a conflicting persisted GitHub owner without changing either User",
               "atomic external identity on PostgreSQL refuses an existing noncanonical alias without moving ownership or committing profile changes",
+              "atomic external identity on PostgreSQL refuses another instance after https://first.gitlab.test owns the globally reserved native ID",
+              "atomic external identity on PostgreSQL refuses another instance after https://second.gitlab.test owns the globally reserved native ID",
               "atomic external identity on PostgreSQL reuses an installation owner's immutable User on the first GitHub login",
               "atomic external identity on PostgreSQL rolls back a github profile update with its failed identity snapshot, then preserves owner on retry",
               "atomic external identity on PostgreSQL rolls back a gitlab profile update with its failed identity snapshot, then preserves owner on retry",
@@ -131,7 +139,9 @@ jobs:
             "apps/web/src/auth/auth-options.test.ts": [
               "SCM consent generation in ordinary sign-in creates a new generation only on an authenticated native provider callback",
               "SCM consent generation in ordinary sign-in does not expose consent generations or server credentials in the public session",
-              "SCM consent generation in ordinary sign-in preserves older sessions without granting consent through rolling or caller-supplied update data"
+              "SCM consent generation in ordinary sign-in does not invent an instance for an old GitLab JWT during a caller-supplied session update",
+              "SCM consent generation in ordinary sign-in preserves older sessions without granting consent through rolling or caller-supplied update data",
+              "SCM consent generation in ordinary sign-in uses one trusted instance for OAuth endpoints, identity linking and JWT despite profile or environment changes"
             ],
             "apps/web/src/auth/auth-route.test.ts": [
               "request-owned NextAuth sign-out boundary keeps concurrent request failures independent and waits for cancellation before success",
@@ -143,7 +153,11 @@ jobs:
               "public NextAuth browser sign-out HTTP handling navigates only for a successful same-origin return"
             ],
             "apps/web/src/server/dashboard-user-source.test.ts": [
+              "dashboard source association does not retry without the exact GitLab instance after a namespaced lookup misses",
               "dashboard source association reads the local user's explicit GitHub association without changing a GitLab sign-in identity",
+              "dashboard source association refuses an unscoped GitLab session before a user lookup (\"   \")",
+              "dashboard source association refuses an unscoped GitLab session before a user lookup (\"\")",
+              "dashboard source association refuses an unscoped GitLab session before a user lookup (null)",
               "dashboard source association refuses conflicting retained native and grant owners before projecting usable GitHub metadata"
             ],
             "apps/web/src/server/github-connection-http.test.ts": [
@@ -176,8 +190,12 @@ jobs:
               "GitHub consent through the pinned public OAuth client rejects an absolute token expiry outside the representable Date range"
             ],
             "packages/features/auth/src/tests/prisma-user-repository.test.ts": [
+              "PrismaUserRepository authority boundary keeps the trusted GitLab instance immutable while waiting for the owner lock",
+              "PrismaUserRepository authority boundary refuses a changed persisted GitLab instance at the final ownership readback",
               "PrismaUserRepository authority boundary refuses a changed persisted owner instead of returning a detached principal",
               "PrismaUserRepository authority boundary refuses an external identity whose User has another immutable GitHub ID",
+              "PrismaUserRepository authority boundary refuses an unproved GitLab association before any write (https://other.example.test)",
+              "PrismaUserRepository authority boundary refuses an unproved GitLab association before any write (null)",
               "PrismaUserRepository authority boundary snapshots authority and profile before waiting for the identity lock"
             ],
             "packages/features/github-installations/src/tests/prisma-installation-workspace-owner-grant.test.ts": [
@@ -206,7 +224,9 @@ jobs:
           [[ "$SOURCE_TREE" =~ ^[0-9a-f]{40}$ ]]
           [[ "$SOURCE_LOCK_BLOB_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$SOURCE_LOCK_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$SOURCE_BLOB_COUNT" =~ ^[0-9]+$ ]]
+          [[ "$SOURCE_BLOB_COUNT" == 5240 ]]
+          [[ "$SOURCE_MIGRATION_COUNT" == 179 ]]
+          [[ "$SOURCE_MIGRATION_IDENTITY_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$PUBLIC_PNG_CARRIER" == true || "$PUBLIC_PNG_CARRIER" == false ]]
 
       - name: Check out the exact natively materialized R4 source
@@ -235,7 +255,7 @@ jobs:
           r4_paths = os.environ["R4_PATHS"].splitlines()
           assert r4_paths == ["ai-docs/deployments/2026-11-29-identity-r3-live-proof.md","ai-docs/deployments/2026-11-29-identity-r4-github-consent.md","ai-docs/deployments/README.md","apps/web/app/action-toast.tsx","apps/web/app/connect-source-dialog.test.tsx","apps/web/app/connect-source-dialog.tsx","apps/web/app/connections/page.tsx","apps/web/src/server/github-connection.test.ts","apps/web/src/server/github-connection.ts","packages/features/auth/src/infrastructure/github/openid-github-connection-oauth.ts","packages/features/auth/src/infrastructure/prisma/prisma-github-connection-store.ts","packages/features/auth/src/tests/github-connection-oauth-fixture.ts","packages/features/auth/src/tests/github-connection-oauth.test.ts","packages/features/auth/src/tests/github-connection-races.postgres.test.ts","packages/features/auth/src/tests/github-connection.postgres.test.ts","scripts/identity-r0-e2e/README.md"]
           test_cases = json.loads(os.environ["R4_TEST_CASES"])
-          test_counts = {"postgres":{"apps/web/src/server/github-user-authorization.postgres.test.ts":8,"packages/features/auth/src/tests/github-connection-races.postgres.test.ts":10,"packages/features/auth/src/tests/github-connection.postgres.test.ts":14,"packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts":12,"packages/features/github-installations/src/tests/fenced-installation-webhook.postgres.test.ts":8},"unit":{"apps/web/app/connect-source-dialog.test.tsx":2,"apps/web/src/auth/auth-options.test.ts":3,"apps/web/src/auth/auth-route.test.ts":3,"apps/web/src/auth/browser-sign-out.test.ts":2,"apps/web/src/server/dashboard-user-source.test.ts":2,"apps/web/src/server/github-connection-http.test.ts":2,"apps/web/src/server/github-connection.test.ts":4,"apps/web/src/server/github-user-authorization.test.ts":10,"packages/features/auth/src/tests/github-connection-oauth.test.ts":5,"packages/features/auth/src/tests/prisma-user-repository.test.ts":3,"packages/features/github-installations/src/tests/prisma-installation-workspace-owner-grant.test.ts":4}}
+          test_counts = {"postgres":{"apps/web/src/server/github-user-authorization.postgres.test.ts":8,"packages/features/auth/src/tests/github-connection-races.postgres.test.ts":10,"packages/features/auth/src/tests/github-connection.postgres.test.ts":14,"packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts":17,"packages/features/github-installations/src/tests/fenced-installation-webhook.postgres.test.ts":8},"unit":{"apps/web/app/connect-source-dialog.test.tsx":2,"apps/web/src/auth/auth-options.test.ts":5,"apps/web/src/auth/auth-route.test.ts":3,"apps/web/src/auth/browser-sign-out.test.ts":2,"apps/web/src/server/dashboard-user-source.test.ts":6,"apps/web/src/server/github-connection-http.test.ts":2,"apps/web/src/server/github-connection.test.ts":4,"apps/web/src/server/github-user-authorization.test.ts":10,"packages/features/auth/src/tests/github-connection-oauth.test.ts":5,"packages/features/auth/src/tests/prisma-user-repository.test.ts":7,"packages/features/github-installations/src/tests/prisma-installation-workspace-owner-grant.test.ts":4}}
           assert set(test_cases) == set(test_counts)
           for suite, files in test_counts.items():
               assert set(test_cases[suite]) == set(files)
@@ -243,7 +263,7 @@ jobs:
                   names = test_cases[suite][path]
                   assert isinstance(names, list) and len(names) == len(set(names)) == count
                   assert all(isinstance(name, str) and 0 < len(name) <= 1024 and all(ord(character) >= 32 for character in name) for name in names)
-          assert sum(test_counts["postgres"].values()) == 52 and sum(test_counts["unit"].values()) == 40
+          assert sum(test_counts["postgres"].values()) == 57 and sum(test_counts["unit"].values()) == 50
 
           def encoded(value):
               return (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode()
@@ -297,6 +317,9 @@ jobs:
           assert tree_digest(original) == os.environ["SOURCE_TREE"]
           assert original["pnpm-lock.yaml"]["gitBlobSha"] == os.environ["SOURCE_LOCK_BLOB_SHA"]
           assert original["pnpm-lock.yaml"]["sha256"] == os.environ["SOURCE_LOCK_SHA256"]
+          migration_rows = [[path, record["mode"], record["gitBlobSha"]] for path, record in sorted(original.items()) if re.fullmatch(r"packages/platform/db/prisma/migrations/[A-Za-z0-9_-]{1,128}/migration\.sql", path)]
+          migration_inputs = {"count": len(migration_rows), "identitySha256": hashlib.sha256(json.dumps(migration_rows, separators=(",", ":")).encode()).hexdigest()}
+          assert migration_inputs == {"count": int(os.environ["SOURCE_MIGRATION_COUNT"]), "identitySha256": os.environ["SOURCE_MIGRATION_IDENTITY_SHA256"]}
           assert set(r4_paths).issubset(original)
           assert all(set(files).issubset(original) for files in test_counts.values())
 
@@ -338,6 +361,7 @@ jobs:
               "r4Paths": r4_paths,
               "r4TestCases": test_cases,
               "r4TestCounts": test_counts,
+              "applicationMigrations": migration_inputs,
               "original": original,
               "uiTracked": submitted,
           }
@@ -345,6 +369,389 @@ jobs:
               assert len(value) <= 4194304
               (artifact / name).write_bytes(value)
           PY
+
+      - name: Verify the fixed predecessor native ZIP against the checked-in source
+        id: native_archive
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/rr-r4-archive-verifier.py" <<'PY'
+          import hashlib
+          import io
+          import json
+          import os
+          import re
+          import stat
+          import sys
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          REPOSITORY = "agent-teams-ai/identity"
+          NATIVE_RUN = 46311957716
+          NATIVE_HEAD = "ba43c25ac4b3427e73d7b1029b6a897a47980264"
+          NATIVE_ARTIFACT = 15330234813
+          NATIVE_ZIP_BYTES = 2506392
+          NATIVE_ZIP_SHA256 = "60aac63f6d1651186fe287efc77d47d37716f3eebdd764c6718cd11234561cde"
+          NATIVE_RECORDS = json.loads(r'''[{"path":"candidate-input.json","bytes":21332,"sha256":"54a989bbabc7e271a7a2420fd353a7238155db9c8e7df6e5ca9f83aaccefdea0","gitBlobSha":"a670f60bb9d84a883e45f2fc1a8f450c9335ae5d"},{"path":"manifest.json","bytes":3868,"sha256":"9417bba28311379365cade4e21f4ea83e86ab200f3d1b67d03e723c4a75f7ba7","gitBlobSha":"f9dd172f174b0a7aa5c60c33040264095adabf7c"},{"path":"native-results.json","bytes":30177,"sha256":"0aca4085a147378d01850901bd5957642b3bbb77da41004aeb36214cdb8e9e31","gitBlobSha":"a1c778501017bde2296b22648b99a0725d235d0d"},{"path":"native/action-dist/conflict-runtime.cjs","bytes":657912,"sha256":"bf01c04902b1bb83b87f32cb90cd3631f503c4793d1cee06eaefe02159a80518","gitBlobSha":"fed422593f8419daabb952ef77a2539835e6ad05"},{"path":"public-source-recovery.json","bytes":2691039,"sha256":"e23ae4c72050d69b35d844a8d0584f8fe81440b6cefef9c331e9d91528f3651e","gitBlobSha":"3e78c284d02c2ec872c843114911f15b965ae479"},{"path":"source-inputs.json","bytes":3204298,"sha256":"644b4d93fa19a3d6244552a671d2ca282134cbc3246bdc6144f5e2b6730b21e5","gitBlobSha":"9670d63d44c26d246ed1cd11e39b4aba2ed73b80"},{"path":"source-observations.json","bytes":3195626,"sha256":"0d0e3529669671902d04f2576e27585fabe98b4a2c9b8a724dde03980bd70001","gitBlobSha":"558106eb55348c407137e37e7133978191a18eca"},{"path":"unit-adversarial.json","bytes":1114,"sha256":"c07681a923aadccf3236ac5ebecaec980bfb729adb6da58c64a9ffe3330e1f18","gitBlobSha":"cdb4c6656dbdbce7f5103628618cffe127900a08"},{"path":"unit-ordinary.json","bytes":5242,"sha256":"8c64e947f4a5c63b56c9ab02f5fb579ceb3cf7380788eebfff91ab22fcd70890","gitBlobSha":"ea8b8c7ab2d1edc3149d46a781baae88ebcae837"}]''')
+          NATIVE_PHASES = json.loads(r'''["node-version","pnpm-version","frozen-install","subscription-runtime-prepare","native-compiler-prepare","prisma-esbuild-native","prisma-schema-format","offline-prisma-generate","prisma-schema-validate","protocol-bootstrap","accounts-harness-frozen-install","next-route-typegen","authored-format-write","authored-format-check","owning-check-fast","toolchain-versions","conflict-bundle-build","conflict-bundle-check","owned-artifact-smoke","selected-unit-files","selected-adversarial-units","source-diff-check"]''')
+          DEADLINE = time.monotonic() + 180
+          PHASE = "initialization"
+
+
+          class VerificationError(Exception):
+              pass
+
+
+          def need(condition, code):
+              if not condition:
+                  raise VerificationError(code)
+
+
+          def digest(data):
+              return hashlib.sha256(data).hexdigest()
+
+
+          def blob(data):
+              return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+
+          def parsed(data):
+              def pairs(items):
+                  result = {}
+                  for key, value in items:
+                      need(key not in result, "json-duplicate-key")
+                      result[key] = value
+                  return result
+
+              def reject_constant(_value):
+                  raise VerificationError("json-nonfinite-number")
+
+              return json.loads(data, object_pairs_hook=pairs, parse_constant=reject_constant)
+
+
+          def timeout():
+              remaining = DEADLINE - time.monotonic()
+              need(remaining > 0, "network-deadline")
+              return min(30, remaining)
+
+
+          def bounded_read(response, limit):
+              need(type(limit) is int and 0 < limit <= 75497472, "response-bound")
+              parts = []
+              size = 0
+              while True:
+                  timeout()
+                  part = response.read1(min(65536, limit + 1 - size))
+                  timeout()
+                  if not part:
+                      return b"".join(parts)
+                  size += len(part)
+                  need(size <= limit, "response-too-large")
+                  parts.append(part)
+
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, request, response, code, message, headers, url):
+                  return None
+
+
+          def secure_location(location):
+              target = urllib.parse.urlsplit(location)
+              need(target.scheme == "https" and target.hostname and not target.username
+                   and not target.password and not target.fragment and target.port in (None, 443),
+                   "storage-location")
+
+
+          class HttpsOnly(urllib.request.HTTPRedirectHandler):
+              max_redirections = 3
+              max_repeats = 1
+
+              def redirect_request(self, request, response, code, message, headers, url):
+                  secure_location(url)
+                  timeout()
+                  return super().redirect_request(request, response, code, message, headers, url)
+
+
+          def api_request(suffix):
+              need(re.fullmatch(r"actions/(?:runs|artifacts)/[1-9][0-9]*(?:/zip)?", suffix),
+                   "api-path")
+              token = os.environ.get("GH_TOKEN", "")
+              need(bool(token), "token-unavailable")
+              return urllib.request.Request(
+                  "https://api.github.com/repos/" + REPOSITORY + "/" + suffix,
+                  headers={
+                      "Authorization": "Bearer " + token,
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "User-Agent": "rr-r4-closed-artifact-verification",
+                  },
+                  method="GET",
+              )
+
+
+          def api_json(suffix):
+              opener = urllib.request.build_opener(NoRedirect())
+              with opener.open(api_request(suffix), timeout=timeout()) as response:
+                  need(response.status == 200, "api-status")
+                  return parsed(bounded_read(response, 262144))
+
+
+          def download(artifact_id, expected_bytes):
+              opener = urllib.request.build_opener(NoRedirect())
+              try:
+                  with opener.open(api_request("actions/artifacts/" + str(artifact_id) + "/zip"),
+                                   timeout=timeout()) as response:
+                      need(response.status == 200, "archive-status")
+                      return bounded_read(response, expected_bytes)
+              except urllib.error.HTTPError as error:
+                  need(error.code in {302, 303, 307}, "archive-redirect-status")
+                  location = error.headers.get("Location", "")
+                  error.close()
+                  secure_location(location)
+                  # A fresh, unauthenticated storage request cannot forward the API token.
+                  request = urllib.request.Request(
+                      location, headers={"User-Agent": "rr-r4-closed-artifact-verification"},
+                      method="GET",
+                  )
+                  storage = urllib.request.build_opener(HttpsOnly())
+                  with storage.open(request, timeout=timeout()) as response:
+                      need(response.status == 200, "storage-status")
+                      return bounded_read(response, expected_bytes)
+
+
+          def metadata(run_id, attempt, head, artifact_id, name, expected_digest, completed):
+              global PHASE
+              PHASE = "metadata"
+              run = api_json("actions/runs/" + str(run_id))
+              need(run.get("id") == run_id and run.get("run_attempt") == attempt
+                   and run.get("head_sha") == head and run.get("event") == "push",
+                   "run-identity")
+              if completed:
+                  need(run.get("status") == "completed" and run.get("conclusion") == "success"
+                       and run.get("head_branch") == "qualification/rr-r0-20261128"
+                       and run.get("path") == ".github/workflows/rr-r0-qualification.yml",
+                       "native-run-outcome")
+              item = api_json("actions/artifacts/" + str(artifact_id))
+              need(item.get("id") == artifact_id and item.get("name") == name
+                   and item.get("expired") is False, "artifact-identity")
+              need(item.get("digest") == "sha256:" + expected_digest, "artifact-api-digest")
+              source = item.get("workflow_run", {})
+              need(source.get("id") == run_id and source.get("head_sha") == head,
+                   "artifact-run-binding")
+              need(type(item.get("size_in_bytes")) is int and 0 < item["size_in_bytes"] <= 75497472,
+                   "artifact-api-size")
+              return item
+
+
+          def verify_zip(data, records, expected_bytes, expected_digest):
+              global PHASE
+              PHASE = "archive"
+              need(len(data) == expected_bytes and digest(data) == expected_digest, "archive-digest")
+              expected = {}
+              for row in records:
+                  need(set(row) == {"path", "bytes", "sha256", "gitBlobSha"}, "record-keys")
+                  path = row["path"]
+                  need(isinstance(path, str) and path == PurePosixPath(path).as_posix()
+                       and not path.startswith("/") and ".." not in PurePosixPath(path).parts
+                       and "\\" not in path and "\0" not in path and path not in expected,
+                       "record-path")
+                  limit = 8388608 if path.endswith(".png") else 4194304
+                  need(type(row["bytes"]) is int and 0 <= row["bytes"] <= limit
+                       and re.fullmatch(r"[0-9a-f]{64}", row["sha256"])
+                       and re.fullmatch(r"[0-9a-f]{40}", row["gitBlobSha"]), "record-bound")
+                  expected[path] = row
+              need(1 <= len(expected) <= 31 and "manifest.json" in expected, "record-count")
+              need(sum(row["bytes"] for row in records) <= 71303168, "archive-expanded-bound")
+              allowed_directories = set()
+              for path in expected:
+                  allowed_directories.update(
+                      parent.as_posix() + "/" for parent in PurePosixPath(path).parents
+                      if parent.as_posix() != "."
+                  )
+              result = {}
+              with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                  entries = archive.infolist()
+                  need(len(entries) <= len(expected) + len(allowed_directories), "zip-entry-count")
+                  seen = set()
+                  for entry in entries:
+                      path = entry.filename
+                      need(path not in seen and not (entry.flag_bits & 1), "zip-duplicate-or-encrypted")
+                      seen.add(path)
+                      need(entry.compress_type in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED},
+                           "zip-compression")
+                      file_kind = stat.S_IFMT(entry.external_attr >> 16)
+                      if entry.is_dir():
+                          need(path in allowed_directories and entry.file_size == 0
+                               and file_kind in {0, stat.S_IFDIR}, "zip-directory")
+                          continue
+                      need(path in expected and file_kind in {0, stat.S_IFREG}, "zip-file-type-or-path")
+                      row = expected[path]
+                      need(entry.file_size == row["bytes"], "zip-file-size")
+                      with archive.open(entry) as opened:
+                          value = opened.read(row["bytes"] + 1)
+                      need(len(value) == row["bytes"] and digest(value) == row["sha256"]
+                           and blob(value) == row["gitBlobSha"], "zip-member-hash")
+                      result[path] = value
+              need(set(result) == set(expected), "zip-closed-members")
+              return result
+
+
+          def receipt(scope, artifact, manifest_sha, files):
+              return {
+                  "schemaVersion": 1, "kind": "rr-r4-closed-artifact-verification",
+                  "scope": scope, "status": "passed", "qualification": "archive-custody-only",
+                  "repository": REPOSITORY, "runId": artifact["workflow_run"]["id"],
+                  "helperCommit": artifact["workflow_run"]["head_sha"],
+                  "artifactId": artifact["id"], "archiveBytes": artifact["size_in_bytes"],
+                  "archiveSha256": artifact["digest"].removeprefix("sha256:"),
+                  "manifestSha256": manifest_sha, "fileCount": len(files),
+                  "payloadCount": len(files) - 1, "consumerCommit": os.environ["SOURCE_REVISION"],
+                  "consumerTree": os.environ["SOURCE_TREE"], "sourceBlobCount": 5240,
+              }
+
+
+          def predecessor():
+              global PHASE
+              artifact = metadata(NATIVE_RUN, 1, NATIVE_HEAD, NATIVE_ARTIFACT,
+                                  "rr-scoped-native-46311957716-1", NATIVE_ZIP_SHA256, True)
+              need(artifact["size_in_bytes"] == NATIVE_ZIP_BYTES, "native-archive-size")
+              PHASE = "download"
+              data = download(NATIVE_ARTIFACT, NATIVE_ZIP_BYTES)
+              files = verify_zip(data, NATIVE_RECORDS, NATIVE_ZIP_BYTES, NATIVE_ZIP_SHA256)
+              PHASE = "native-source"
+              manifest = parsed(files["manifest.json"])
+              need(manifest["caller"] == {"repository": REPOSITORY, "commit": NATIVE_HEAD,
+                                         "runId": NATIVE_RUN, "runAttempt": 1}, "native-caller")
+              need(manifest["sourceRevision"] == "b80abcacb1a138015ebbe60a77ecd7aede5d7e18"
+                   and manifest["sourceTree"] == "93bf8d269d809b1979c7f45213163195a4b10d63"
+                   and manifest["inputTree"] == manifest["sourceTree"]
+                   and manifest["observedTree"] == os.environ["SOURCE_TREE"]
+                   and manifest["sourceBlobCount"] == 5240, "native-source-binding")
+              need(manifest["nativePreparation"] == manifest["nativeBundle"]
+                   == manifest["prismaSchema"] == manifest["fullStaticChecks"]
+                   == manifest["owningUnitFiles"] == "passed", "native-qualification")
+              need(manifest["executedSelectedUnitCases"] == 608
+                   and manifest["PostgreSQL"] == manifest["R3"] == manifest["R4UI"] == "not-run",
+                   "native-scope")
+              need(sorted(manifest["outputs"], key=lambda row: row["path"])
+                   == [row for row in NATIVE_RECORDS if row["path"] != "manifest.json"],
+                   "native-manifest-members")
+              results = parsed(files["native-results.json"])
+              need([phase["name"] for phase in results["phases"]] == NATIVE_PHASES, "native-phase-order")
+              for phase in results["phases"]:
+                  capture = phase["capture"]
+                  need(capture["exitCode"] == capture["commandReturnCode"] == 0
+                       and capture["outputComplete"] is True and capture["ownedGroupDrained"] is True
+                       and capture["outputOverflow"] is False and capture["timedOut"] is False
+                       and capture["forcedKill"] is False
+                       and type(capture["capturedBytes"]) is int
+                       and 0 <= capture["capturedBytes"] == capture["observedBytes"] <= 262144,
+                       "native-phase-capture")
+              observed = parsed(files["source-observations.json"])
+              need(observed["observedTree"] == os.environ["SOURCE_TREE"]
+                   and observed["sourceScope"] == "passed", "native-observation")
+              normalized = {}
+              for path, row in observed["observed"].items():
+                  need(set(row) == {"path", "mode", "bytes", "gitBlobSha", "sha256"}
+                       and row["path"] == path, "native-source-record")
+                  normalized[path] = {key: row[key] for key in ("mode", "gitBlobSha", "sha256", "bytes")}
+              inputs = parsed((Path(os.environ["RUNNER_TEMP"]) / "rr-r4-ui-evidence/source-inputs.json").read_bytes())
+              need(inputs["consumerCommit"] == os.environ["SOURCE_REVISION"]
+                   and inputs["consumerTree"] == os.environ["SOURCE_TREE"]
+                   and len(normalized) == 5240 and normalized == inputs["original"],
+                   "native-output-not-current-source")
+              return receipt("predecessor-native", artifact, digest(files["manifest.json"]), files)
+
+
+          def current():
+              global PHASE
+              directory = Path(os.environ["RUNNER_TEMP"]) / "rr-r4-ui-evidence"
+              manifest_path = directory / "manifest.json"
+              need(manifest_path.is_file() and not manifest_path.is_symlink(), "local-manifest")
+              manifest_bytes = manifest_path.read_bytes()
+              need(len(manifest_bytes) <= 4194304, "local-manifest-bound")
+              manifest = parsed(manifest_bytes)
+              need(manifest["helperCommit"] == os.environ["GITHUB_SHA"]
+                   and manifest["consumerCommit"] == os.environ["SOURCE_REVISION"]
+                   and manifest["consumerTree"] == os.environ["SOURCE_TREE"],
+                   "current-source-binding")
+              roots = {"source-inputs.json", "tracked-ui-inputs.json", "native-results.json",
+                       "source-observations.json", "public-source-recovery.json",
+                       "r4-postgres-tests.json", "r4-unit-tests.json"}
+              public_ui = {"ui/manifest.json", "ui/browser-progress.json", "ui/source-before.json",
+                           "ui/source-after.json", "ui/next-env.d.ts"}
+              screenshots = {f"ui/screens/{state}-{width}-{theme}.png"
+                             for state in ("missing", "connected", "signout-error")
+                             for width in (390, 900, 1440) for theme in ("light", "dark")}
+              rows = manifest["outputs"]
+              need(isinstance(rows, list) and len(rows) <= 30
+                   and all(row["path"] in roots | public_ui | screenshots for row in rows),
+                   "current-member-allowlist")
+              records = [{"path": "manifest.json", "bytes": len(manifest_bytes),
+                          "sha256": digest(manifest_bytes), "gitBlobSha": blob(manifest_bytes)}, *rows]
+              expected_paths = {row["path"] for row in records}
+              need(len(expected_paths) == len(records), "current-duplicate-member")
+              local_paths = set()
+              for target in directory.rglob("*"):
+                  need(not target.is_symlink(), "local-symlink")
+                  path = target.relative_to(directory).as_posix()
+                  if target.is_dir():
+                      need(path in {"ui", "ui/screens"}, "local-directory")
+                  else:
+                      need(target.is_file() and path in expected_paths, "local-file")
+                      local_paths.add(path)
+              need(local_paths == expected_paths, "local-closed-members")
+              local_data = {}
+              for row in records:
+                  value = (directory / row["path"]).read_bytes()
+                  need(len(value) == row["bytes"] and digest(value) == row["sha256"]
+                       and blob(value) == row["gitBlobSha"], "local-member-hash")
+                  local_data[row["path"]] = value
+              need(re.fullmatch(r"[1-9][0-9]*", os.environ["UPLOADED_ARTIFACT_ID"]), "upload-id")
+              artifact_id = int(os.environ["UPLOADED_ARTIFACT_ID"])
+              archive_digest = os.environ["UPLOADED_ARTIFACT_DIGEST"].removeprefix("sha256:")
+              need(re.fullmatch(r"[0-9a-f]{64}", archive_digest), "upload-digest")
+              run_id = int(os.environ["GITHUB_RUN_ID"])
+              attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
+              artifact = metadata(run_id, attempt, os.environ["GITHUB_SHA"], artifact_id,
+                                  "rr-r4-ui-" + os.environ["GITHUB_SHA"], archive_digest, False)
+              need(artifact["size_in_bytes"] <= sum(row["bytes"] for row in records) + 1048576,
+                   "current-archive-size-bound")
+              PHASE = "download"
+              data = download(artifact_id, artifact["size_in_bytes"])
+              files = verify_zip(data, records, artifact["size_in_bytes"], archive_digest)
+              need(files == local_data, "current-upload-byte-parity")
+              return receipt("current-r4", artifact, digest(manifest_bytes), files)
+
+
+          scope = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in {"native", "current"} else "invalid"
+          output = Path(os.environ["RUNNER_TEMP"]) / ("rr-r4-" + scope + "-archive-review.json")
+          try:
+              need(scope in {"native", "current"} and os.environ["GITHUB_REPOSITORY"] == REPOSITORY,
+                   "execution-scope")
+              result = predecessor() if scope == "native" else current()
+          except Exception as error:
+              result = {
+                  "schemaVersion": 1, "kind": "rr-r4-closed-artifact-verification",
+                  "scope": scope, "status": "failed", "phase": PHASE,
+                  "failureCode": str(error) if isinstance(error, VerificationError) else "verification-exception",
+              }
+              if isinstance(error, urllib.error.HTTPError) and 100 <= error.code <= 599:
+                  result["httpStatus"] = error.code
+              output.write_text(json.dumps(result, separators=(",", ":")) + "\n")
+              print("RR_R4_ARCHIVE_REVIEW=" + json.dumps(result, separators=(",", ":")), flush=True)
+              raise SystemExit(1) from None
+          output.write_text(json.dumps(result, separators=(",", ":")) + "\n")
+          print("RR_R4_ARCHIVE_REVIEW=" + json.dumps(result, separators=(",", ":")), flush=True)
+          PY
+          python3 "$RUNNER_TEMP/rr-r4-archive-verifier.py" native
 
       - name: Install the exact Node runtime
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -1365,7 +1772,8 @@ jobs:
               "uiSourceOrigin": inputs["uiSourceOrigin"], "uiInputManifestSha256": inputs["uiInputManifestSha256"],
               "sourceCustody": "passed" if source_custody else "failed",
               "r4SourceQualification": "passed" if r4_qualified else "not-qualified",
-              "r4RequiredCaseCounts": {"postgres": 52, "unit": 40},
+              "r4RequiredCaseCounts": {"postgres": 57, "unit": 50},
+              "applicationMigrations": inputs["applicationMigrations"],
               "r4TestEvidence": test_evidence, "r4FailureCodes": r4_test_errors,
               "r3Qualification": "not-run-in-this-ui-only-workflow",
               "automatedUiQualification": "passed" if qualified else "not-qualified",
@@ -1445,6 +1853,7 @@ jobs:
           PY
 
       - name: Preserve the closed R4 test and UI evidence set
+        id: evidence_upload
         if: ${{ !cancelled() && steps.seal.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -1452,17 +1861,32 @@ jobs:
           path: ${{ runner.temp }}/rr-r4-ui-evidence/
           if-no-files-found: error
           retention-days: 14
+      - name: Verify the uploaded R4 ZIP against the exact sealed local evidence
+        id: archive_review
+        if: ${{ !cancelled() && steps.evidence_upload.outcome == 'success' }}
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPLOADED_ARTIFACT_ID: ${{ steps.evidence_upload.outputs.artifact-id }}
+          UPLOADED_ARTIFACT_DIGEST: ${{ steps.evidence_upload.outputs.artifact-digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$RUNNER_TEMP/rr-r4-archive-verifier.py" current
       - name: Require complete R4 source and automated UI qualification after evidence upload
         if: ${{ !cancelled() && steps.seal.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import json,os
+          import hashlib,json,os
           from pathlib import Path
-          manifest=json.loads((Path(os.environ["RUNNER_TEMP"])/"rr-r4-ui-evidence/manifest.json").read_bytes())
+          manifest_path=Path(os.environ["RUNNER_TEMP"])/"rr-r4-ui-evidence/manifest.json"
+          manifest_bytes=manifest_path.read_bytes()
+          manifest=json.loads(manifest_bytes)
           assert manifest["sourceCustody"] == manifest["r4SourceQualification"] == manifest["automatedUiQualification"] == "passed"
-          assert manifest["r4RequiredCaseCounts"] == {"postgres": 52, "unit": 40}
+          assert manifest["r4RequiredCaseCounts"] == {"postgres": 57, "unit": 50}
+          assert manifest["applicationMigrations"] == {"count": 179, "identitySha256": os.environ["SOURCE_MIGRATION_IDENTITY_SHA256"]}
           assert set(manifest["r4TestEvidence"]) == {"postgres", "unit"} and not manifest["r4FailureCodes"]
           assert all(item["qualification"] == "passed" for item in manifest["r4TestEvidence"].values())
           assert manifest["r3Qualification"] == "not-run-in-this-ui-only-workflow"
@@ -1471,4 +1895,23 @@ jobs:
           assert manifest["homePosterControl"] == {"controlledHomePosterRequests": 6, "locallyFulfilledHomePosterRequests": 6}
           assert manifest["visualInspection"] == "pending-review-of-actual-screenshots"
           assert manifest["externalProviderQualification"] == manifest["productionDeployment"] == "not-run"
+          for name, scope in [("native", "predecessor-native"), ("current", "current-r4")]:
+              path=Path(os.environ["RUNNER_TEMP"])/("rr-r4-"+name+"-archive-review.json")
+              proof=json.loads(path.read_bytes())
+              assert proof["kind"] == "rr-r4-closed-artifact-verification"
+              assert proof["status"] == "passed" and proof["qualification"] == "archive-custody-only"
+              assert proof["scope"] == scope and proof["repository"] == "agent-teams-ai/identity"
+              assert proof["consumerCommit"] == os.environ["SOURCE_REVISION"]
+              assert proof["consumerTree"] == os.environ["SOURCE_TREE"] and proof["sourceBlobCount"] == 5240
+              if name == "native":
+                  assert proof["runId"] == 46311957716 and proof["artifactId"] == 15330234813
+                  assert proof["helperCommit"] == "ba43c25ac4b3427e73d7b1029b6a897a47980264"
+                  assert proof["archiveBytes"] == 2506392 and proof["fileCount"] == 9 and proof["payloadCount"] == 8
+                  assert proof["archiveSha256"] == "60aac63f6d1651186fe287efc77d47d37716f3eebdd764c6718cd11234561cde"
+                  assert proof["manifestSha256"] == "9417bba28311379365cade4e21f4ea83e86ab200f3d1b67d03e723c4a75f7ba7"
+              else:
+                  assert proof["runId"] == int(os.environ["GITHUB_RUN_ID"])
+                  assert proof["helperCommit"] == os.environ["GITHUB_SHA"]
+                  assert proof["fileCount"] == len(manifest["outputs"]) + 1 and proof["payloadCount"] == len(manifest["outputs"])
+                  assert proof["manifestSha256"] == hashlib.sha256(manifest_bytes).hexdigest()
           PY
