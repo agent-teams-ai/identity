@@ -234,14 +234,25 @@ jobs:
                   assert path in after_graph and after_graph[path] == permitted[path]
               for path in targets:
                   assert after_graph[path] == "v1.47.0", "reported vulnerable module was not resolved to fixed version"
+              # Materialize only missing content checksums at already selected,
+              # verified versions. This does not select new modules or versions.
+              current_sums = {tuple(line.split()[:2]) for line in (owner / "go.sum").read_text().splitlines()}
+              download_targets = sorted(path + "@" + version for path, version in permitted.items()
+                                        if after_graph.get(path) == version and (path, version) not in current_sums)
+              if download_targets:
+                  subprocess.run(["go", "mod", "download", *download_targets], cwd=owner, check=True)
+              assert read() == after, "checksum materialization changed module declarations"
+              assert graph() == after_graph, "checksum materialization changed the verified MVS graph"
               after_sum = set((owner / "go.sum").read_text().splitlines())
+              assert all(any(line.startswith(target.replace("@", " ") + " ") for line in after_sum)
+                         for target in download_targets), "selected module content checksum is still missing"
               added, removed = sorted(after_sum - before_sum), sorted(before_sum - after_sum)
               assert all(line.split()[0] in permitted for line in added + removed), "unexpected checksum drift outside verified fixed dependency minima"
               assert all(line.split()[1].removesuffix("/go.mod") == permitted[line.split()[0]] for line in added), "unexpected new checksum version"
               results.append({"directory": directory, "go": engine, "before": before, "after": after,
                               "beforeGraph": before_graph, "afterGraph": after_graph,
                               "changedGraph": graph_changed, "changedRequirements": changed,
-                              "addedSums": added, "removedSums": removed})
+                              "downloadTargets": download_targets, "addedSums": added, "removedSums": removed})
           report = {"advisory": "GO-2026-6974", "fixedVersion": "v1.47.0", "moduleOwners": results,
                     "permittedMinimumVersions": permitted,
                     "otelSourceCommit": "66cfc9520e205b7d450183532772401bc2b6674c",
