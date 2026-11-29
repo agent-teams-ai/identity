@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 env:
-  GETTOK_REVISION: 5f79e584d2802317ad5f914aaf5b847e4204456b
+  GETTOK_REVISION: c1064e2fc9dc0dcec99941fce39aa01230af6934
 
 concurrency:
   group: identity-gettok-conformance-${{ github.ref }}
@@ -59,7 +59,7 @@ jobs:
       - name: Check out the pinned consumer candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: 777genius/get-tok
+          repository: get-tok/get-tok
           path: gettok
           ref: ${{ env.GETTOK_REVISION }}
           persist-credentials: false
@@ -130,7 +130,7 @@ jobs:
       - name: Check all consumer changes with the standard format gate
         working-directory: gettok
         env:
-          GETTOK_FORMAT_BASE: 287d1751564de571a35ec847634a62cb47dd21d7
+          GETTOK_FORMAT_BASE: 4ced45bb1854eb3296015fb4b092b64a8c263b46
         run: |
           set -euo pipefail
           pnpm --dir plugin-sdk/web install --frozen-lockfile
@@ -205,7 +205,7 @@ jobs:
       - name: Check out the same pinned consumer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: 777genius/get-tok
+          repository: get-tok/get-tok
           ref: ${{ env.GETTOK_REVISION }}
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -243,7 +243,7 @@ jobs:
       - name: Check out the same pinned consumer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: 777genius/get-tok
+          repository: get-tok/get-tok
           ref: ${{ env.GETTOK_REVISION }}
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
