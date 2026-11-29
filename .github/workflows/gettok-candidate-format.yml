@@ -334,7 +334,7 @@ jobs:
               "frontend-install", "sdk-install", "version-frontend-prettier", "version-sdk-prettier",
               "declorder-download", "backend-download", "module-before",
               "producer-init", "producer-resolution", "nats-resolution", "module-materialize",
-              "materialized-download", "module-after", "version-wire", "wire", "fmt",
+              "module-classify", "materialized-download", "module-after", "version-wire", "wire", "fmt",
               "fmt-check", "module-after-format", "diff-check", "new-unit-cases", "quick-check",
               "version-docker", "postgres-image-pull", "postgres-image-inspect",
               "postgres-containers-before", "new-postgres-cases", "postgres-containers-after",
@@ -578,6 +578,9 @@ jobs:
           results["natsModule"] = {key: nats[key] for key in ["Path", "Version", "Sum", "GoModSum", "Origin"]}
           # Only these explicit native generation phases can update the module graph.
           phase("module-materialize", ["env", "GOFLAGS=-mod=mod", "go", "get", module_path + "@" + module["Version"], nats_path + "@" + nats["Version"]], root / "backend")
+          # Load the actual importing package through Go's public dependency owner.
+          # Module-version queries alone retain a new requirement as indirect.
+          phase("module-classify", ["env", "GOFLAGS=-mod=mod", "go", "get", "./internal/identity/provider"], root / "backend")
           phase("materialized-download", ["go", "mod", "download"], root / "backend")
           expected_module = json.loads(phase("module-after", ["go", "mod", "edit", "-json"], root / "backend", 30))
           for key in ["Module", "Go", "Toolchain", "Exclude", "Replace", "Retract"]:
@@ -810,7 +813,7 @@ jobs:
               and results.get("postgresProfile", {}).get("temporaryDatabaseCleanup") == "passed"
           )
           all_phases_passed = (
-              results.get("complete") is True and len(phases) == 34
+              results.get("complete") is True and len(phases) == 35
               and [entry["name"] for entry in phases] == results.get("expectedPhases")
               and all(passed_phase(entry["name"]) for entry in phases)
           )
