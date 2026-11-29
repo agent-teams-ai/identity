@@ -385,6 +385,8 @@ try {
           {
             nativeIdentityProcesses: "passed",
             processCount: 2,
+            databaseTransportOutage: "unavailable-on-both-processes",
+            databaseTransportRecovery: "original-receipt-preserved",
             committedTerminalResponseLoss: "passed",
             restartedExactReceiptReplay: "passed",
             originalAdmissionDeadline: "preserved",
@@ -392,7 +394,7 @@ try {
             persistence: "actual-postgresql",
             consumerFenceRecovery: "not-qualified",
           },
-          "Both public processes, causal response loss, replay and cleanup are mandatory",
+          "Both processes, database outage/recovery, response loss, replay and cleanup are mandatory",
         );
       }
       process.stdout.write(result.stdout);

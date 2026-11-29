@@ -43,3 +43,39 @@ The named execution contract makes this scenario mandatory in `pnpm test`;
 its result belongs to the exact source commit on which that command executes.
 This qualifies HTTP shutdown separately from the database restore drill and
 does not establish a production capacity or recovery-time objective.
+
+## Native database transport outage
+
+The existing `replicated-closure.native.ts` entry in the native authentication
+route also requires a bounded database transport outage and recovery on both
+public Identity server processes. Each process connects to the actual loopback
+`identity_test` database through its own TEST TCP relay. The relay forwards
+uninterpreted PostgreSQL bytes; it cannot supply a database response. Successful
+readiness and sixteen parallel public status requests, together with observed
+traffic in both directions, establish the positive starting condition.
+
+The fixture disables both relays and waits for all existing database sockets to
+close before the negative wave. Both running processes must return readiness
+503 and liveness 200. Every status request in the sixteen-request negative wave
+must fail with typed Connect `Unavailable`; stale ACTIVE evidence, authentication
+refusal, cancellation or a request timeout cannot satisfy that assertion. The
+same processes must recover readiness 200 and the original account, revision,
+security epoch, attachment and cutoffs when forwarding resumes. A newer status
+observation time is allowed.
+
+An independent direct PostgreSQL connection compares the original resolution
+receipt before, during and after the outage. Its complete stored contents must
+remain unchanged, and both its original status and proof deadlines must still
+be live. This phase issues no replacement token or ResolveSelf request. It uses
+a twenty-second TEST phase bound inside the existing ninety-second fixture and
+retains the five-second RPC limit. All started requests are joined before a
+failure escapes, and public processes finish before their database relays are
+closed. The previous committed terminal response loss, restart, exact replay
+and cleanup assertions remain mandatory.
+
+The launcher accepts the new outage/recovery markers only with all existing
+native process markers after owned cleanup. These are acceptance requirements;
+source presence does not establish an executed result. A pass belongs to its
+exact checked source and records this finite availability probe. It does not
+qualify production load, saturation, latency targets, recovery objectives,
+provider outage, stale-backup recovery or consumer-fence convergence.

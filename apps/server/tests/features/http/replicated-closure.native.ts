@@ -15,6 +15,8 @@ import {
   type ClosureParticipantReference,
 } from "@agent-teams/identity-contracts";
 import { Pool } from "pg";
+import { qualifyDatabaseOutage } from "./database-outage.js";
+import { startNativeDatabaseRelay, type NativeDatabaseRelay } from "./native-database-relay.js";
 import { startNativeServer, type NativeServerProcess } from "./native-server-process.js";
 import { loseCommittedTerminalResponse } from "./terminal-response-loss.js";
 
@@ -73,8 +75,12 @@ async function credentials() {
 }
 
 async function originalReceipt(pool: Pool, account: AccountReference): Promise<string> {
-  const result = await pool.query<{ snapshot: string; proof_valid_until_ms: string }>(
-    `SELECT row_to_json(receipt)::text AS snapshot, proof_valid_until_ms
+  const result = await pool.query<{
+    snapshot: string;
+    proof_valid_until_ms: string;
+    status_valid_until_ms: string;
+  }>(
+    `SELECT row_to_json(receipt)::text AS snapshot, proof_valid_until_ms, status_valid_until_ms
       FROM identity_resolution_receipts AS receipt
       WHERE authority_id = 'keycloak-primary' AND consumer_id = 'gettok'
         AND receipt_key = $1 AND account_id = $2 AND authority_incarnation = $3`,
@@ -83,8 +89,10 @@ async function originalReceipt(pool: Pool, account: AccountReference): Promise<s
   assert.equal(result.rows.length, 1, "Both processes retain exactly one original receipt");
   const row = result.rows[0];
   assert.ok(
-    row !== undefined && BigInt(row.proof_valid_until_ms) > BigInt(Date.now() + 5_000),
-    "The original human proof is still live; closure denial cannot be attributed to expiry",
+    row !== undefined &&
+      BigInt(row.proof_valid_until_ms) > BigInt(Date.now() + 5_000) &&
+      BigInt(row.status_valid_until_ms) > BigInt(Date.now() + 5_000),
+    "Original proof and status deadlines remain live; refusals cannot be attributed to expiry",
   );
   return row.snapshot;
 }
@@ -232,21 +240,39 @@ const pool = new Pool({
   query_timeout: 5_000,
 });
 const processes: NativeServerProcess[] = [];
+const relays: NativeDatabaseRelay[] = [];
 let fault: Awaited<ReturnType<typeof loseCommittedTerminalResponse>> | undefined;
 
 try {
   const tokens = await credentials();
-  const first = await startNativeServer(environment, signal);
+  const firstDatabase = await startNativeDatabaseRelay(databaseUrl);
+  relays.push(firstDatabase);
+  const firstEnvironment = { ...environment, IDENTITY_DATABASE_URL: firstDatabase.databaseUrl };
+  const first = await startNativeServer(firstEnvironment, signal);
   processes.push(first);
-  const second = await startNativeServer(environment, signal);
+  const secondDatabase = await startNativeDatabaseRelay(databaseUrl);
+  relays.push(secondDatabase);
+  const second = await startNativeServer(
+    { ...environment, IDENTITY_DATABASE_URL: secondDatabase.databaseUrl },
+    signal,
+  );
   processes.push(second);
   assert.notEqual(first.pid, second.pid, "Two separate operating-system processes serve together");
   assert.notEqual(first.address, second.address);
-  const clients = [first, second].map((child) =>
-    createClient(IdentityService, transport(child.address)),
-  );
+  const replicas = [
+    {
+      process: first,
+      relay: firstDatabase,
+      client: createClient(IdentityService, transport(first.address)),
+    },
+    {
+      process: second,
+      relay: secondDatabase,
+      client: createClient(IdentityService, transport(second.address)),
+    },
+  ];
   const receipts = await Promise.all(
-    clients.map((client) =>
+    replicas.map(({ client }) =>
       client.resolveSelf({ idempotencyKey: logicalKey }, authority(tokens.human)),
     ),
   );
@@ -260,6 +286,12 @@ try {
   const account = original.status.account;
   assert.equal(account.authorityIncarnation, "keycloak-test-v1");
   const snapshot = await originalReceipt(pool, account);
+  await qualifyDatabaseOutage(replicas, original.status, tokens.workload, signal, async () => {
+    assert.ok(
+      (await originalReceipt(pool, account)) === snapshot,
+      "Database outage and recovery preserve the exact original receipt without new admission",
+    );
+  });
   const closed = await fixture("account-lifecycle", [
     account.accountId,
     account.authorityIncarnation,
@@ -288,7 +320,7 @@ try {
   second.assertRunning();
   await first.stop();
   await replay(second, participant, tokens);
-  const restarted = await startNativeServer(environment, signal);
+  const restarted = await startNativeServer(firstEnvironment, signal);
   processes.push(restarted);
   assert.notEqual(restarted.pid, first.pid, "Restart readiness belongs to a new owned process");
   await replay(restarted, participant, tokens);
@@ -302,12 +334,14 @@ try {
     ...(fault === undefined ? [] : [fault.close()]),
     ...processes.map((child) => child.stop()),
   ]);
-  await pool.end();
+  // Public processes finish before their owned database transports are removed.
+  results.push(...(await Promise.allSettled(relays.map((relay) => relay.close()))));
+  results.push(...(await Promise.allSettled([pool.end()])));
   process.removeListener("SIGINT", interrupt);
   process.removeListener("SIGTERM", interrupt);
   assert.ok(
     results.every((result) => result.status === "fulfilled"),
-    "Every owned Identity process, proxy request and socket must complete cleanup",
+    "Every owned Identity process, proxy request, database relay and socket completes cleanup",
   );
 }
 signal.throwIfAborted();
@@ -315,6 +349,8 @@ process.stdout.write(
   `${JSON.stringify({
     nativeIdentityProcesses: "passed",
     processCount: 2,
+    databaseTransportOutage: "unavailable-on-both-processes",
+    databaseTransportRecovery: "original-receipt-preserved",
     committedTerminalResponseLoss: "passed",
     restartedExactReceiptReplay: "passed",
     originalAdmissionDeadline: "preserved",
