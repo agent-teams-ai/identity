@@ -32,10 +32,10 @@ jobs:
     env:
       SOURCE_REVISION: 459903062f0a30829953c10d51184894b8d39909
       SOURCE_TREE: 8ee4c11609f7b3f37559bfecddd19434b5cfba5f
-      CANDIDATE_BLOB_SHA: f2f1f879eab3b136205e631baa8264c75002399c
-      CANDIDATE_SHA256: f849975742ddb9ed30f086a464a85d0a3941d0a5ab31cf2a9e86866e06f8dbfa
-      REVIEWED_MANIFEST_SHA256: 4dcee3e38eba86a872d726aeb231ed4a8ba838fec8eba2594d54f06b42d74c97
-      CANDIDATE_TREE_BEFORE_LOCK: f4df782f9a50a57019a1d77d71b9bb0a2a46d737
+      CANDIDATE_BLOB_SHA: c447bf8975f39cafe1329f1745f5675983dffe23
+      CANDIDATE_SHA256: 3555dbceb2e7f2ef6f0eddff822f88ac34967bc6b44c0249a58d9e23ae8e0dab
+      REVIEWED_MANIFEST_SHA256: d4b5a61926153ec7859aa73c2fd9fdcd084b36f6fc9c64cb73e6eef4caba1a38
+      CANDIDATE_TREE_BEFORE_LOCK: d3608c1ffe1452015e51b05e81c02399b4a13c34
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres?schema=public
       AUTH_TEST_POSTGRES_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
       GITHUB_AUTH_REQUIRE_POSTGRES: "1"
@@ -169,7 +169,7 @@ jobs:
           response = json.loads((temporary / "rr-r4-candidate-response.json").read_bytes())
           assert response["encoding"] == "base64" and response["sha"] == os.environ["CANDIDATE_BLOB_SHA"]
           candidate_bytes = base64.b64decode("".join(response["content"].split()), validate=True)
-          assert len(candidate_bytes) == 773852
+          assert len(candidate_bytes) == 773994
           assert blob(candidate_bytes) == os.environ["CANDIDATE_BLOB_SHA"]
           assert hashlib.sha256(candidate_bytes).hexdigest() == os.environ["CANDIDATE_SHA256"]
           candidate = json.loads(candidate_bytes)
@@ -402,7 +402,7 @@ jobs:
               if facts["exitCode"] != 0:
                   # Compilation/format diagnostics contain public source only. Runtime
                   # test failures are represented by closed case/stack metadata below.
-                  if name in {"format-check", "auth-build", "outbox-build", "installation-build", "shared-build", "database-build", "auth-strict", "installation-strict", "web-strict", "changed-lint", "architecture", "prisma-native-engines", "offline-prisma-generate", "prisma-schema-validate"}:
+                  if name in {"format-check", "auth-build", "outbox-build", "installation-build", "shared-build", "database-build", "auth-strict", "installation-strict", "web-strict", "changed-lint", "architecture", "subscription-runtime-prepare", "prisma-native-engines", "offline-prisma-generate", "prisma-schema-validate"}:
                       diagnostic = data.decode("utf8", errors="replace")
                       assert len(diagnostic.encode()) <= 262144
                       record["publicSourceDiagnostic"] = diagnostic
@@ -603,6 +603,7 @@ jobs:
               compiler = json.loads((root / "scripts/local-checks/native/node_modules/typescript-native/package.json").read_bytes())
               assert compiler["name"] == "typescript" and compiler["version"] == "7.0.2"
               versions["typescript-native"] = compiler["version"]
+              phase("subscription-runtime-prepare", [pnpm, "subscription-runtime:prepare"], 900, True)
               phase("prisma-native-engines", [pnpm, "rebuild", "@prisma/engines", "prisma", "esbuild"], 300)
               phase("offline-prisma-generate", [pnpm, "db:generate:offline"], 300)
               phase("prisma-schema-validate", [pnpm, "--filter", "@reviewrouter/platform-db", "exec", "prisma", "validate", "--config", "prisma.config.ts"], 120)
@@ -738,7 +739,7 @@ jobs:
 
           phase_names = [
               "node-version", "pnpm-version", "baseline-frozen-install", "native-importer-lock", "importer-lock-only-guard",
-              "candidate-frozen-install", "format-check", "native-compiler-prepare", "prisma-native-engines", "offline-prisma-generate", "prisma-schema-validate",
+              "candidate-frozen-install", "format-check", "native-compiler-prepare", "subscription-runtime-prepare", "prisma-native-engines", "offline-prisma-generate", "prisma-schema-validate",
               "shared-build", "database-build", "auth-build", "outbox-build", "installation-build", "web-typegen", "auth-strict", "installation-strict", "web-strict", "changed-lint", "architecture",
               "postgres-before", "webhook-database-create", "selected-tests", "webhook-database-drop", "postgres-after", "diff-check", "final-format-check",
           ]
