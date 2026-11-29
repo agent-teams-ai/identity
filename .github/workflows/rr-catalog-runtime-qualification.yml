@@ -1,0 +1,238 @@
+name: Review Router catalog and runtime qualification
+
+on:
+  push:
+    branches: [qualification/rr-catalog-runtime-20261129]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rr-catalog-runtime-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RR_SOURCE_COMMIT: a518fed7009a104412586434f81c4e7bd143bb9e
+  RR_SOURCE_TREE: 9110a46b2b1e45db1fd54ff4a1f8cb9815d4556b
+  RR_OVERLAY_TREE: 388e7ee981369866b3fe4311f1aba18c469d863d
+
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: 777genius/review-router-ai
+          ref: a518fed7009a104412586434f81c4e7bd143bb9e
+          persist-credentials: false
+      - name: Apply exact reviewed catalog overlay
+        env:
+          QUALIFICATION_READ_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib, subprocess, urllib.request
+          
+          def git(*args, **kwargs):
+              return subprocess.check_output(["git", *args], **kwargs).decode().strip()
+          
+          def blob(data):
+              return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+          
+          assert git("rev-parse", "HEAD") == os.environ["RR_SOURCE_COMMIT"]
+          assert git("rev-parse", "HEAD^{tree}") == os.environ["RR_SOURCE_TREE"]
+          subprocess.run(["git", "diff", "--exit-code", "HEAD"], check=True)
+          request = urllib.request.Request(
+              "https://api.github.com/repos/777genius/review-router-ai/git/blobs/2f7f043fdc73a9f06895943c1959cdceabe0cf07",
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": "Bearer " + os.environ["QUALIFICATION_READ_TOKEN"],
+                  "User-Agent": "rr-catalog-runtime-qualification",
+              },
+          )
+          with urllib.request.urlopen(request, timeout=60) as response:
+              api = json.load(response)
+          assert api["sha"] == "2f7f043fdc73a9f06895943c1959cdceabe0cf07"
+          assert api["encoding"] == "base64"
+          data = base64.b64decode(api["content"])
+          assert len(data) == 551945
+          assert blob(data) == "2f7f043fdc73a9f06895943c1959cdceabe0cf07"
+          assert hashlib.sha256(data).hexdigest() == "5d09ab7e06a39ff2e1279e064a48a8799452775b660621390c9e4aa22e0e295c"
+          payload = json.loads(data)
+          assert set(payload) == {"kind", "baseCommit", "files"}
+          assert payload["kind"] == "rr-migration-catalog-fix-v1"
+          assert payload["baseCommit"] == os.environ["RR_SOURCE_COMMIT"]
+          expected = json.loads(r'''[{"path":"scripts/lib/render-schema-handoff-policy.mjs","mode":"100644","oldBlob":"65607641a535ea893784b940f5bd2e9f492f6554","newBlob":"9e64cb61378a7c6661313752167cc9e63d9ed7d6","bytes":69623,"sha256":"44da9f6d5823cd224dd3d4c23e0f8b157a15f8787b43c72913a63cdcdd27e702"},{"path":"scripts/lib/render-historical96-checkout.mjs","mode":"100644","oldBlob":"262b9eb4ad8c09b653a161c42a783605ee3f8daf","newBlob":"46270be9a760cd4c5205294d83a9d61a7fb0f05c","bytes":5385,"sha256":"324353b30b455522e8b1f12d7579405f2acbec2a58f3f83ab41945ad5755fbfc"},{"path":"scripts/rehearse-private-pg17-rollout.mjs","mode":"100644","oldBlob":"15211b199a50eb57cc989bcc291ae044e630c4a9","newBlob":"9f104e68aab480d8b44bab7767f7d4c9fd761dfa","bytes":169711,"sha256":"8fa1baa69588ef6575037883918aaf3978a4cd5a0ace9f86b684a64733e3f008"},{"path":"scripts/lib/render-schema-handoff-policy.test.ts","mode":"100644","oldBlob":"2e974ad71c988806049ec03c0e037ab93ee8523d","newBlob":"e89ca45f99984c1a9347ea633495e2867fb8ca9f","bytes":149779,"sha256":"8c7c50e788170bb45f79169cd3cefaa76204209faf667e1762532163e39dc9fa"},{"path":"scripts/lib/render-historical96-checkout.test.ts","mode":"100644","oldBlob":"8b2d000ced4270c8244d3ed1300c230ee2101f0d","newBlob":"6d86824177a8270a918ce05c1c80b0f44324a6f0","bytes":20635,"sha256":"115e1af22f44dd27fa1c0d38070396330f426259dfe772464f77608ae2e09306"},{"path":"scripts/rehearse-private-pg17-rollout.test.ts","mode":"100644","oldBlob":"c089d2347690c5874c4655ec0633fd2ad0c42f0c","newBlob":"3e25bae9fec674bae48661b9e6337124e5840ab5","bytes":112767,"sha256":"75a8ed93d1029b843a7d5312e2e70ac06a20b3719c1d6fad02c481c8d348a7f5"}]''')
+          assert len(payload["files"]) == len(expected) == 6
+          for entry, spec in zip(payload["files"], expected, strict=True):
+              assert set(entry) == set(spec) | {"content"}
+              assert {key: entry[key] for key in spec} == spec
+              path = pathlib.Path(entry["path"])
+              assert path.is_file() and not path.is_symlink()
+              assert git("rev-parse", "HEAD:" + entry["path"]) == entry["oldBlob"]
+              assert blob(path.read_bytes()) == entry["oldBlob"]
+              content = entry["content"].encode("utf-8")
+              assert len(content) == entry["bytes"]
+              assert blob(content) == entry["newBlob"]
+              assert hashlib.sha256(content).hexdigest() == entry["sha256"]
+          for entry in payload["files"]:
+              pathlib.Path(entry["path"]).write_bytes(entry["content"].encode("utf-8"))
+          evidence = pathlib.Path(os.environ["RUNNER_TEMP"]) / "rr-catalog-runtime"
+          evidence.mkdir()
+          (evidence / "overlay-input.json").write_bytes(data)
+          index_env = {**os.environ, "GIT_INDEX_FILE": str(evidence / "qualified.index")}
+          subprocess.run(["git", "read-tree", "HEAD"], env=index_env, check=True)
+          subprocess.run(["git", "add", "--", *[entry["path"] for entry in payload["files"]]], env=index_env, check=True)
+          assert git("write-tree", env=index_env) == os.environ["RR_OVERLAY_TREE"]
+          print("RR_OVERLAY_VERIFIED " + os.environ["RR_OVERLAY_TREE"])
+          PY
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 26.11.1
+      - name: Install owning locked toolchain
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund pnpm@11.28.7
+          node scripts/install-private-dependencies.mjs --frozen-lockfile
+          pnpm compiler:prepare
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const version = (name) => JSON.parse(readFileSync('node_modules/' + name + '/package.json', 'utf8')).version;
+          assert.equal(process.version, 'v26.11.1');
+          assert.equal(version('esbuild'), '0.28.1');
+          assert.equal(version('prettier'), '3.8.3');
+          assert.equal(version('@prettier/plugin-oxc'), '0.2.4');
+          assert.equal(version('vitest'), '4.1.10');
+          JS
+      - name: Check native formatting of all six changes
+        env:
+          REVIEWROUTER_NATIVE_FORMAT_AUDIT: ${{ runner.temp }}/rr-catalog-runtime/format-audit.jsonl
+        run: |
+          node --import ./scripts/local-checks/lint-format-native-load-guard.ts \
+            ./node_modules/prettier/bin/prettier.cjs --check \
+            scripts/lib/render-schema-handoff-policy.mjs \
+            scripts/lib/render-historical96-checkout.mjs \
+            scripts/rehearse-private-pg17-rollout.mjs \
+            scripts/lib/render-schema-handoff-policy.test.ts \
+            scripts/lib/render-historical96-checkout.test.ts \
+            scripts/rehearse-private-pg17-rollout.test.ts
+      - name: Regenerate the owning conflict runtime and check source parity
+        run: |
+          node scripts/build-conflict-runtime.ts
+          node scripts/build-conflict-runtime.ts --check
+          pnpm action:artifact:check:smoke
+      - name: Generate Prisma through the owning offline route
+        env:
+          REVIEW_ROUTER_REQUIRE_OFFLINE_PRISMA: "1"
+        run: node scripts/generate-prisma-offline.mjs
+      - name: Run catalog contracts and standalone runtime refusal controls
+        run: |
+          pnpm exec vitest run \
+            scripts/lib/render-schema-handoff-policy.test.ts \
+            scripts/lib/render-historical96-checkout.test.ts \
+            scripts/rehearse-private-pg17-rollout.test.ts \
+            scripts/build-conflict-runtime.test.ts \
+            --maxWorkers=1 --no-file-parallelism \
+            --reporter=default --reporter=json \
+            --outputFile="$RUNNER_TEMP/rr-catalog-runtime/tests.json"
+      - name: Verify source closure and retain the exact generated result
+        run: |
+          node --input-type=module - <<'JS'
+          import { createHash } from "node:crypto";
+          import { execFileSync } from "node:child_process";
+          import { readFileSync, writeFileSync } from "node:fs";
+          import { join } from "node:path";
+          
+          const evidence = join(process.env.RUNNER_TEMP, "rr-catalog-runtime");
+          const hash = (data) => createHash("sha256").update(data).digest("hex");
+          const blob = (data) => createHash("sha1")
+            .update(Buffer.from("blob " + data.length + "\0")).update(data).digest("hex");
+          const assert = (condition, message) => { if (!condition) throw new Error(message); };
+          const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+          const payload = JSON.parse(readFileSync(join(evidence, "overlay-input.json"), "utf8"));
+          assert(git("rev-parse", "HEAD") === process.env.RR_SOURCE_COMMIT, "head drift");
+          for (const file of payload.files) {
+            const data = readFileSync(file.path);
+            assert(blob(data) === file.newBlob && hash(data) === file.sha256, "source drift: " + file.path);
+          }
+          const artifactPath = "action-dist/conflict-runtime.cjs";
+          const changed = git("diff", "--name-only", "HEAD").split("\n").filter(Boolean).sort();
+          const allowed = [...payload.files.map(file => file.path), artifactPath].sort();
+          assert(JSON.stringify(changed) === JSON.stringify(allowed), "unexpected tracked path changes");
+          const resultsPath = join(evidence, "tests.json");
+          const results = JSON.parse(readFileSync(resultsPath, "utf8"));
+          assert(results.success === true, "Vitest success missing");
+          assert(results.numFailedTests === 0 && results.numPendingTests === 0 && (results.numTodoTests ?? 0) === 0, "non-passing tests");
+          assert(results.numTotalTests === 342 && results.numPassedTests === 342, "expected 342 exact cases");
+          const expectedSuites = [
+            "scripts/lib/render-schema-handoff-policy.test.ts",
+            "scripts/lib/render-historical96-checkout.test.ts",
+            "scripts/rehearse-private-pg17-rollout.test.ts",
+            "scripts/build-conflict-runtime.test.ts",
+          ];
+          assert(results.testResults.length === expectedSuites.length, "suite count");
+          for (const path of expectedSuites) {
+            const suite = results.testResults.find(item => item.name.endsWith("/" + path));
+            assert(suite && suite.status === "passed", "suite did not pass: " + path);
+            assert(suite.assertionResults.length > 0 && suite.assertionResults.every(item => item.status === "passed"), "case not passed: " + path);
+          }
+          const data = readFileSync(artifactPath);
+          assert(data.length > 0 && data.length <= 2_000_000, "bounded artifact size");
+          const indexEnv = { ...process.env, GIT_INDEX_FILE: join(evidence, "qualified.index") };
+          execFileSync("git", ["add", "-u"], { env: indexEnv });
+          const finalTree = execFileSync("git", ["write-tree"], { env: indexEnv, encoding: "utf8" }).trim();
+          const audit = readFileSync(join(evidence, "format-audit.jsonl"));
+          assert(audit.length > 0, "native formatter audit missing");
+          const receipt = {
+            schema: "rr-catalog-runtime-qualification-v1",
+            sourceCommit: process.env.RR_SOURCE_COMMIT,
+            sourceTree: process.env.RR_SOURCE_TREE,
+            overlayTree: process.env.RR_OVERLAY_TREE,
+            finalTree,
+            callerCommit: process.env.GITHUB_SHA,
+            runId: process.env.GITHUB_RUN_ID,
+            runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+            node: process.version,
+            pnpm: execFileSync("pnpm", ["--version"], { encoding: "utf8" }).trim(),
+            producerBlob: git("rev-parse", "HEAD:scripts/build-conflict-runtime.ts"),
+            producerTestBlob: git("rev-parse", "HEAD:scripts/build-conflict-runtime.test.ts"),
+            packageBlob: git("rev-parse", "HEAD:package.json"),
+            lockBlob: git("rev-parse", "HEAD:pnpm-lock.yaml"),
+            overlay: payload.files.map(({content, ...file}) => file),
+            output: { path: artifactPath, bytes: data.length, gitBlob: blob(data), sha256: hash(data) },
+            tests: {
+              total: results.numTotalTests,
+              passed: results.numPassedTests,
+              failed: results.numFailedTests,
+              pending: results.numPendingTests,
+              todo: results.numTodoTests ?? 0,
+              reportSha256: hash(readFileSync(resultsPath)),
+              suites: results.testResults.map(suite => ({ name: suite.name, status: suite.status, cases: suite.assertionResults.length })),
+            },
+            nativeFormatAudit: { bytes: audit.length, sha256: hash(audit) },
+            scope: "Exact checkout catalog unit contracts and native generated artifact only; ordinary CI, PostgreSQL gates and resulting-main qualification remain separate.",
+          };
+          writeFileSync(join(evidence, "conflict-runtime.cjs"), data);
+          writeFileSync(join(evidence, "receipt.json"), JSON.stringify(receipt, null, 2) + "\n");
+          console.log("RR_QUALIFICATION_RECEIPT " + JSON.stringify(receipt));
+          console.log("RR_FORMAT_AUDIT_BASE64 " + audit.toString("base64"));
+          const encoded = data.toString("base64");
+          const width = 4096;
+          const chunks = Math.ceil(encoded.length / width);
+          console.log("RR_BUNDLE_HEADER " + JSON.stringify({ ...receipt.output, chunks, finalTree }));
+          for (let i = 0; i < chunks; i++) console.log("RR_BUNDLE_CHUNK " + i + " " + encoded.slice(i * width, (i + 1) * width));
+          console.log("RR_BUNDLE_END " + receipt.output.sha256);
+          JS
+      - name: Retain qualification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rr-catalog-runtime-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rr-catalog-runtime/overlay-input.json
+            ${{ runner.temp }}/rr-catalog-runtime/format-audit.jsonl
+            ${{ runner.temp }}/rr-catalog-runtime/tests.json
+            ${{ runner.temp }}/rr-catalog-runtime/receipt.json
+            ${{ runner.temp }}/rr-catalog-runtime/conflict-runtime.cjs
+          if-no-files-found: error
+          retention-days: 14
