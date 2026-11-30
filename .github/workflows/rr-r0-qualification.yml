@@ -1,5 +1,5 @@
 # Native preparation for the exact joined-main, actual-Web and ordinary lifecycle candidate.
-# All 151 declared paths already belong to the checkout; no source overlay is applied.
+# All 154 declared paths already belong to the checkout; no source overlay is applied.
 # Only native owner formatting, two lockfiles, explicit literal bindings and the bundle may change.
 # PostgreSQL and actual Web/worker runtime remain in the existing owning actual-host job.
 name: Review Router Actual Host Native Preparation
@@ -20,20 +20,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      SOURCE_REVISION: dc89fe5d769618960255ed076890da93d985f055
-      SOURCE_PARENT_REVISION: d22de7c73a64767ef4c659d6239672a036f659dd
-      SOURCE_TREE: aea0fa19823374bc756801150e54446fedce067f
+      SOURCE_REVISION: 300570554dd73dd845f52b2ac4f3cbfb208b2525
+      SOURCE_PARENT_REVISION: dc89fe5d769618960255ed076890da93d985f055
+      SOURCE_TREE: bac5b0cb6147958a4a9c96772bad9527c5c0e963
       SOURCE_BLOB_COUNT: "5312"
       SOURCE_LOCK_BLOB_SHA: 1f79e3f66e3388dae6557bdcd8e35ebeae122e94
       SOURCE_LOCK_SHA256: 0e200e601e932392c086cccabb34ac3e3dd6d9470dec1bdfd2d4c566b5c2aaa3
-      SOURCE_PACKET_BLOB: 378d3167e5a6fd29aabda7edae2cb0729f24f292
-      SOURCE_PACKET_SHA256: 0316a10fc3d14934134ec93812829c52191ae5b5624465bf9c98fbbea53fbce7
-      SOURCE_PACKET_BYTES: "4301936"
-      SOURCE_PACKET_MANIFEST_SHA256: 81ac4d3e9b5c9a3bf6e227cca4bed2ef13474a82f4456cc8dfcd9278fcb5d9d1
-      SOURCE_COMBINED_TREE: aea0fa19823374bc756801150e54446fedce067f
+      SOURCE_PACKET_BLOB: 979094a1c0a2279ffb892842f7aecbde303a3729
+      SOURCE_PACKET_SHA256: aacdf34d31ea4593c4569fbb615c4b098edf34c1b3156a4dc5185ad2a935c932
+      SOURCE_PACKET_BYTES: "4469875"
+      SOURCE_PACKET_MANIFEST_SHA256: 53bcbf542a73c780771eec7ad784087c5ada0b42458afbc3c925fe545af64708
+      SOURCE_COMBINED_TREE: bac5b0cb6147958a4a9c96772bad9527c5c0e963
       UNIT_FILE_COUNT: "24"
       UNIT_CASE_COUNT: "711"
-      SOURCE_PACKET_RESPONSE_LIMIT: "5943498"
+      SOURCE_PACKET_RESPONSE_LIMIT: "6174882"
       FIXTURE_LOCK_BLOB_SHA: 9f449e98b4aececd15a05f620f7cf2a33687b7a3
       FIXTURE_LOCK_SHA256: 38aeda97e7986843ed66ab4522ee5eff6f205a64120f41f518bd24a5c661cf85
       PRODUCER_REVISION: 5b51856e8936d2f345ff1219cfde548162c8208d
@@ -68,6 +68,8 @@ jobs:
         apps/web/src/auth/composition.ts
         apps/web/src/auth/native-composition.test.ts
         apps/web/src/auth/native-composition.ts
+        apps/web/src/server/account-gateway-accounts.ts
+        apps/web/src/server/account-metadata-service.ts
         apps/web/src/server/dashboard-mutations.test.ts
         apps/web/src/server/dashboard-mutations.ts
         apps/web/src/server/dashboard-principal.ts
@@ -75,6 +77,7 @@ jobs:
         apps/web/src/server/dashboard-repository-guards.ts
         apps/web/src/server/dashboard-user-source.ts
         apps/web/src/server/github-connection.ts
+        apps/web/src/server/personal-account-composition.ts
         apps/web/src/server/review-skills-composition.test.ts
         apps/web/src/server/workflow-provisioning/repository-inventory-generation.test.ts
         apps/worker/package.json
@@ -218,6 +221,8 @@ jobs:
         apps/web/src/auth/composition.ts
         apps/web/src/auth/native-composition.test.ts
         apps/web/src/auth/native-composition.ts
+        apps/web/src/server/account-gateway-accounts.ts
+        apps/web/src/server/account-metadata-service.ts
         apps/web/src/server/dashboard-mutations.test.ts
         apps/web/src/server/dashboard-mutations.ts
         apps/web/src/server/dashboard-principal.ts
@@ -225,6 +230,7 @@ jobs:
         apps/web/src/server/dashboard-repository-guards.ts
         apps/web/src/server/dashboard-user-source.ts
         apps/web/src/server/github-connection.ts
+        apps/web/src/server/personal-account-composition.ts
         apps/web/src/server/review-skills-composition.test.ts
         apps/worker/package.json
         apps/worker/src/central-lifecycle-worker-runtime.test.ts
@@ -333,7 +339,7 @@ jobs:
           for name in SOURCE_LOCK_SHA256 FIXTURE_LOCK_SHA256 SOURCE_PACKET_SHA256 SOURCE_PACKET_MANIFEST_SHA256 SQL_INVENTORY_SHA256; do
             [[ "${!name}" =~ ^[0-9a-f]{64}$ ]]
           done
-          [[ "$SOURCE_PACKET_BYTES" == 4301936 && "$SOURCE_PACKET_RESPONSE_LIMIT" == 5943498 ]]
+          [[ "$SOURCE_PACKET_BYTES" == 4469875 && "$SOURCE_PACKET_RESPONSE_LIMIT" == 6174882 ]]
       - name: Check out the immutable ReviewRouter baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -475,12 +481,12 @@ jobs:
           ]
           assert immutable_declared_paths == sorted(set(immutable_declared_paths)) and len(immutable_declared_paths) == 29
           lock_paths = ["pnpm-lock.yaml", "scripts/identity-r0-e2e/pnpm-lock.yaml"]
-          assert author_paths == sorted(set(author_paths)) and len(author_paths) == 151
+          assert author_paths == sorted(set(author_paths)) and len(author_paths) == 154
           assert all(safe_path(path) for path in author_paths)
           assert prisma_format_path == "packages/platform/db/prisma/schema.prisma"
           assert set(immutable_declared_paths) | {prisma_format_path} <= set(author_paths)
           assert format_paths == sorted(set(author_paths) - set(immutable_declared_paths) - {prisma_format_path})
-          assert len(format_paths) == 121
+          assert len(format_paths) == 124
           assert all(path.endswith((".ts", ".tsx", ".mjs", ".md", ".yml", ".json")) for path in format_paths)
           assert not set(lock_paths) & set(author_paths)
           assert "action-dist/conflict-runtime.cjs" not in author_paths
@@ -525,7 +531,7 @@ jobs:
           response = json.loads(response_path.read_bytes())
           assert response["sha"] == os.environ["SOURCE_PACKET_BLOB"] and response["encoding"] == "base64"
           packet_bytes = base64.b64decode("".join(response["content"].splitlines()), validate=True)
-          assert len(packet_bytes) == int(os.environ["SOURCE_PACKET_BYTES"]) == 4301936
+          assert len(packet_bytes) == int(os.environ["SOURCE_PACKET_BYTES"]) == 4469875
           assert blob(packet_bytes) == os.environ["SOURCE_PACKET_BLOB"]
           assert digest(packet_bytes) == os.environ["SOURCE_PACKET_SHA256"]
           packet = json.loads(packet_bytes)
@@ -569,7 +575,7 @@ jobs:
           central = next(item for item in packet["files"] if item["path"] == overlap[0]["path"])
           assert central["content"] == central["originalContent"] + overlap[0]["lifecycleSuffix"] + overlap[0]["webSuffix"]
           assert central["gitBlobSha"] == overlap[0]["resultBlob"]
-          assert len(packet["rootOverrides"]) == 59
+          assert len(packet["rootOverrides"]) == 64
           override_paths = [item["path"] for item in packet["rootOverrides"]]
           assert override_paths == sorted(set(override_paths))
           for item in packet["rootOverrides"]:
@@ -584,11 +590,11 @@ jobs:
               declared[path] = value
           assert sorted(path for path in declared if declared[path]["mode"] == "100755") == executable_declared_paths
           assert set(executable_declared_paths) <= set(immutable_declared_paths)
-          assert len(declared) == manifest["combinedDeclaredPaths"] == 151
+          assert len(declared) == manifest["combinedDeclaredPaths"] == 154
           assert sorted(declared) == author_paths
           assert len(expected) == manifest["combinedFileCount"] == count
           assert expected == original and source_tree(expected) == expected_tree
-          assert sum(base[path] == original[path] for path in base) == manifest["unchangedBaseLeaves"] == 5161
+          assert sum(base[path] == original[path] for path in base) == manifest["unchangedBaseLeaves"] == 5158
           plan = packet["nativePreparation"]
           assert plan["source"]["sourceOnlyCombinedTree"] == expected_tree
           assert plan["allowedNativeFormatting"] == format_paths
@@ -656,7 +662,7 @@ jobs:
           assert subprocess.check_output(["git", "status", "--porcelain"], cwd=producer) == b""
           assert json.loads((producer / "package.json").read_bytes())["packageManager"] == "pnpm@11.20.0"
           allowed = sorted([*format_paths, prisma_format_path, *lock_paths, "action-dist/conflict-runtime.cjs"])
-          assert len(allowed) == 125
+          assert len(allowed) == 128
           inputs = {
               "schemaVersion": 1, "repository": "777genius/review-router-ai", "sourceRevision": revision,
               "sourceTree": expected_tree, "candidateTree": source_tree(candidate), "sourceBlobCount": count,
@@ -1375,10 +1381,10 @@ jobs:
           declared_scope = set(inputs["authorPaths"]) | set(inputs["nativeLockPaths"]) | {inputs["generatedPath"]}
           allowed = set(inputs["formatPaths"]) | set(inputs["nativeLockPaths"]) | {inputs["prismaFormatPath"], inputs["generatedPath"]}
           assert inputs["inputMode"] == "verify-only" and inputs["original"] == inputs["candidate"]
-          assert len(declared_scope) == 154 and len(allowed) == 125
-          assert len(observed) - len(declared_scope) == 5158
+          assert len(declared_scope) == 157 and len(allowed) == 128
+          assert len(observed) - len(declared_scope) == 5155
           assert sorted(allowed) == inputs["allowedNativeMutationPaths"]
-          assert len(observed) - len(allowed) == inputs["immutableNativeLeafCount"] == 5187
+          assert len(observed) - len(allowed) == inputs["immutableNativeLeafCount"] == 5184
           unchanged_except(inputs["candidate"], observed, allowed)
           unchanged_except(inputs["original"], observed, allowed)
           for path in inputs["immutableDeclaredPaths"]:
@@ -1467,9 +1473,9 @@ jobs:
               "schemaVersion": 1, "sourceRevision": inputs["sourceRevision"], "sourceTree": inputs["sourceTree"],
               "candidateTree": inputs["candidateTree"], "observedTree": observed_tree, "sourceBlobCount": len(observed),
               "sourceScope": "passed", "changedPaths": changed, "unchangedLeavesAndModes": len(observed) - len(changed),
-              "declaredFileCount": 151, "formatFileCount": 121, "immutableLeavesOutsideDeclaredLocksAndBundle": 5158,
+              "declaredFileCount": 154, "formatFileCount": 124, "immutableLeavesOutsideDeclaredLocksAndBundle": 5155,
               "prismaFormatPath": inputs["prismaFormatPath"],
-              "immutableDeclaredPaths": inputs["immutableDeclaredPaths"], "immutableNativeLeafCount": 5187,
+              "immutableDeclaredPaths": inputs["immutableDeclaredPaths"], "immutableNativeLeafCount": 5184,
               "nativeLockPaths": inputs["nativeLockPaths"], "migrationCount": 182, "prismaModelCount": 193, "prismaEnumCount": 96, "prismaDeclarationCount": 291,
               "producerSourceCustody": "passed", "producerRevision": inputs["producer"]["revision"],
               "generatedBundleChanged": generated_changed,
@@ -1482,7 +1488,7 @@ jobs:
                                   set(inputs["nativeLockPaths"]) |
                                   ({inputs["generatedPath"]} if bundle_prepared else set()))
           assert set(recovery_paths) == (allowed if bundle_prepared else allowed - {inputs["generatedPath"]})
-          assert len(recovery_paths) == (125 if bundle_prepared else 124)
+          assert len(recovery_paths) == (128 if bundle_prepared else 127)
           immutable_source_files = [inputs["original"][path] for path in inputs["immutableDeclaredPaths"]]
           assert len(immutable_source_files) == 29
           assert [item["path"] for item in immutable_source_files] == inputs["immutableDeclaredPaths"]
@@ -1536,7 +1542,7 @@ jobs:
               "nativeBundle": "passed" if complete else "not-qualified",
               "prismaSchema": "passed" if prisma_prepared else "not-qualified",
               "fullStaticChecks": "passed" if passed_phase("owning-check-fast") else "not-qualified",
-              "inputMode": "verify-only", "declaredFileCount": 151, "formatFileCount": 121,
+              "inputMode": "verify-only", "declaredFileCount": 154, "formatFileCount": 124,
               "nativeLocks": "passed" if locks_prepared else "not-qualified",
               "sourceLiteralBindings": "passed" if bindings_prepared else "not-qualified",
               "nativeNextMetadata": "passed" if next_prepared else "not-qualified",
@@ -1620,7 +1626,7 @@ jobs:
           manifest = json.loads((root / 'manifest.json').read_bytes())
           assert manifest['nativePreparation'] == manifest['nativeBundle'] == manifest['prismaSchema'] == manifest['owningUnitFiles'] == manifest['fullStaticChecks'] == 'passed'
           assert manifest['inputMode'] == 'verify-only' and manifest['sourceBlobCount'] == 5312
-          assert manifest['declaredFileCount'] == 151 and manifest['formatFileCount'] == 121
+          assert manifest['declaredFileCount'] == 154 and manifest['formatFileCount'] == 124
           assert manifest['nativeLocks'] == manifest['sourceLiteralBindings'] == manifest['nativeNextMetadata'] == manifest['producerSourceCustody'] == 'passed'
           assert manifest['migrationCount'] == 182 and manifest['prismaModelCount'] == 193
           assert manifest['prismaEnumCount'] == 96 and manifest['prismaDeclarationCount'] == 291
