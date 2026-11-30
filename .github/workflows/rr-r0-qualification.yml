@@ -1,5 +1,5 @@
-# Exact merged source and selected native gates independently reviewed before activation.
-name: Review Router current-source Identity qualification
+# Retry only actual-host on the exact source with independently verified native PASS.
+name: Review Router current-source actual-host diagnostic retry
 
 on:
   push:
@@ -16,8 +16,65 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verified-native-evidence:
+    name: Verify exact already-passed native qualification
+    if: github.repository == 'agent-teams-ai/identity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_REVISION: 9a4f743ecbb0c08667a540638e3fbec7934bcda6
+      PRODUCER_REVISION: 5b51856e8936d2f345ff1219cfde548162c8208d
+    steps:
+      - name: Bind actual-host retry to the immutable native PASS
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          assert os.environ["SOURCE_REVISION"] == "9a4f743ecbb0c08667a540638e3fbec7934bcda6"
+          assert os.environ["PRODUCER_REVISION"] == "5b51856e8936d2f345ff1219cfde548162c8208d"
+          base = "https://api.github.com/repos/agent-teams-ai/identity/actions/"
+          def get(suffix):
+              request = urllib.request.Request(base + suffix, headers={
+                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              })
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.load(response)
+          run = get("runs/46457441258")
+          assert run["id"] == 46457441258 and run["head_sha"] == "4f59afa071a95c590f0875092016a077bbe87405"
+          assert run["run_attempt"] == 1 and run["status"] == "completed" and run["conclusion"] == "failure"
+          job = get("jobs/141984165910")
+          assert job["id"] == 141984165910 and job["run_id"] == run["id"]
+          assert job["head_sha"] == run["head_sha"] and job["run_attempt"] == 1
+          assert job["name"] == "native" and job["status"] == "completed" and job["conclusion"] == "success"
+          required = {
+              "Build native contracts and qualify the frozen fixture through strict and browser checks",
+              "Seal source custody and only bounded nonsecret native outputs",
+              "Retain the exact native qualification evidence",
+          }
+          assert required <= {step["name"] for step in job["steps"] if step["conclusion"] == "success"}
+          artifact = get("artifacts/15397630892")
+          assert artifact["id"] == 15397630892 and artifact["expired"] is False
+          assert artifact["name"] == "rr-r0-native-" + os.environ["SOURCE_REVISION"] + "-1"
+          assert artifact["size_in_bytes"] == 484234
+          assert artifact["digest"] == "sha256:97baa4fff00c967acb7c0496464a67b5476cc1de2fb129764c4ee42b1441e310"
+          assert artifact["workflow_run"]["id"] == run["id"] and artifact["workflow_run"]["head_sha"] == run["head_sha"]
+          print(json.dumps({"verifiedPriorNativeRun": run["id"], "job": job["id"], "artifact": artifact["id"], "source": os.environ["SOURCE_REVISION"], "nativeQualification": "previous-exact-source-pass"}, separators=(",", ":")))
+          PY
+
+  # The unchanged native suite passed on this exact consumer and producer.
+  # This helper-only retry uses the verified immutable evidence job above.
   native:
-    if: github.repository == '777genius/review-router-ai' || github.repository == 'agent-teams-ai/identity'
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     services:
@@ -1072,7 +1129,7 @@ jobs:
           retention-days: 7
 
   actual-host:
-    needs: native
+    needs: verified-native-evidence
     outputs:
       artifact-id: ${{ steps.actual-artifact.outputs.artifact-id }}
       artifact-digest: ${{ steps.actual-artifact.outputs.artifact-digest }}
@@ -1272,6 +1329,80 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/identity-r0-e2e/actual-host-ci.ts
+      - name: Retain only closed actual Web build diagnostics
+        if: ${{ !cancelled() && steps.actual.outcome == 'failure' }}
+        working-directory: review-router
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import hashlib
+          import json
+          import re
+          import stat
+          import subprocess
+          from pathlib import Path
+
+          root = Path.cwd().resolve()
+          log = root / "tmp/identity-actual-web/private/actual-web-build.log"
+          if not log.is_file() or log.resolve() != log or not stat.S_ISREG(log.lstat().st_mode):
+              print('RR_ACTUAL_BUILD_DIAGNOSTIC={"available":false}')
+              raise SystemExit(0)
+          with log.open("rb") as stream:
+              raw = stream.read(1048577)
+          if len(raw) > 1048576:
+              print('RR_ACTUAL_BUILD_DIAGNOSTIC={"available":false,"reason":"bound"}')
+              raise SystemExit(0)
+          value = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", raw.decode("utf-8", errors="replace"))
+          patterns = {
+              "compile": r"Failed to compile|Build failed because of webpack errors",
+              "typescript": r"Type error:|error TS[0-9]{4}:",
+              "module-resolution": r"Module not found|Can.t resolve|Cannot find module|ERR_MODULE_NOT_FOUND|ERR_PACKAGE_PATH_NOT_EXPORTED",
+              "prerender": r"Error occurred prerendering page|prerender-error|Export encountered errors",
+              "page-data": r"Failed to collect page data|Collecting page data",
+              "react-null-dispatcher": r"Cannot read properties of null \(reading ['\x22]use(?:Context|State|Effect|Memo|Ref)",
+              "reference-error": r"ReferenceError:",
+              "type-error": r"TypeError:",
+              "environment": r"Invalid environment variables|environment variable .* is required|central_auth_[a-z_]+",
+              "dynamic-server": r"Dynamic server usage|DYNAMIC_SERVER_USAGE",
+              "suspense": r"missing-suspense-with-csr-bailout|should be wrapped in a suspense boundary",
+              "server-only": r"server-only|client-only",
+              "memory": r"heap out of memory|JavaScript heap|ENOMEM|SIGKILL",
+              "worker": r"Next\.js build worker exited|worker exited",
+              "network": r"ECONNREFUSED|ENOTFOUND|ETIMEDOUT|fetch failed",
+              "filesystem": r"ENOENT|EACCES|ENOSPC",
+              "esm": r"ERR_REQUIRE_ESM|Unexpected token ['\x22]export|Cannot use import statement",
+              "node-env-warning": r"non-standard .?NODE_ENV|non-standard.*NODE_ENV",
+              "pnpm": r"ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL|ELIFECYCLE",
+              "build-success-marker": r"Compiled successfully|Generating static pages|Finalizing page optimization",
+          }
+          counts = {key: len(re.findall(pattern, value, re.I)) for key, pattern in patterns.items()}
+          tracked = {name.decode("utf-8") for name in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0") if name}
+          locations = set()
+          for line in value.splitlines():
+              for candidate in re.findall(r"(?:\./|\.\./)*(?:apps/web/|packages/|scripts/|app/|src/)[A-Za-z0-9_./@()\[\]-]+\.(?:tsx?|jsx?|mjs|json)", line):
+                  candidate = candidate.removeprefix("./")
+                  while candidate.startswith("../"):
+                      candidate = candidate[3:]
+                  for path in (candidate, "apps/web/" + candidate):
+                      if path in tracked:
+                          locations.add(path)
+          modules = ["@agent-teams/identity-contracts", "@bufbuild/protobuf", "@connectrpc/connect", "@connectrpc/connect-node", "@reviewrouter/features-auth/native/central-session-runtime", "@reviewrouter/features-auth/central-session", "next-auth", "react-dom", "react", "pg", "next", "@prisma/client"]
+          known_codes = ["ERR_MODULE_NOT_FOUND", "MODULE_NOT_FOUND", "ERR_REQUIRE_ESM", "ERR_PACKAGE_PATH_NOT_EXPORTED", "ERR_INVALID_ARG_TYPE", "ENOENT", "EACCES", "ENOSPC", "ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT", "DYNAMIC_SERVER_USAGE", "SIGKILL", "ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL"]
+          report = {
+              "available": True,
+              "bytes": len(raw),
+              "sha256": hashlib.sha256(raw).hexdigest(),
+              "categories": {key: count for key, count in counts.items() if count},
+              "typescriptCodes": sorted(set(re.findall(r"\bTS[0-9]{4}\b", value)))[:24],
+              "knownCodes": [code for code in known_codes if re.search(r"\b" + code + r"\b", value)],
+              "trackedPaths": sorted(locations)[:24],
+              "knownModuleMentions": [name for name in modules if re.search(r"(?<![A-Za-z0-9_@/-])" + re.escape(name) + r"(?![A-Za-z0-9_/-])", value)],
+          }
+          # Never emit raw error lines, environment values, paths outside tracked
+          # sources, requests, URLs, stdout/stderr, or unknown error messages.
+          print("RR_ACTUAL_BUILD_DIAGNOSTIC=" + json.dumps(report, separators=(",", ":")))
+          PY
       - name: Retain closed actual-host source, runtime, and cleanup evidence
         id: actual-artifact
         if: ${{ !cancelled() && steps.actual.outcome != 'skipped' }}
