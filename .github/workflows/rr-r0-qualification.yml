@@ -504,7 +504,7 @@ jobs:
               current = source["files"]
               assert set(file_counts) <= set(current) and set(format_paths) <= set(current)
               assert all(path.endswith((".ts", ".mts", ".tsx")) for path in file_counts)
-              assert all(path.endswith((".ts", ".mts", ".tsx", ".mjs", ".md")) or path in {".github/workflows/identity-r0-e2e.yml", "packages/features/auth/package.json"} for path in format_paths)
+              assert all(path.endswith((".ts", ".mts", ".tsx", ".mjs", ".md")) or path in {".github/workflows/identity-r0-e2e.yml", "packages/features/auth/package.json", "apps/web/tsconfig.json", "apps/worker/tsconfig.json"} for path in format_paths)
               assert all(current[path]["mode"] == "100644" for path in set(file_counts) | set(format_paths))
               for path, identity in {
                   ".prettierrc.json": "193224fbd182f98ba39e8b8079519f46a5737c3c",
