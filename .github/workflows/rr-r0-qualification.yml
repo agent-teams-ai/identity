@@ -1,5 +1,5 @@
-# Exact reviewed diagnostics only; no service runtime or prior checks are repeated.
-name: Review Router actual host diagnostic qualification
+# Seven exact source groups and their decoder are reviewed before branch activation.
+name: Review Router GitLab native source formatting
 
 on:
   push:
@@ -16,42 +16,63 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  format-actual-host-diagnostics:
-    # Only the three reviewed diagnostic files and two new privacy cases run.
-    if: github.repository == 'agent-teams-ai/identity'
+  format-gitlab-source:
+    if: ${{ github.repository == 'agent-teams-ai/identity' }}
+    name: Native source group ${{ matrix.id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    permissions:
-      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: prettier-01
+            kind: prettier
+          - id: prettier-02
+            kind: prettier
+          - id: prettier-03
+            kind: prettier
+          - id: prettier-04
+            kind: prettier
+          - id: prettier-05
+            kind: prettier
+          - id: prisma-01
+            kind: prisma
+          - id: python-syntax-01
+            kind: python-syntax
     steps:
-      - name: Check out only the reviewed formatter input
+      - name: Check out the exact reviewed source input
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 777genius/review-router-ai
-          ref: bf58891d767499dbdad8b924d604228a2148c80e
+          ref: c247c122dcf947d38e4e7f10ec9e8e30ccb13782
           path: review-router
           persist-credentials: false
+          show-progress: false
       - name: Install the exact owning Node runtime
+        if: matrix.kind != 'python-syntax'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 26.11.1
           check-latest: false
       - name: Install the exact owning package manager
-        id: format4-pnpm
+        if: matrix.kind != 'python-syntax'
+        id: format-pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.28.7
           package_json_file: review-router/package.json
-          dest: ~/rr-format4-pnpm
+          dest: ~/rr-format-group-pnpm
           run_install: false
-      - name: Format the reviewed diagnostics and qualify bounded public error reports
+      - name: Qualify only the selected source group and emit bounded bytes
         env:
-          FORMAT4_PNPM: ${{ steps.format4-pnpm.outputs.bin_dest }}/pnpm
+          FORMAT_GROUP_ID: ${{ matrix.id }}
+          FORMAT_GROUP_PNPM: ${{ steps.format-pnpm.outputs.bin_dest }}/pnpm
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          # New work only: format three diagnostic files and run their two new privacy cases.
+          python3 -I - <<'PY'
+          # Only reviewed new source formatting and syntax; no product, unit, PG or browser execution.
+          import ast
           import base64
           import hashlib
           import json
@@ -65,25 +86,31 @@ jobs:
           import time
           from pathlib import Path
           
-          SOURCE_REVISION = "bf58891d767499dbdad8b924d604228a2148c80e"
-          SOURCE_PARENT = "ded5b2daeeed0d0650e09d32e957a6c5bd465ef7"
-          SOURCE_TREE = "597e18089a5ed2ec2cad06275eae3c2e80bab726"
-          SOURCE_COUNT = 5313
-          AUTHOR_INPUTS = {"scripts/identity-r0-e2e/src/actual-web-evidence.ts":{"path":"scripts/identity-r0-e2e/src/actual-web-evidence.ts","mode":"100644","gitBlobSha":"f0294c053a3f9c29b795e18c86047e02a3db460c","sha256":"c0153f52c7c3e924a057101446633136abba0587fe66afb004fa76a5ca3512a5","bytes":8234},"scripts/identity-r0-e2e/src/actual-web-environment.ts":{"path":"scripts/identity-r0-e2e/src/actual-web-environment.ts","mode":"100644","gitBlobSha":"724761e90477bc40353d0f8d5d7602f365d9e97d","sha256":"5252ac8382f43b0f32fa0a875cd40dfd3f1714636ab23431afd8e2abfc44088c","bytes":12187},"scripts/identity-r0-e2e/actual-web-diagnostics.test.ts":{"path":"scripts/identity-r0-e2e/actual-web-diagnostics.test.ts","mode":"100644","gitBlobSha":"ea5bab6b990d51604c5b65c821afc3dfdb2c4e52","sha256":"06eea16e7e982ab04d3cae241c576c367e19e02db14ac23ac83f8dc89bcfc10b","bytes":1959}}
-          CONFIG_BLOBS = {".prettierrc.json":"193224fbd182f98ba39e8b8079519f46a5737c3c","package.json":"f7b73e8313d0c01e934c25ef1fe57599cb4931ef","pnpm-lock.yaml":"00f60e4b620b98a61abf20cc997871e091e00a01","scripts/identity-r0-e2e/pnpm-lock.yaml":"80f9b79ca34e738b56cf6bfa10dfecc65f9edbcd","scripts/local-checks/lint-format-native-load-guard.ts":"69c0cf5f23c9d8b238b85f6eb2428dd497885be8","scripts/local-checks/lint-format-native.ts":"8cb92e4fefa82d80229bd1580b68baf994b67065"}
-          FORMAT_PATHS = ["scripts/identity-r0-e2e/src/actual-web-evidence.ts","scripts/identity-r0-e2e/src/actual-web-environment.ts","scripts/identity-r0-e2e/actual-web-diagnostics.test.ts"]
-          UNIT_PATH = "scripts/identity-r0-e2e/actual-web-diagnostics.test.ts"
-          UNIT_NAMES = ["actual Web public failure evidence retains the primary owned location through cleanup aggregation without private error material","actual Web public failure evidence bounds cyclic and excessive causes without serializing unknown values"]
-          ROOT_LOCK_SHA256 = "8439270009412c4b2e8f6077966cec23215b1b1548116dba14ce3c6aaa173ed1"
-          FIXTURE_LOCK_SHA256 = "934e20c5dbb372bc9dbf65f1006519bb610d54a02d36cf34d025ce04fe6e668e"
+          SOURCE_REVISION = "c247c122dcf947d38e4e7f10ec9e8e30ccb13782"
+          SOURCE_TREE = "9bf1471dbfe737119a1b92050a9f611790f4fe38"
+          SOURCE_COUNT = 5365
+          SOURCE_PARENTS_JSON = r'''["c60e1337ef45522e2f6f21f213e51493569344b8"]'''
+          CONFIG_BLOBS_JSON = r'''{"package.json":"f7b73e8313d0c01e934c25ef1fe57599cb4931ef","pnpm-workspace.yaml":"24c936b686278cb7b28f14b81c79e1d1297b636e","packages/platform/db/package.json":"60917361742baf76d129f85ef4f0152d3489f383","packages/platform/db/prisma.config.ts":"c14194c1a1b377e4ed36d8ffe3439902d2653105",".prettierrc.json":"193224fbd182f98ba39e8b8079519f46a5737c3c",".prettierignore":"7f89cd15c12630fd7e8e93c5bbd86076febdedd7","scripts/local-checks/lint-format-native-load-guard.ts":"69c0cf5f23c9d8b238b85f6eb2428dd497885be8","scripts/local-checks/lint-format-native.ts":"8cb92e4fefa82d80229bd1580b68baf994b67065"}'''
+          LOCK_INPUTS_JSON = r'''{"pnpm-lock.yaml":{"path":"pnpm-lock.yaml","mode":"100644","bytes":463883,"gitBlobSha":"00f60e4b620b98a61abf20cc997871e091e00a01","sha256":"8439270009412c4b2e8f6077966cec23215b1b1548116dba14ce3c6aaa173ed1"},"scripts/accounts-reference-e2e/pnpm-lock.yaml":{"path":"scripts/accounts-reference-e2e/pnpm-lock.yaml","mode":"100644","gitBlobSha":"b61d26f90c31b466452aab5ab48d370a4d5c284e","sha256":"b22e4d4fc57061191ba487af2c780191d0ed6d65b3c7008dd21dd10ec59169ce","bytes":49101},"scripts/identity-r0-e2e/pnpm-lock.yaml":{"path":"scripts/identity-r0-e2e/pnpm-lock.yaml","mode":"100644","bytes":47798,"gitBlobSha":"80f9b79ca34e738b56cf6bfa10dfecc65f9edbcd","sha256":"934e20c5dbb372bc9dbf65f1006519bb610d54a02d36cf34d025ce04fe6e668e"},"scripts/local-checks/native/pnpm-lock.yaml":{"path":"scripts/local-checks/native/pnpm-lock.yaml","mode":"100644","gitBlobSha":"3b2f4766ba7b019a5e88f94d0fdf7a383028de0e","sha256":"cb1892cc3de13311ca5e3d26f775bb454b4f126f6d3d29ae57928826d42a136d","bytes":7578},"scripts/review-skills-tooling/pnpm-lock.yaml":{"path":"scripts/review-skills-tooling/pnpm-lock.yaml","mode":"100644","gitBlobSha":"9153779668b4a962b1b027de81b77f1f0390b10a","sha256":"b0316c5023e4fc350133ba3196f14fd75b0ed8921cf7060a80933a3d95029772","bytes":27629}}'''
+          SCHEMA_DECLARATIONS_JSON = r'''[["datasource","db"],["enum","ActionProviderHealth"],["enum","ConflictReviewAttemptStatus"],["enum","ConflictReviewPostingIntentStatus"],["enum","GitHubInstallationStatus"],["enum","GitLabInstallationStatus"],["enum","HostedCodexAccountState"],["enum","HostedCodexCommentTokenMintPurpose"],["enum","HostedCodexCommentTokenMintState"],["enum","HostedCodexDeviceLoginStatus"],["enum","HostedCodexGenerationReceiptKind"],["enum","HostedCodexInvocationGrantStatus"],["enum","HostedCodexPoolStatus"],["enum","HostedCodexRelayRequestStatus"],["enum","HostedCodexRepositoryBindingStatus"],["enum","HostedCodexRestoreItemState"],["enum","HostedCodexRestoreOperationState"],["enum","HostedCodexRuntimeClosureState"],["enum","HostedCodexRuntimeGateStatus"],["enum","HostedCodexUpstreamEffectState"],["enum","InvestigationShadowEvidenceAuthorityV1"],["enum","InvestigationShadowEvidenceSourceKindV1"],["enum","MemoryIndexState"],["enum","MemoryItemStatus"],["enum","MemoryItemVisibility"],["enum","MemoryRiskLevel"],["enum","MemoryScope"],["enum","MemorySuggestionStatus"],["enum","OrgRulesetEnforcement"],["enum","OrgRulesetProvisioningStatus"],["enum","OrgRulesetScope"],["enum","OutboxEventStatus"],["enum","ProducerDistributionKindV2"],["enum","ProducerReleaseStateV2"],["enum","ProviderAccountConnectionState"],["enum","ProviderCredentialKind"],["enum","ProviderExecutionProfileV2"],["enum","ProviderSecretState"],["enum","RepositorySetupStatus"],["enum","RepositoryVisibility"],["enum","ReviewCompletionProcessStateV2"],["enum","ReviewCompletionWakeupKindV2"],["enum","ReviewContextGatewaySessionStateV1"],["enum","ReviewContextLeaseAuthorityKindV1"],["enum","ReviewCoverageStateV2"],["enum","ReviewExecutionCheckpointState"],["enum","ReviewExecutionStateV2"],["enum","ReviewInvestigationConclusionV1"],["enum","ReviewInvestigationCriticDecisionV1"],["enum","ReviewInvestigationLeasePurposeV1"],["enum","ReviewInvestigationLeaseStateV1"],["enum","ReviewInvestigationObligationKindV1"],["enum","ReviewInvestigationObligationOriginV1"],["enum","ReviewInvestigationObligationStateV1"],["enum","ReviewInvestigationReceiptKindV1"],["enum","ReviewInvestigationRuntimeProfileV1"],["enum","ReviewInvestigationStateV1"],["enum","ReviewInvestigationTelemetrySourceV1"],["enum","ReviewInvestigationTurnPurposeV1"],["enum","ReviewInvestigationTurnStateV1"],["enum","ReviewInvocationLeasePurposeV2"],["enum","ReviewInvocationLeaseStateV2"],["enum","ReviewMutationLaneKindV2"],["enum","ReviewMutationModeV2"],["enum","ReviewObservationAttachmentKindV2"],["enum","ReviewProgressPhaseV1"],["enum","ReviewProgressTerminalOutcomeV1"],["enum","ReviewProviderKindV2"],["enum","ReviewPublicationAttemptStateV2"],["enum","ReviewPublicationClaimStateV2"],["enum","ReviewPublicationEffectStrategyV2"],["enum","ReviewPublicationExternalEffectKindV2"],["enum","ReviewPublicationKindV2"],["enum","ReviewPublicationOperationAttemptStateV2"],["enum","ReviewPublicationOperationRoleV2"],["enum","ReviewPublicationOperationStateV2"],["enum","ReviewPublicationTerminalOutcomeV2"],["enum","ReviewRequestAdmissionStateV2"],["enum","ReviewRequestedIntentStateV2"],["enum","ReviewRequestedIntentTerminalReasonV2"],["enum","ReviewRequestedTriggerKindV2"],["enum","ReviewRunAuthorizationStateV2"],["enum","ReviewSafetyCapabilityV2"],["enum","ReviewSafetyPolicyScopeV2"],["enum","ReviewSafetyRolloutModeV2"],["enum","ReviewSnapshotCommitOutcomeV2"],["enum","ReviewTaskKindV2"],["enum","ReviewTrustDomainV2"],["enum","ReviewWorkSlotStateV2"],["enum","ScmProvider"],["enum","WebhookDeliveryStatus"],["enum","WorkflowProvisioningStatus"],["enum","WorkspaceAccountBindingState"],["enum","WorkspaceDeletionFactKind"],["enum","WorkspaceDeletionStage"],["enum","WorkspaceDeletionState"],["enum","WorkspaceRole"],["generator","client"],["model","ActionOidcReplayNonce"],["model","ActionRunHealthReport"],["model","AuditEvent"],["model","AuthSession"],["model","CentralAccountBinding"],["model","CentralClosedAccountFence"],["model","CentralLifecycleFloor"],["model","CentralLifecycleInbox"],["model","CertifiedForkCheckpoint"],["model","CertifiedForkFamily"],["model","CertifiedForkProofFact"],["model","CertifiedForkReceipt"],["model","CertifiedForkVersion"],["model","CodexOAuthChildIdentityQuarantine"],["model","CodexOAuthDatabaseAuthorityKey"],["model","CodexOAuthDatabaseAuthorityReceipt"],["model","CodexOAuthLease"],["model","CodexOAuthProviderIdentityQuarantine"],["model","CodexOAuthProviderInstance"],["model","CodexOAuthSecretNamespace"],["model","CodexOAuthSetupDispatchAttempt"],["model","CodexOAuthSetupManifest"],["model","CodexOAuthSetupPayloadClaim"],["model","CodexOAuthSetupRecoveryRequest"],["model","CodexOAuthWorkflowCompatibility"],["model","CodexOAuthWritebackIntent"],["model","ConflictReviewAttempt"],["model","ConflictReviewPostingIntent"],["model","ConversationProcessing"],["model","DistributedLock"],["model","FinalizedReviewProjectionArtifactV2"],["model","GitHubConnectionIntent"],["model","GitHubConsentSessionFence"],["model","GitHubInstallation"],["model","GitHubUserAuthorization"],["model","GitHubWebhookDelivery"],["model","GitHubWebhookFence"],["model","GitHubWebhookRecoveryIntent"],["model","GitLabInstallation"],["model","GitLabUserAuthorization"],["model","HostedCodexAccount"],["model","HostedCodexCommentRefreshCapability"],["model","HostedCodexCommentRefreshUse"],["model","HostedCodexCommentTokenMint"],["model","HostedCodexCommentTokenRevocationProof"],["model","HostedCodexCredentialEnvelopeRevision"],["model","HostedCodexCredentialVersion"],["model","HostedCodexDeviceLogin"],["model","HostedCodexGenerationReceipt"],["model","HostedCodexInvocationGrant"],["model","HostedCodexMutationFence"],["model","HostedCodexPool"],["model","HostedCodexRelayRequest"],["model","HostedCodexRepositoryBinding"],["model","HostedCodexRestoreItem"],["model","HostedCodexRestoreOperation"],["model","HostedCodexRuntimeClosure"],["model","HostedCodexRuntimeGate"],["model","HostedCodexUpstreamEffectAttempt"],["model","HostedCodexV4RelayTurn"],["model","HostedHistoricalScopeAlias"],["model","HostedHistoricalScopeComplete"],["model","HostedHistoricalScopePolicy"],["model","HostedHistoricalUnknownScope"],["model","MemoryAutomaticEntry"],["model","MemoryAutomaticSource"],["model","MemoryItem"],["model","MemoryKnowledgeBundleReceipt"],["model","MemoryKnowledgeCommand"],["model","MemoryKnowledgeEntry"],["model","MemoryKnowledgeMaintenanceFence"],["model","MemoryKnowledgeScopeState"],["model","MemoryKnowledgeSourceCursor"],["model","MemoryProjectionReceipt"],["model","MemorySuggestion"],["model","MemoryUsageEvent"],["model","OrgRulesetProvisioning"],["model","OutboxEvent"],["model","OutboxFencingControl"],["model","PersonalAccountOperation"],["model","ProducerRelease"],["model","ProviderAccountConnection"],["model","ProviderApiKeyConnection"],["model","ProviderApiKeyRepositoryLink"],["model","ProviderApiKeyWorkspaceGrant"],["model","ProviderSetupState"],["model","ProviderUsageGrant"],["model","RateLimitBucket"],["model","RepositoryConnection"],["model","RepositoryPermissionCache"],["model","ReviewCompletionProcess"],["model","ReviewConfiguration"],["model","ReviewConfigurationVersion"],["model","ReviewContextConnection"],["model","ReviewContextDependencyAttestation"],["model","ReviewContextGatewaySession"],["model","ReviewContextReplayMaterial"],["model","ReviewContextTargetReplayProof"],["model","ReviewEvidenceObservation"],["model","ReviewExecutionBatchResult"],["model","ReviewExecutionCheckpoint"],["model","ReviewExecutionObservationRefV2"],["model","ReviewExecutionProgressV1"],["model","ReviewExecutionStreamV2"],["model","ReviewExecutionV2"],["model","ReviewExecutionWorkSlotV2"],["model","ReviewHistoryCoverage"],["model","ReviewHistoryPullRequest"],["model","ReviewHistoryRun"],["model","ReviewInvestigation"],["model","ReviewInvestigationCertificate"],["model","ReviewInvestigationCommandReceipt"],["model","ReviewInvestigationEvaluationAttestation"],["model","ReviewInvestigationLease"],["model","ReviewInvestigationMaintenanceCheckpoint"],["model","ReviewInvestigationObligation"],["model","ReviewInvestigationPrivateMaterial"],["model","ReviewInvestigationPromotionReport"],["model","ReviewInvestigationReceipt"],["model","ReviewInvestigationReplayEvidenceCheckpoint"],["model","ReviewInvestigationShadowEvidence"],["model","ReviewInvestigationTelemetrySample"],["model","ReviewInvestigationTurn"],["model","ReviewInvocationLeaseTombstoneV2"],["model","ReviewInvocationLeaseV2"],["model","ReviewMutationAuthority"],["model","ReviewOperationalSloProfileV2"],["model","ReviewProgressInstallationBudgetV1"],["model","ReviewProgressPublicationV1"],["model","ReviewProtocolLimitsV2"],["model","ReviewPublicationAttemptV2"],["model","ReviewPublicationAuditTombstoneV2"],["model","ReviewPublicationClaimTermV2"],["model","ReviewPublicationExternalEffectV2"],["model","ReviewPublicationOperationAttemptV2"],["model","ReviewPublicationOperationV2"],["model","ReviewPublicationOutcomeCorrectionV2"],["model","ReviewPublicationReceiptV2"],["model","ReviewPublicationRequestReceiptV2"],["model","ReviewRequestedIntent"],["model","ReviewRunAuthorization"],["model","ReviewRunAuthorizationRenewalReceipt"],["model","ReviewRunCompanionDispatchV1"],["model","ReviewRunGatewayAllocationExecution"],["model","ReviewSafetyEmergencyControl"],["model","ReviewSafetyPolicy"],["model","ReviewSafetyPolicySelector"],["model","ReviewSkill"],["model","ReviewSkillBinding"],["model","ReviewSkillGrant"],["model","ReviewSkillImportCandidate"],["model","ReviewSkillLink"],["model","ReviewSkillRepositorySource"],["model","ReviewSkillRevision"],["model","ReviewSkillScan"],["model","ReviewSnapshot"],["model","ReviewSnapshotCommitReceiptV2"],["model","ReviewStatisticsCoverage"],["model","ReviewStatisticsIssueFact"],["model","ReviewStatisticsReviewFact"],["model","ReviewThreadResolutionGuardV1"],["model","ReviewV2MigrationLedger"],["model","ReviewV2MigrationQuarantine"],["model","ScmRepositoryIdentity"],["model","SdkGrowthApprovalFact"],["model","SdkGrowthAuthorityCustody"],["model","SdkGrowthAuthorityRecord"],["model","SdkGrowthAuthorityScope"],["model","SdkGrowthBindingVersion"],["model","SdkGrowthCurrentAuthority"],["model","SdkGrowthFinalizedReportEvidence"],["model","SdkGrowthOperatorCredential"],["model","SdkGrowthOwnerVersion"],["model","SdkGrowthPublicationEffect"],["model","SdkGrowthV3ApprovedManifest"],["model","SdkGrowthV3ToolArtifact"],["model","SdkGrowthVerifierAssignment"],["model","SdkGrowthVerifierEvidence"],["model","UsageCall"],["model","UsageDedupeTombstone"],["model","UsageIngestionConflict"],["model","UsageSourceCheckpoint"],["model","UsageSourceFact"],["model","UsageUnattributedObservation"],["model","User"],["model","UserExternalIdentity"],["model","WorkflowProvisioning"],["model","Workspace"],["model","WorkspaceAccountBinding"],["model","WorkspaceDeletionFact"],["model","WorkspaceDeletionOperation"],["model","WorkspaceEntitlement"],["model","WorkspaceMember"],["model","WorkspaceProviderProfile"]]'''
+          GROUP_MANIFEST_JSON = r'''{"schema":"rr-gitlab-native-format-group-plan/v1","inputPaths":[".github/workflows/identity-r0-e2e.yml","ai-docs/deployments/2026-10-31-gitlab-installation-inventory.md","ai-docs/deployments/2026-11-29-identity-actual-web-composition.md","ai-docs/deployments/2026-11-30-identity-r4-gitlab-product-consent.md","ai-docs/deployments/README.md","apps/web/app/api/connections/gitlab/abandon/route.ts","apps/web/app/api/connections/gitlab/begin/route.ts","apps/web/app/api/connections/gitlab/callback/route.ts","apps/web/app/api/connections/gitlab/cancel/route.ts","apps/web/app/api/connections/gitlab/confirm/route.ts","apps/web/app/api/connections/gitlab/disconnect/route.ts","apps/web/app/api/dashboard/gitlab/discover/route.test.ts","apps/web/app/api/dashboard/gitlab/discover/route.ts","apps/web/app/api/dashboard/gitlab/install/route.test.ts","apps/web/app/api/dashboard/gitlab/install/route.ts","apps/web/app/connections/gitlab/consent-controls.tsx","apps/web/app/connections/gitlab/page.tsx","apps/web/app/connections/page.tsx","apps/web/app/setup/gitlab/gitlab-connect-types.ts","apps/web/app/setup/gitlab/gitlab-connect-wizard.test.tsx","apps/web/app/setup/gitlab/gitlab-connect-wizard.tsx","apps/web/app/setup/gitlab/gitlab-install-result.tsx","apps/web/app/setup/gitlab/page.tsx","apps/web/src/server/gitlab-connect.test.ts","apps/web/src/server/gitlab-connect.ts","apps/web/src/server/gitlab-connection-http.test.ts","apps/web/src/server/gitlab-connection-http.ts","apps/web/src/server/gitlab-connection-view.ts","apps/web/src/server/gitlab-connection.test.ts","apps/web/src/server/gitlab-connection.ts","apps/web/src/server/gitlab-installation-inventory.ts","apps/web/src/server/gitlab-oauth-installation.ts","apps/web/src/server/gitlab-product-gateway.test.ts","apps/web/src/server/gitlab-product-gateway.ts","apps/worker/src/test-support/worker-shutdown-child.ts","apps/worker/src/worker-batch-database.postgres.test.ts","apps/worker/src/worker-batch.test.ts","apps/worker/src/worker-batch.ts","apps/worker/src/worker.ts","packages/features/auth/package.json","packages/features/auth/src/application/ports/gitlab-connection-port.ts","packages/features/auth/src/application/use-cases/gitlab-connection.ts","packages/features/auth/src/domain/gitlab-connection-policy.ts","packages/features/auth/src/domain/gitlab-connection-snapshots.ts","packages/features/auth/src/domain/gitlab-connection.ts","packages/features/auth/src/gitlab-connection.ts","packages/features/auth/src/infrastructure/gitlab/openid-gitlab-connection-oauth.ts","packages/features/auth/src/infrastructure/prisma/gitlab-connection-context.ts","packages/features/auth/src/infrastructure/prisma/gitlab-connection-ownership.ts","packages/features/auth/src/infrastructure/prisma/gitlab-connection-records.ts","packages/features/auth/src/infrastructure/prisma/prisma-github-connection-grant.ts","packages/features/auth/src/infrastructure/prisma/prisma-github-connection-store.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-consent.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-credentials.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-store.ts","packages/features/auth/src/infrastructure/prisma/prisma-user-repository.ts","packages/features/auth/src/infrastructure/prisma/prune-gitlab-consent.ts","packages/features/auth/src/tests/github-connection-postgres-fixture.ts","packages/features/auth/src/tests/gitlab-connection-oauth.test.ts","packages/features/auth/src/tests/gitlab-connection-postgres-fixture.ts","packages/features/auth/src/tests/gitlab-connection-races.postgres.test.ts","packages/features/auth/src/tests/gitlab-connection.postgres.test.ts","packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts","packages/features/auth/src/tests/prisma-user-repository.test.ts","packages/features/release-rollout/src/domain/release-migration-transition.test.ts","packages/features/review-config/src/tests/gateway-configuration.postgres.test.ts","packages/platform/db/prisma/schema.prisma","scripts/codex-rotating-release-migration-workflow.test.ts","scripts/identity-r0-e2e/README.md","scripts/identity-r0-e2e/actual-host-ci.ts","scripts/identity-r0-e2e/export-actual-host-evidence.py","scripts/identity-r0-e2e/src/actual-host-ci-process.ts","scripts/identity-r0-e2e/src/actual-web-evidence.ts","scripts/identity-r0-e2e/src/actual-web-native.ts","scripts/identity-r0-e2e/src/gitlab-bootstrap.ts","scripts/identity-r0-e2e/src/gitlab-browser-context.ts","scripts/identity-r0-e2e/src/gitlab-callback.ts","scripts/identity-r0-e2e/src/gitlab-consent.ts","scripts/identity-r0-e2e/src/gitlab-fixture.ts","scripts/identity-r0-e2e/src/gitlab-http.ts","scripts/identity-r0-e2e/src/gitlab-native.ts","scripts/identity-r0-e2e/src/gitlab-process.ts","scripts/identity-r0-e2e/src/gitlab-product-browser.ts","scripts/identity-r0-e2e/src/gitlab-product-postgres.ts","scripts/identity-r0-e2e/src/gitlab-product-state.ts","scripts/identity-r0-e2e/src/gitlab-profile.ts","scripts/identity-r0-e2e/src/gitlab-provider-protocol.ts","scripts/lib/provider-key-checkout-admission.test.ts","scripts/lib/render-historical96-checkout.mjs","scripts/lib/render-historical96-checkout.test.ts","scripts/lib/render-schema-handoff-policy.mjs","scripts/lib/render-schema-handoff-policy.test.ts","scripts/lib/render-schema-handoff-transaction.test.ts","scripts/rehearse-private-pg17-rollout.mjs","scripts/rehearse-private-pg17-rollout.test.ts","scripts/review-resolution-lock-catalog.test.ts"],"groups":[{"id":"prettier-01","kind":"prettier","paths":["ai-docs/deployments/2026-11-29-identity-actual-web-composition.md","ai-docs/deployments/README.md","scripts/lib/render-schema-handoff-policy.test.ts","scripts/rehearse-private-pg17-rollout.mjs","scripts/rehearse-private-pg17-rollout.test.ts"],"inputs":[{"path":"ai-docs/deployments/2026-11-29-identity-actual-web-composition.md","mode":"100644","bytes":28550,"gitBlobSha":"7d7e410e47035e71b6ba1d07fc5e75e466e3f1ca","sha256":"995a420f18569affb09de569d3e14f8c78cebba297059a683ebcb60c6fb0abce","kind":"prettier","outputBytesLimit":36742},{"path":"ai-docs/deployments/README.md","mode":"100644","bytes":122841,"gitBlobSha":"adac130fb8150baf47a183e0d2c760053f014161","sha256":"5c32a932167be01314781b912b5d7ceb7c6ae91cb4e4bea6ecda09533a927e67","kind":"prettier","outputBytesLimit":153552},{"path":"scripts/lib/render-schema-handoff-policy.test.ts","mode":"100644","bytes":178725,"gitBlobSha":"639bbab9ba50fd19142dd15a74322fff0e0778d9","sha256":"759a762841c73a4fa1a5f04868890ac9d37c309e1a13694cc18085f22a13ac3f","kind":"prettier","outputBytesLimit":223407},{"path":"scripts/rehearse-private-pg17-rollout.mjs","mode":"100644","bytes":170242,"gitBlobSha":"7e783c926c41b3b12277f422478a9eaa9e24e7ca","sha256":"917345a5ca4039e297c4d976f1fc377c0e852482c55affedeb64a25e06626ea7","kind":"prettier","outputBytesLimit":212803},{"path":"scripts/rehearse-private-pg17-rollout.test.ts","mode":"100644","bytes":114766,"gitBlobSha":"4812ee290503e51c5071d9ba2437ec45fe4e0664","sha256":"6a0b14e5b98f7d54f622793456c871ce08d1cd6c8a20488e3a62b4bae78a2136","kind":"prettier","outputBytesLimit":143458}],"mutablePaths":["ai-docs/deployments/2026-11-29-identity-actual-web-composition.md","ai-docs/deployments/README.md","scripts/lib/render-schema-handoff-policy.test.ts","scripts/rehearse-private-pg17-rollout.mjs","scripts/rehearse-private-pg17-rollout.test.ts"],"limits":{"sourceOutputBytesLimit":769962,"contentBase64BytesLimit":1026624,"metadataBytesLimit":65536,"payloadBytesLimit":1092160,"encodedBytesLimit":1456216,"chunksLimit":37,"carrierBytesBound":1491544,"carrierBytesLimit":1500000,"decoderLogBytesExclusive":2000000}},{"id":"prettier-02","kind":"prettier","paths":[".github/workflows/identity-r0-e2e.yml","ai-docs/deployments/2026-11-30-identity-r4-gitlab-product-consent.md","apps/web/app/setup/gitlab/gitlab-connect-wizard.tsx","apps/worker/src/worker.ts","packages/features/auth/src/infrastructure/gitlab/openid-gitlab-connection-oauth.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-consent.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-credentials.ts","packages/features/auth/src/tests/gitlab-connection.postgres.test.ts","packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts","packages/features/release-rollout/src/domain/release-migration-transition.test.ts","packages/features/review-config/src/tests/gateway-configuration.postgres.test.ts","scripts/codex-rotating-release-migration-workflow.test.ts","scripts/identity-r0-e2e/README.md","scripts/identity-r0-e2e/actual-host-ci.ts","scripts/identity-r0-e2e/src/actual-web-evidence.ts","scripts/identity-r0-e2e/src/actual-web-native.ts","scripts/identity-r0-e2e/src/gitlab-process.ts","scripts/identity-r0-e2e/src/gitlab-product-browser.ts","scripts/lib/render-historical96-checkout.test.ts","scripts/lib/render-schema-handoff-policy.mjs","scripts/lib/render-schema-handoff-transaction.test.ts"],"inputs":[{"path":".github/workflows/identity-r0-e2e.yml","mode":"100644","bytes":53298,"gitBlobSha":"16c1767bf198995f14f92cf9840d4867f9313a5f","sha256":"f5318f57bf23cdd5550a73d188c2af92a3e56922deaa90e7eb53106f4e7dd940","kind":"prettier","outputBytesLimit":66623},{"path":"ai-docs/deployments/2026-11-30-identity-r4-gitlab-product-consent.md","mode":"100644","bytes":13151,"gitBlobSha":"44ac312151407d44acdf2c8b374eb0afb621317d","sha256":"479466ae263dff562cde02c5da639ac8a3a1633130ba8e27b93a881e498605ee","kind":"prettier","outputBytesLimit":21343},{"path":"apps/web/app/setup/gitlab/gitlab-connect-wizard.tsx","mode":"100644","bytes":15717,"gitBlobSha":"cd5f05afc1f3c1ca7064cc38ccd167b3a83206b8","sha256":"9781182fe19ad7158e8396c135147df8bebcb7c766caa51fef839bc6c3798cf8","kind":"prettier","outputBytesLimit":23909},{"path":"apps/worker/src/worker.ts","mode":"100644","bytes":25429,"gitBlobSha":"7eaa9ba46b9b0d499ec85157d67384ba569d62ee","sha256":"44a1336839a3b2025915b9a27ae6b3456d30a946c40be618efe5617461cf2f45","kind":"prettier","outputBytesLimit":33621},{"path":"packages/features/auth/src/infrastructure/gitlab/openid-gitlab-connection-oauth.ts","mode":"100644","bytes":9193,"gitBlobSha":"b01529be1eba32511b1efe8d75c791dfbdcd6dda","sha256":"f892d97ee6f8203a25edb98299eba8b0bf8aff3eaf2bbc09c1e7a9f761228643","kind":"prettier","outputBytesLimit":17385},{"path":"packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-consent.ts","mode":"100644","bytes":16842,"gitBlobSha":"a6c6c9dd03a729a6102dc4e0166366fb7bf50602","sha256":"acd33f475931192c03f53a847fdc7190f1a019ea5026a65eccc40579251edd55","kind":"prettier","outputBytesLimit":25034},{"path":"packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-credentials.ts","mode":"100644","bytes":13337,"gitBlobSha":"c8ccab0e4de6d762d45696235fa48f33f6d7f592","sha256":"8661ae3abeb00c69a413c611c2a89c4412f2895931319487b19465e03eb7b2c6","kind":"prettier","outputBytesLimit":21529},{"path":"packages/features/auth/src/tests/gitlab-connection.postgres.test.ts","mode":"100644","bytes":14818,"gitBlobSha":"0bb3a3deb88512d22d8b33dff72b1c2ff40c04dc","sha256":"4af980b3257b4a9132a547db50ad39fc4919a4b3c8fc33ed149f385491d3a926","kind":"prettier","outputBytesLimit":23010},{"path":"packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts","mode":"100644","bytes":21807,"gitBlobSha":"ab0c49af7b4498078dd5a8ba0be1cfe98e21beb4","sha256":"a760f08453f1f3118b0eac3e68b6fc00399d9212bebded1554db5a84e195a21a","kind":"prettier","outputBytesLimit":29999},{"path":"packages/features/release-rollout/src/domain/release-migration-transition.test.ts","mode":"100644","bytes":37792,"gitBlobSha":"95d6199037c81cc5109ea914180a594ff34948ae","sha256":"34e1d61b0673dab178c7639dbac57b1d98885ea17071fbcc5d11c17f4cf304ad","kind":"prettier","outputBytesLimit":47240},{"path":"packages/features/review-config/src/tests/gateway-configuration.postgres.test.ts","mode":"100644","bytes":66189,"gitBlobSha":"a15c31749b33a18688ff2e60b25e40e0471303fc","sha256":"252577a8b09ecef1b68315610ea8158047ff211b627cad4b428cae30d4c52f8f","kind":"prettier","outputBytesLimit":82737},{"path":"scripts/codex-rotating-release-migration-workflow.test.ts","mode":"100644","bytes":16469,"gitBlobSha":"a8eb8c80b6fd19f53e34bdb5ab1739e3e274987b","sha256":"1523d869f4d0878318d52f2e67799de8c1b51b418dc8a2d964542001ac495562","kind":"prettier","outputBytesLimit":24661},{"path":"scripts/identity-r0-e2e/README.md","mode":"100644","bytes":45877,"gitBlobSha":"2138e111565d374631ea264b2dba768bef59ed93","sha256":"278b6c78618f967ae533c589985a46313fc62bc9d4c7e1cec8c7ea394f6c74aa","kind":"prettier","outputBytesLimit":57347},{"path":"scripts/identity-r0-e2e/actual-host-ci.ts","mode":"100644","bytes":36267,"gitBlobSha":"63eef8ad84d9a1464888bfc283d338c8c7444e76","sha256":"e18d8d87a37e427db4597bb0dbfc8a40be79ee4c45d679cf846368e3ac480836","kind":"prettier","outputBytesLimit":45334},{"path":"scripts/identity-r0-e2e/src/actual-web-evidence.ts","mode":"100644","bytes":12282,"gitBlobSha":"7ab77cdf5c4efcb6d998bad8cdf27103aead2993","sha256":"60fa127e27b4ba5c5b90c8a275bbb54ebf8acf8e447c1848ebf8fb72cb465cd1","kind":"prettier","outputBytesLimit":20474},{"path":"scripts/identity-r0-e2e/src/actual-web-native.ts","mode":"100644","bytes":16836,"gitBlobSha":"31839ecf6801caa417a89b92bc6425fb8e96e778","sha256":"2de3901cc61cd867914b6704ea8cc69e4b11229fc415a7b200b7b0a9067b45b4","kind":"prettier","outputBytesLimit":25028},{"path":"scripts/identity-r0-e2e/src/gitlab-process.ts","mode":"100644","bytes":15574,"gitBlobSha":"42d9937eb095d8be260d5b668aff598cb256f36e","sha256":"dccd3b652ab330ef6f6b1127bc988f1cda0faae1d5d8bd3dac521fde867d4566","kind":"prettier","outputBytesLimit":23766},{"path":"scripts/identity-r0-e2e/src/gitlab-product-browser.ts","mode":"100644","bytes":15500,"gitBlobSha":"97aa79813edc27915d147ba5dc75d6d06b542704","sha256":"384bae8a34325d435b6c1530c33ca59a396d77dfbf27dc8f7321f7ce4b45cf40","kind":"prettier","outputBytesLimit":23692},{"path":"scripts/lib/render-historical96-checkout.test.ts","mode":"100644","bytes":33423,"gitBlobSha":"c36d9f24ced54d3f090d47c00aae440471a60c21","sha256":"4fface910f9f3a7ad590aba1c6c3d898dbe3aa0c8e29ba91b8d25c05241eeb3f","kind":"prettier","outputBytesLimit":41779},{"path":"scripts/lib/render-schema-handoff-policy.mjs","mode":"100644","bytes":77840,"gitBlobSha":"829b779a3c1100c22bcbf207c10ea35a442ced4e","sha256":"35da51479783b241c7c48b266933d73914b65676413a1f7919b25054cfef5b9d","kind":"prettier","outputBytesLimit":97300},{"path":"scripts/lib/render-schema-handoff-transaction.test.ts","mode":"100644","bytes":14593,"gitBlobSha":"988e97fc0ea4487abbdb2820801748679badcbee","sha256":"1b44f434d95c841f1cb0e7d9e9cd1804daaff24ba07b65d9dc17c8bf0a0b408d","kind":"prettier","outputBytesLimit":22785}],"mutablePaths":[".github/workflows/identity-r0-e2e.yml","ai-docs/deployments/2026-11-30-identity-r4-gitlab-product-consent.md","apps/web/app/setup/gitlab/gitlab-connect-wizard.tsx","apps/worker/src/worker.ts","packages/features/auth/src/infrastructure/gitlab/openid-gitlab-connection-oauth.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-consent.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-credentials.ts","packages/features/auth/src/tests/gitlab-connection.postgres.test.ts","packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts","packages/features/release-rollout/src/domain/release-migration-transition.test.ts","packages/features/review-config/src/tests/gateway-configuration.postgres.test.ts","scripts/codex-rotating-release-migration-workflow.test.ts","scripts/identity-r0-e2e/README.md","scripts/identity-r0-e2e/actual-host-ci.ts","scripts/identity-r0-e2e/src/actual-web-evidence.ts","scripts/identity-r0-e2e/src/actual-web-native.ts","scripts/identity-r0-e2e/src/gitlab-process.ts","scripts/identity-r0-e2e/src/gitlab-product-browser.ts","scripts/lib/render-historical96-checkout.test.ts","scripts/lib/render-schema-handoff-policy.mjs","scripts/lib/render-schema-handoff-transaction.test.ts"],"limits":{"sourceOutputBytesLimit":774596,"contentBase64BytesLimit":1032824,"metadataBytesLimit":65536,"payloadBytesLimit":1098360,"encodedBytesLimit":1464480,"chunksLimit":37,"carrierBytesBound":1499808,"carrierBytesLimit":1500000,"decoderLogBytesExclusive":2000000}},{"id":"prettier-03","kind":"prettier","paths":["apps/web/app/api/dashboard/gitlab/install/route.test.ts","apps/web/app/connections/gitlab/consent-controls.tsx","apps/web/app/connections/page.tsx","apps/web/app/setup/gitlab/gitlab-connect-wizard.test.tsx","apps/web/src/server/gitlab-connect.test.ts","apps/web/src/server/gitlab-connect.ts","apps/web/src/server/gitlab-installation-inventory.ts","apps/worker/src/worker-batch-database.postgres.test.ts","apps/worker/src/worker-batch.test.ts","apps/worker/src/worker-batch.ts","packages/features/auth/src/application/use-cases/gitlab-connection.ts","packages/features/auth/src/infrastructure/prisma/gitlab-connection-records.ts","packages/features/auth/src/infrastructure/prisma/prisma-github-connection-grant.ts","packages/features/auth/src/infrastructure/prisma/prisma-github-connection-store.ts","packages/features/auth/src/infrastructure/prisma/prisma-user-repository.ts","packages/features/auth/src/tests/gitlab-connection-oauth.test.ts","packages/features/auth/src/tests/gitlab-connection-postgres-fixture.ts","packages/features/auth/src/tests/gitlab-connection-races.postgres.test.ts","packages/features/auth/src/tests/prisma-user-repository.test.ts","scripts/identity-r0-e2e/src/gitlab-bootstrap.ts","scripts/identity-r0-e2e/src/gitlab-product-postgres.ts","scripts/identity-r0-e2e/src/gitlab-product-state.ts","scripts/identity-r0-e2e/src/gitlab-provider-protocol.ts","scripts/lib/provider-key-checkout-admission.test.ts"],"inputs":[{"path":"apps/web/app/api/dashboard/gitlab/install/route.test.ts","mode":"100644","bytes":6490,"gitBlobSha":"774559f4be49c97839e5b8ec87cf8cf2a74d9eb6","sha256":"d950ff64df1bbeacf635bfdc1420660da26dbf7bd677229112d35f65edec041c","kind":"prettier","outputBytesLimit":14682},{"path":"apps/web/app/connections/gitlab/consent-controls.tsx","mode":"100644","bytes":6051,"gitBlobSha":"7de4cc53954af02a61d6b85914b187e1934dd8e3","sha256":"6868bebe08af5f76abb1498c7b168f3214b047b336d38ca2ceb7ca8f0e7d7233","kind":"prettier","outputBytesLimit":14243},{"path":"apps/web/app/connections/page.tsx","mode":"100644","bytes":7403,"gitBlobSha":"6b4489e60d56ff148db8ea4ef2a46c82d0563d33","sha256":"f424991d36a19791cc0ff496ed56fbef04fe15a12e22e336790889383f77ec42","kind":"prettier","outputBytesLimit":15595},{"path":"apps/web/app/setup/gitlab/gitlab-connect-wizard.test.tsx","mode":"100644","bytes":11518,"gitBlobSha":"22f52c4655e620dff80141e48ee2cc05a598d044","sha256":"6a0ddaad3d678b4d8d7f50d5c4370798e22947407972157d137432e631758035","kind":"prettier","outputBytesLimit":19710},{"path":"apps/web/src/server/gitlab-connect.test.ts","mode":"100644","bytes":9646,"gitBlobSha":"e69f1aa5bb9285b5537fa8433b26e25e899a07d5","sha256":"06f6a034bd6d6e10b6829ea4bce45210cbbb89734e7a0aeab93217db9b76d373","kind":"prettier","outputBytesLimit":17838},{"path":"apps/web/src/server/gitlab-connect.ts","mode":"100644","bytes":8418,"gitBlobSha":"6c78de21d1426831f4a59e4fc027bc8be48a38d6","sha256":"b8a9cb0dacfc8f530284b2322f28ee25eaccc6304d7d8870f1b61c887a9f78ca","kind":"prettier","outputBytesLimit":16610},{"path":"apps/web/src/server/gitlab-installation-inventory.ts","mode":"100644","bytes":8927,"gitBlobSha":"8a399901aef8a7f361617eb3722404ec7a006265","sha256":"fe968cf92865af19b90860849a3e45440f425b80b454355470b45f6ab9496253","kind":"prettier","outputBytesLimit":17119},{"path":"apps/worker/src/worker-batch-database.postgres.test.ts","mode":"100644","bytes":7828,"gitBlobSha":"e7625d8ca011f60d1cd897092ec7f09963cc3153","sha256":"b5d48ce68df53861a7e574bab557907a708e8c475646df17748383d824296e23","kind":"prettier","outputBytesLimit":16020},{"path":"apps/worker/src/worker-batch.test.ts","mode":"100644","bytes":10804,"gitBlobSha":"ce6f4775a6db5904980af383a729a98b3d69a4bf","sha256":"484a16bd03726a33b43c0ad141f47005dc3945fb1342b2402457c0080351f6e1","kind":"prettier","outputBytesLimit":18996},{"path":"apps/worker/src/worker-batch.ts","mode":"100644","bytes":7500,"gitBlobSha":"9630cfbf5a285348b73a62a93c1a152045842909","sha256":"b20205ea8ae77a29c04643b06f99e4ded9bafae781b07e66ae9d7eda39f3dcb2","kind":"prettier","outputBytesLimit":15692},{"path":"packages/features/auth/src/application/use-cases/gitlab-connection.ts","mode":"100644","bytes":6916,"gitBlobSha":"4fe39304eb63521b4d83f96683ad58a5e2c6113d","sha256":"923eaccd8d112d67e812cdf04085f558ea5487db210306889c42bbfc98a640e9","kind":"prettier","outputBytesLimit":15108},{"path":"packages/features/auth/src/infrastructure/prisma/gitlab-connection-records.ts","mode":"100644","bytes":9344,"gitBlobSha":"673623e4074018416c4a8bdab6f7500fa8e351f6","sha256":"a48e28cbc4a3b9fc4afe601c5de95e454786ceab21f4bd1ec8f69af52aeb90b5","kind":"prettier","outputBytesLimit":17536},{"path":"packages/features/auth/src/infrastructure/prisma/prisma-github-connection-grant.ts","mode":"100644","bytes":7052,"gitBlobSha":"1f3649e7f0db1974cc460754c19cca4f9eb12536","sha256":"8aadb9bea4925ee32e5553a75b920501e4a8317d94776ba99443532d1304fb38","kind":"prettier","outputBytesLimit":15244},{"path":"packages/features/auth/src/infrastructure/prisma/prisma-github-connection-store.ts","mode":"100644","bytes":12198,"gitBlobSha":"1d56797e867cc8feac6b9a2044bed3cd02566821","sha256":"252fae05d0eb5da009204ab2aab7d9ae99ee30a1258ddd63cd031e6bfe28d5ce","kind":"prettier","outputBytesLimit":20390},{"path":"packages/features/auth/src/infrastructure/prisma/prisma-user-repository.ts","mode":"100644","bytes":7186,"gitBlobSha":"673290a6a68cab8e90564d8057c37f5a77139fed","sha256":"d5d0fbc58efbc54dc49531325c95a8e6c53c12b7a5e54821ba99a4b76ec4b0f6","kind":"prettier","outputBytesLimit":15378},{"path":"packages/features/auth/src/tests/gitlab-connection-oauth.test.ts","mode":"100644","bytes":9952,"gitBlobSha":"1d30276738d6f4f1f7a5fb50d6eedacfb7d91d64","sha256":"0ee19210d7aa7b3255eea83af5b1886e59f3cd3f4f02c05ce7cf2fbf6ea186e2","kind":"prettier","outputBytesLimit":18144},{"path":"packages/features/auth/src/tests/gitlab-connection-postgres-fixture.ts","mode":"100644","bytes":6885,"gitBlobSha":"5fd9eb07bf2c4ef64a4e3603de64192267c5139a","sha256":"11d141448b2c4ea15c35e70b42ef30503af14806f70a4b4bb35868d31d26f501","kind":"prettier","outputBytesLimit":15077},{"path":"packages/features/auth/src/tests/gitlab-connection-races.postgres.test.ts","mode":"100644","bytes":11217,"gitBlobSha":"9d63b8f1880ae53d4852f64dee69909736d46cd1","sha256":"e30095b455eab797fe87d305aea52e99476d3e9ea9b7844f92e656f923670ff0","kind":"prettier","outputBytesLimit":19409},{"path":"packages/features/auth/src/tests/prisma-user-repository.test.ts","mode":"100644","bytes":7326,"gitBlobSha":"12fb62a428838a4407efabb9d6315e3253938641","sha256":"11832b4ad9dc1a3c74fe95ce2b01d4b7b30c259d8d40f16f7ac01aafe150e055","kind":"prettier","outputBytesLimit":15518},{"path":"scripts/identity-r0-e2e/src/gitlab-bootstrap.ts","mode":"100644","bytes":7829,"gitBlobSha":"45a1c752d7abf70d65ea016f07a58b7348e45add","sha256":"0a4aab234b52b87f16063f409c28b77aea9b894739810a499e97a17b91e62769","kind":"prettier","outputBytesLimit":16021},{"path":"scripts/identity-r0-e2e/src/gitlab-product-postgres.ts","mode":"100644","bytes":9889,"gitBlobSha":"900128417621fefb91192780cf4faf2c875e8c08","sha256":"db71a92d28ce8fe45f798ab50d07e3ed56153fe769078769dcc1ab050af3d188","kind":"prettier","outputBytesLimit":18081},{"path":"scripts/identity-r0-e2e/src/gitlab-product-state.ts","mode":"100644","bytes":8422,"gitBlobSha":"d05dabb282d875c48cefe6f52a08ddd75bc73d4f","sha256":"c0074457c409e87098061f01f4a7b360adac3fa7fb22b6e4f48b4ea6698e54c1","kind":"prettier","outputBytesLimit":16614},{"path":"scripts/identity-r0-e2e/src/gitlab-provider-protocol.ts","mode":"100644","bytes":9344,"gitBlobSha":"00387db725ed8839ed9b57e7d193030fb8403cab","sha256":"6de294fd6dfea8e3a7f9a7db3fb0169488a0d37bc668e6b85fcc8523a2e6d7e3","kind":"prettier","outputBytesLimit":17536},{"path":"scripts/lib/provider-key-checkout-admission.test.ts","mode":"100644","bytes":7211,"gitBlobSha":"b8312ac955b3bb0698766c1d7b7d9d4b11721c1d","sha256":"af6718b960814682a2f318bd87b6190fc4198bae63875a81dc0831c4db86cd06","kind":"prettier","outputBytesLimit":15403}],"mutablePaths":["apps/web/app/api/dashboard/gitlab/install/route.test.ts","apps/web/app/connections/gitlab/consent-controls.tsx","apps/web/app/connections/page.tsx","apps/web/app/setup/gitlab/gitlab-connect-wizard.test.tsx","apps/web/src/server/gitlab-connect.test.ts","apps/web/src/server/gitlab-connect.ts","apps/web/src/server/gitlab-installation-inventory.ts","apps/worker/src/worker-batch-database.postgres.test.ts","apps/worker/src/worker-batch.test.ts","apps/worker/src/worker-batch.ts","packages/features/auth/src/application/use-cases/gitlab-connection.ts","packages/features/auth/src/infrastructure/prisma/gitlab-connection-records.ts","packages/features/auth/src/infrastructure/prisma/prisma-github-connection-grant.ts","packages/features/auth/src/infrastructure/prisma/prisma-github-connection-store.ts","packages/features/auth/src/infrastructure/prisma/prisma-user-repository.ts","packages/features/auth/src/tests/gitlab-connection-oauth.test.ts","packages/features/auth/src/tests/gitlab-connection-postgres-fixture.ts","packages/features/auth/src/tests/gitlab-connection-races.postgres.test.ts","packages/features/auth/src/tests/prisma-user-repository.test.ts","scripts/identity-r0-e2e/src/gitlab-bootstrap.ts","scripts/identity-r0-e2e/src/gitlab-product-postgres.ts","scripts/identity-r0-e2e/src/gitlab-product-state.ts","scripts/identity-r0-e2e/src/gitlab-provider-protocol.ts","scripts/lib/provider-key-checkout-admission.test.ts"],"limits":{"sourceOutputBytesLimit":401964,"contentBase64BytesLimit":535980,"metadataBytesLimit":65536,"payloadBytesLimit":601516,"encodedBytesLimit":802024,"chunksLimit":21,"carrierBytesBound":829160,"carrierBytesLimit":1500000,"decoderLogBytesExclusive":2000000}},{"id":"prettier-04","kind":"prettier","paths":["ai-docs/deployments/2026-10-31-gitlab-installation-inventory.md","apps/web/app/api/dashboard/gitlab/discover/route.test.ts","apps/web/app/api/dashboard/gitlab/install/route.ts","apps/web/app/setup/gitlab/gitlab-install-result.tsx","apps/web/app/setup/gitlab/page.tsx","apps/web/src/server/gitlab-connection-http.test.ts","apps/web/src/server/gitlab-connection-http.ts","apps/web/src/server/gitlab-connection.test.ts","apps/web/src/server/gitlab-connection.ts","apps/web/src/server/gitlab-oauth-installation.ts","packages/features/auth/src/application/ports/gitlab-connection-port.ts","packages/features/auth/src/domain/gitlab-connection-policy.ts","packages/features/auth/src/domain/gitlab-connection.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-store.ts","packages/features/auth/src/tests/github-connection-postgres-fixture.ts","scripts/identity-r0-e2e/src/actual-host-ci-process.ts","scripts/identity-r0-e2e/src/gitlab-browser-context.ts","scripts/identity-r0-e2e/src/gitlab-callback.ts","scripts/identity-r0-e2e/src/gitlab-consent.ts","scripts/identity-r0-e2e/src/gitlab-fixture.ts","scripts/identity-r0-e2e/src/gitlab-http.ts","scripts/identity-r0-e2e/src/gitlab-native.ts","scripts/identity-r0-e2e/src/gitlab-profile.ts","scripts/lib/render-historical96-checkout.mjs"],"inputs":[{"path":"ai-docs/deployments/2026-10-31-gitlab-installation-inventory.md","mode":"100644","bytes":5143,"gitBlobSha":"feea416147abce03385e9f69d3f1fb1c3aa7ac1b","sha256":"f9d9a31922bb1c6b4fb8e463921a0094a3100d5d538de1c5c56b6f56d09a2f34","kind":"prettier","outputBytesLimit":13335},{"path":"apps/web/app/api/dashboard/gitlab/discover/route.test.ts","mode":"100644","bytes":3657,"gitBlobSha":"9886a1a243a60fc5f732d4de0e88143b7c7b21c6","sha256":"2f028c2f40050b0e644a67ec0dafe8dc837adb558221a089a7305a557e8bf624","kind":"prettier","outputBytesLimit":11849},{"path":"apps/web/app/api/dashboard/gitlab/install/route.ts","mode":"100644","bytes":2924,"gitBlobSha":"0e26e1ccfd1e721eeb271bc013bfed888bc52f85","sha256":"2d82e55ed7e06667e9863c4efaed8c09e81535b8a7db7e05832f05205233d83f","kind":"prettier","outputBytesLimit":11116},{"path":"apps/web/app/setup/gitlab/gitlab-install-result.tsx","mode":"100644","bytes":4139,"gitBlobSha":"7b1f7afcebe818ee56d7ecb37fb27de9f026fb7a","sha256":"8f430263849c66606f90d766588994dbbca47906b6aee17450d62244c11e8cfd","kind":"prettier","outputBytesLimit":12331},{"path":"apps/web/app/setup/gitlab/page.tsx","mode":"100644","bytes":5749,"gitBlobSha":"359501131bd4504b78b2a7cfde499e89eb7bb467","sha256":"9f68b1a9fd7ae5a85fda46945377dee7a32ac3ec9de9e0e7747cb69d139f3f01","kind":"prettier","outputBytesLimit":13941},{"path":"apps/web/src/server/gitlab-connection-http.test.ts","mode":"100644","bytes":3455,"gitBlobSha":"f75f0511a2d260031ee8ab9716fc000692717d99","sha256":"926dd828f21d017fcfe929bb3f1fa16efb8569411518941d4919e2e76cd7409b","kind":"prettier","outputBytesLimit":11647},{"path":"apps/web/src/server/gitlab-connection-http.ts","mode":"100644","bytes":4327,"gitBlobSha":"b216f334a0766dd2ac837aff747ca12438d8d5fc","sha256":"efeb77e550e599d3e7342252c6d47744e48b8f43b14bf02b06ac68ac92093d03","kind":"prettier","outputBytesLimit":12519},{"path":"apps/web/src/server/gitlab-connection.test.ts","mode":"100644","bytes":2945,"gitBlobSha":"008f713c39d3b36c92126c124a21ea44f79c27c7","sha256":"2a09c505dffb1273155238c97dd86768457381450f79dbb20a771fbcfbf2facf","kind":"prettier","outputBytesLimit":11137},{"path":"apps/web/src/server/gitlab-connection.ts","mode":"100644","bytes":5188,"gitBlobSha":"71282701b96bf3097c9162b2ae800f7d32c0b370","sha256":"30d02c052dbd8d73a8a74b1059e195d300ff7eab2d400ccd65e8e3a60ea85a36","kind":"prettier","outputBytesLimit":13380},{"path":"apps/web/src/server/gitlab-oauth-installation.ts","mode":"100644","bytes":3591,"gitBlobSha":"3a44c6708ae744afd2936c4a63d6a06c48bf02a3","sha256":"2f57e4f16480f3b0409b66b1f37f763715619684d9a66c99b53f2e5efd8d2867","kind":"prettier","outputBytesLimit":11783},{"path":"packages/features/auth/src/application/ports/gitlab-connection-port.ts","mode":"100644","bytes":2751,"gitBlobSha":"abcc29df48d04958ceac7aae9567836f4c47812d","sha256":"897ba51a87d68feed817f111099bb8357634810b2e97905a45014b1aeabf7799","kind":"prettier","outputBytesLimit":10943},{"path":"packages/features/auth/src/domain/gitlab-connection-policy.ts","mode":"100644","bytes":3917,"gitBlobSha":"ee420cca68a0fb0f973f7f5c57c2dc27cc22450b","sha256":"45413191f0905df7bcc532770642b76205cd8683a80150fdc49f85b59fe72ea4","kind":"prettier","outputBytesLimit":12109},{"path":"packages/features/auth/src/domain/gitlab-connection.ts","mode":"100644","bytes":4613,"gitBlobSha":"f5ea7ac1f16e454d711e825523ef54e6b3694f37","sha256":"f3c910444e0a439de516b6de7190c116371d06d0d98820704e410ef07da593b6","kind":"prettier","outputBytesLimit":12805},{"path":"packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-store.ts","mode":"100644","bytes":5775,"gitBlobSha":"60383e2d9a06910aef79b66059b6bd6b7d81c727","sha256":"642c25dda0bd93b4563112f746498a27acc0e0b9c01a78d908002cd608201308","kind":"prettier","outputBytesLimit":13967},{"path":"packages/features/auth/src/tests/github-connection-postgres-fixture.ts","mode":"100644","bytes":4411,"gitBlobSha":"003de7d6ba157a4391ca6bc7e7192d4256027c2a","sha256":"d63ee3dbf8a7498c81ea6fae2bec1afa64e8e800ad0e5d50db1450c5c762fca0","kind":"prettier","outputBytesLimit":12603},{"path":"scripts/identity-r0-e2e/src/actual-host-ci-process.ts","mode":"100644","bytes":5207,"gitBlobSha":"2ebb2bba42bfc94743a1e2ab5c4baec438ad601a","sha256":"251d8d13f70d019c3bcd9f7a9f880173446eb9da3d8c40065a5d29baf91020f4","kind":"prettier","outputBytesLimit":13399},{"path":"scripts/identity-r0-e2e/src/gitlab-browser-context.ts","mode":"100644","bytes":3030,"gitBlobSha":"e6c58ff7dd135a3a2a1c1bd8d68c85fd45e3f41f","sha256":"f9c1561c7a1bf023b4594cdb71c3de260d70f0bae731ca4979d32d3821c9f042","kind":"prettier","outputBytesLimit":11222},{"path":"scripts/identity-r0-e2e/src/gitlab-callback.ts","mode":"100644","bytes":3996,"gitBlobSha":"88f52e0ffb9e86a3dfe21ec1f68b5467bd600f42","sha256":"fbff947cbf50eaa938ea3692981224dc7c9ce685bf9c57bde8d548a0cff28975","kind":"prettier","outputBytesLimit":12188},{"path":"scripts/identity-r0-e2e/src/gitlab-consent.ts","mode":"100644","bytes":4273,"gitBlobSha":"60a3a686aa924eadc28f2e10974cc98074808ac8","sha256":"31cd1da9c24301b9d881c58469bd1ae088392e014262b44017a8de550b3bd450","kind":"prettier","outputBytesLimit":12465},{"path":"scripts/identity-r0-e2e/src/gitlab-fixture.ts","mode":"100644","bytes":4668,"gitBlobSha":"f6ea0c5a34a09c2b7a1b597db3cc579aa9a89eef","sha256":"a665d7de2a4648614fe4e1e983ed9d27120195d2351d3f6ebab86fe583f88225","kind":"prettier","outputBytesLimit":12860},{"path":"scripts/identity-r0-e2e/src/gitlab-http.ts","mode":"100644","bytes":3934,"gitBlobSha":"d1714da9ee580e288e20acf82a3c9df98164b437","sha256":"a2d21b2717451e83ada0a482dfd8084b708be71a9dc366198752445ad0d5c9c5","kind":"prettier","outputBytesLimit":12126},{"path":"scripts/identity-r0-e2e/src/gitlab-native.ts","mode":"100644","bytes":3142,"gitBlobSha":"f742a27c4d6a23c236e84c0e6bece13b11f06f32","sha256":"5a81b211a0c2ad32a31d5448ce32cba280c89f0d13c31e129958350005bd3946","kind":"prettier","outputBytesLimit":11334},{"path":"scripts/identity-r0-e2e/src/gitlab-profile.ts","mode":"100644","bytes":3135,"gitBlobSha":"4d312ce4fc35237f720ae367c1272e928ea0e918","sha256":"9b3f11630242799d184bb0271b69cf32a997f26be3d155613df5d2d414f49000","kind":"prettier","outputBytesLimit":11327},{"path":"scripts/lib/render-historical96-checkout.mjs","mode":"100644","bytes":5776,"gitBlobSha":"0a6184e12de83fadbdd8ad83dce1f588c6e980ba","sha256":"6a2b3ae50f5edcde0a4dafc78a63fd832f3b32806687641530269963e6fb2089","kind":"prettier","outputBytesLimit":13968}],"mutablePaths":["ai-docs/deployments/2026-10-31-gitlab-installation-inventory.md","apps/web/app/api/dashboard/gitlab/discover/route.test.ts","apps/web/app/api/dashboard/gitlab/install/route.ts","apps/web/app/setup/gitlab/gitlab-install-result.tsx","apps/web/app/setup/gitlab/page.tsx","apps/web/src/server/gitlab-connection-http.test.ts","apps/web/src/server/gitlab-connection-http.ts","apps/web/src/server/gitlab-connection.test.ts","apps/web/src/server/gitlab-connection.ts","apps/web/src/server/gitlab-oauth-installation.ts","packages/features/auth/src/application/ports/gitlab-connection-port.ts","packages/features/auth/src/domain/gitlab-connection-policy.ts","packages/features/auth/src/domain/gitlab-connection.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-store.ts","packages/features/auth/src/tests/github-connection-postgres-fixture.ts","scripts/identity-r0-e2e/src/actual-host-ci-process.ts","scripts/identity-r0-e2e/src/gitlab-browser-context.ts","scripts/identity-r0-e2e/src/gitlab-callback.ts","scripts/identity-r0-e2e/src/gitlab-consent.ts","scripts/identity-r0-e2e/src/gitlab-fixture.ts","scripts/identity-r0-e2e/src/gitlab-http.ts","scripts/identity-r0-e2e/src/gitlab-native.ts","scripts/identity-r0-e2e/src/gitlab-profile.ts","scripts/lib/render-historical96-checkout.mjs"],"limits":{"sourceOutputBytesLimit":296354,"contentBase64BytesLimit":395168,"metadataBytesLimit":65536,"payloadBytesLimit":460704,"encodedBytesLimit":614272,"chunksLimit":16,"carrierBytesBound":638848,"carrierBytesLimit":1500000,"decoderLogBytesExclusive":2000000}},{"id":"prettier-05","kind":"prettier","paths":["apps/web/app/api/connections/gitlab/abandon/route.ts","apps/web/app/api/connections/gitlab/begin/route.ts","apps/web/app/api/connections/gitlab/callback/route.ts","apps/web/app/api/connections/gitlab/cancel/route.ts","apps/web/app/api/connections/gitlab/confirm/route.ts","apps/web/app/api/connections/gitlab/disconnect/route.ts","apps/web/app/api/dashboard/gitlab/discover/route.ts","apps/web/app/connections/gitlab/page.tsx","apps/web/app/setup/gitlab/gitlab-connect-types.ts","apps/web/src/server/gitlab-connection-view.ts","apps/web/src/server/gitlab-product-gateway.test.ts","apps/web/src/server/gitlab-product-gateway.ts","apps/worker/src/test-support/worker-shutdown-child.ts","packages/features/auth/package.json","packages/features/auth/src/domain/gitlab-connection-snapshots.ts","packages/features/auth/src/gitlab-connection.ts","packages/features/auth/src/infrastructure/prisma/gitlab-connection-context.ts","packages/features/auth/src/infrastructure/prisma/gitlab-connection-ownership.ts","packages/features/auth/src/infrastructure/prisma/prune-gitlab-consent.ts","scripts/review-resolution-lock-catalog.test.ts"],"inputs":[{"path":"apps/web/app/api/connections/gitlab/abandon/route.ts","mode":"100644","bytes":974,"gitBlobSha":"b2e16453886c0c5322ad74a67018c3b0d47341d4","sha256":"70ddc993b45f304786b6c84f8ba4f0b9d7ba6d586f5e8867c43f52c91e426568","kind":"prettier","outputBytesLimit":9166},{"path":"apps/web/app/api/connections/gitlab/begin/route.ts","mode":"100644","bytes":1678,"gitBlobSha":"b772d68b8f616eb4e5f344a53b600b2de2a129fe","sha256":"96e2d06c5fc2795b0316d4c020d75cb19afa7960914f5099d279e855b8a69e4a","kind":"prettier","outputBytesLimit":9870},{"path":"apps/web/app/api/connections/gitlab/callback/route.ts","mode":"100644","bytes":807,"gitBlobSha":"f5154a0433f0dfa4774d5c1f3bd504840b3734e7","sha256":"20394aa970a2f6c02f19e348dfac3b29b4b7ae7cd294c5b52114f480eb2bf896","kind":"prettier","outputBytesLimit":8999},{"path":"apps/web/app/api/connections/gitlab/cancel/route.ts","mode":"100644","bytes":847,"gitBlobSha":"087adea62ca47060e8db929aaf6fe55b0ff40157","sha256":"ee75da8740735992b4a06de4df9e28c022c3edba2d82e1e33523216703ad6b97","kind":"prettier","outputBytesLimit":9039},{"path":"apps/web/app/api/connections/gitlab/confirm/route.ts","mode":"100644","bytes":850,"gitBlobSha":"15fc60dcbc1e410fd83e6fd6d7d82ea781d31828","sha256":"67569ab1bc3a36dd96a8dbf43ca1c2a71919542731eb4256f45e2b56c35a2f6d","kind":"prettier","outputBytesLimit":9042},{"path":"apps/web/app/api/connections/gitlab/disconnect/route.ts","mode":"100644","bytes":802,"gitBlobSha":"1817a3ff7ff7de73b500bbac209b9c3d379bdc05","sha256":"b6c6a54d929dfd16ff2eb36841a713d5e2049d1840870499a6141bf9e3c0d9ff","kind":"prettier","outputBytesLimit":8994},{"path":"apps/web/app/api/dashboard/gitlab/discover/route.ts","mode":"100644","bytes":2255,"gitBlobSha":"d8f1ace4fe3bcfed9f1e01b38ec2d3998772d3dd","sha256":"039215006566b3e656148aef5c22c08e8a6a950a99cf5294fde972307e46b4a4","kind":"prettier","outputBytesLimit":10447},{"path":"apps/web/app/connections/gitlab/page.tsx","mode":"100644","bytes":2452,"gitBlobSha":"3dfec7bf722f1e1f0fb17943c315ac446dbe361a","sha256":"109523d80b0bdf53fd6a31335730d20b3f1ab82c9816cd03fc578f4069373bdd","kind":"prettier","outputBytesLimit":10644},{"path":"apps/web/app/setup/gitlab/gitlab-connect-types.ts","mode":"100644","bytes":1053,"gitBlobSha":"2c87827c8b2cc8aef23684d8b44eb213c2b98fc9","sha256":"d7bb77d62d9ce179338ce0cc34ca67f637a0250ed6951eb5698e45e4ccc05754","kind":"prettier","outputBytesLimit":9245},{"path":"apps/web/src/server/gitlab-connection-view.ts","mode":"100644","bytes":2361,"gitBlobSha":"d06d0b912a35b94c4c5b59950c58ff46dcd74209","sha256":"51d3d8ffbce2e50ca7b48d9ea57eeb8049793e426b2c18edbc3aef50bae918bd","kind":"prettier","outputBytesLimit":10553},{"path":"apps/web/src/server/gitlab-product-gateway.test.ts","mode":"100644","bytes":2645,"gitBlobSha":"e325cf85dc89a304978aa7a2d9f21884ab8c7d4c","sha256":"06877efa707a823470962d5004be06740a046b7a39b951a6648b5d246783930b","kind":"prettier","outputBytesLimit":10837},{"path":"apps/web/src/server/gitlab-product-gateway.ts","mode":"100644","bytes":1492,"gitBlobSha":"557756c7343af19ddc33256f1ae2f5edc896b88b","sha256":"523bcf540051d3632e58e1ff4325893a8b9f99e2d44d3b7111dfed1094966559","kind":"prettier","outputBytesLimit":9684},{"path":"apps/worker/src/test-support/worker-shutdown-child.ts","mode":"100644","bytes":2660,"gitBlobSha":"a5fcf9d925a4bad8bffc21392c0680879e59c12a","sha256":"f81eb52755a1a88009610290524ee4bc6ea039e670a527ab7de28fee81044d3d","kind":"prettier","outputBytesLimit":10852},{"path":"packages/features/auth/package.json","mode":"100644","bytes":1314,"gitBlobSha":"6cfa4a56d6902463014f4a3e6bcc65865ce8c8ce","sha256":"87b460b9e8146652c21938bd5bebb9af21b332ecab06f55dcc216611ac56b534","kind":"prettier","outputBytesLimit":9506},{"path":"packages/features/auth/src/domain/gitlab-connection-snapshots.ts","mode":"100644","bytes":2501,"gitBlobSha":"3b451ec1a1f2320effb35f2e7e3568fc0a7c7f5d","sha256":"bde687c1499f7addc170b4e4113efb29efdbbbc741cb6a9519ab8065bc8205bc","kind":"prettier","outputBytesLimit":10693},{"path":"packages/features/auth/src/gitlab-connection.ts","mode":"100644","bytes":609,"gitBlobSha":"cafcede43b974d232132f6a732f0322d45d9ff00","sha256":"d5a4b4139631debf1813050a3e1b09c1b4e2f68ae2183b4db63302155b64f734","kind":"prettier","outputBytesLimit":8801},{"path":"packages/features/auth/src/infrastructure/prisma/gitlab-connection-context.ts","mode":"100644","bytes":517,"gitBlobSha":"cf90eabafc8cdd375b739806653ccf1a430dab7e","sha256":"bdf7ab0d6c60424401f89c50e7912782955f315e6cb3c029fa6493c3c8989198","kind":"prettier","outputBytesLimit":8709},{"path":"packages/features/auth/src/infrastructure/prisma/gitlab-connection-ownership.ts","mode":"100644","bytes":2454,"gitBlobSha":"81c7e7bf2ab914fd56070caa237c61c7dca09e08","sha256":"b89e58ef0b12869836e6197e29eed494adc230039a508bd1a59a1586adff8908","kind":"prettier","outputBytesLimit":10646},{"path":"packages/features/auth/src/infrastructure/prisma/prune-gitlab-consent.ts","mode":"100644","bytes":1862,"gitBlobSha":"ebe980e6379d572b96c1f690be95bbffbcc72e25","sha256":"e1ed36d6f9c3b47577318b8f5f2dbf34185afdadaffe5121060cdd7358fdb193","kind":"prettier","outputBytesLimit":10054},{"path":"scripts/review-resolution-lock-catalog.test.ts","mode":"100644","bytes":2267,"gitBlobSha":"9839f374b50098e5128976a970901960c64d876a","sha256":"7712ca306f7a0219a841f4477ab365baa10e32baa251c654a6d50548ea0cac36","kind":"prettier","outputBytesLimit":10459}],"mutablePaths":["apps/web/app/api/connections/gitlab/abandon/route.ts","apps/web/app/api/connections/gitlab/begin/route.ts","apps/web/app/api/connections/gitlab/callback/route.ts","apps/web/app/api/connections/gitlab/cancel/route.ts","apps/web/app/api/connections/gitlab/confirm/route.ts","apps/web/app/api/connections/gitlab/disconnect/route.ts","apps/web/app/api/dashboard/gitlab/discover/route.ts","apps/web/app/connections/gitlab/page.tsx","apps/web/app/setup/gitlab/gitlab-connect-types.ts","apps/web/src/server/gitlab-connection-view.ts","apps/web/src/server/gitlab-product-gateway.test.ts","apps/web/src/server/gitlab-product-gateway.ts","apps/worker/src/test-support/worker-shutdown-child.ts","packages/features/auth/package.json","packages/features/auth/src/domain/gitlab-connection-snapshots.ts","packages/features/auth/src/gitlab-connection.ts","packages/features/auth/src/infrastructure/prisma/gitlab-connection-context.ts","packages/features/auth/src/infrastructure/prisma/gitlab-connection-ownership.ts","packages/features/auth/src/infrastructure/prisma/prune-gitlab-consent.ts","scripts/review-resolution-lock-catalog.test.ts"],"limits":{"sourceOutputBytesLimit":196240,"contentBase64BytesLimit":261680,"metadataBytesLimit":65536,"payloadBytesLimit":327216,"encodedBytesLimit":436288,"chunksLimit":11,"carrierBytesBound":458304,"carrierBytesLimit":1500000,"decoderLogBytesExclusive":2000000}},{"id":"prisma-01","kind":"prisma","paths":["packages/platform/db/prisma/schema.prisma"],"inputs":[{"path":"packages/platform/db/prisma/schema.prisma","mode":"100644","bytes":219705,"gitBlobSha":"6c9b506d6ec2679be58bc58f674eb261225a122c","sha256":"40712221fe18037f598c76cb64fcf741b50ee4f5d16cf5611193268b9f53ef0d","kind":"prisma","outputBytesLimit":274632}],"mutablePaths":["packages/platform/db/prisma/schema.prisma"],"limits":{"sourceOutputBytesLimit":274632,"contentBase64BytesLimit":366176,"metadataBytesLimit":65536,"payloadBytesLimit":431712,"encodedBytesLimit":575616,"chunksLimit":15,"carrierBytesBound":599680,"carrierBytesLimit":1500000,"decoderLogBytesExclusive":2000000}},{"id":"python-syntax-01","kind":"python-syntax","paths":["scripts/identity-r0-e2e/export-actual-host-evidence.py"],"inputs":[{"path":"scripts/identity-r0-e2e/export-actual-host-evidence.py","mode":"100644","bytes":41062,"gitBlobSha":"4f22cf3bfcb592e00993694839cf812f40e56ba4","sha256":"b75879a514212054633cd1f83fa87ac74e407d5616fc2ede45d0732451a4b761","kind":"python-syntax","outputBytesLimit":41062}],"mutablePaths":[],"limits":{"sourceOutputBytesLimit":41062,"contentBase64BytesLimit":54752,"metadataBytesLimit":65536,"payloadBytesLimit":120288,"encodedBytesLimit":160384,"chunksLimit":5,"carrierBytesBound":179328,"carrierBytesLimit":1500000,"decoderLogBytesExclusive":2000000}}],"status":"parameterized-source-plan-not-executed"}'''
+          GROUP_MANIFEST_SHA256 = "0917690e4ec34d0340c38eeaa387412c3ae42448dfb0662f389c906bb7e0fad9"
+          SCHEMA_PATH = "packages/platform/db/prisma/schema.prisma"
+          PYTHON_PATH = "scripts/identity-r0-e2e/export-actual-host-evidence.py"
+          METADATA_LIMIT = 65536
+          CARRIER_LIMIT = 1500000
+          CHUNK_CHARACTERS = 40000
+          
           root = Path("review-router").resolve()
           temporary = Path(os.environ["RUNNER_TEMP"]).resolve()
-          pnpm = os.environ["FORMAT4_PNPM"]
-          audit = temporary / "rr-diagnostic-native-format-audit.jsonl"
+          pnpm = os.environ.get("FORMAT_GROUP_PNPM", "")
+          group_id = os.environ.get("FORMAT_GROUP_ID", "")
+          audit = temporary / ("rr-native-format-" + group_id + ".jsonl")
           stage = "source-preflight"
           phases = []
           audit_summaries = []
           snapshots = []
+          
           
           def digest(data):
               return hashlib.sha256(data).hexdigest()
@@ -137,6 +164,7 @@ jobs:
                                   for _, mode, name, sha in sorted(entries))
                   return hashlib.sha1(b"tree " + str(len(data)).encode() + b"\0" + data).hexdigest()
               return seal(nested)
+          
           
           
           def capture_command(command, directory, budget, environment=None):
@@ -250,7 +278,6 @@ jobs:
               }
               return bytes(captured), facts
           
-          
           def current_files():
               current = {}
               for path, item in original.items():
@@ -264,34 +291,6 @@ jobs:
                                    "gitBlobSha": blob(value), "sha256": digest(value)}
               return current
           
-          
-          def verify_source(allowed=()):
-              assert set(allowed) <= set(FORMAT_PATHS)
-              assert git("rev-parse", "HEAD").decode().strip() == SOURCE_REVISION
-              assert git("ls-tree", "-rz", "HEAD") == original_git_tree
-              assert not git("diff", "--cached", "--name-only", "-z")
-              assert not git("ls-files", "--others", "--exclude-standard", "-z")
-              current = current_files()
-              changed = [path for path in sorted(current) if current[path] != original[path]]
-              assert set(changed) <= set(allowed)
-              assert all(current[path]["mode"] == original[path]["mode"] for path in current)
-              assert current["pnpm-lock.yaml"]["sha256"] == ROOT_LOCK_SHA256
-              assert current["scripts/identity-r0-e2e/pnpm-lock.yaml"]["sha256"] == FIXTURE_LOCK_SHA256
-              snapshots.append({"after": stage, "files": len(current), "tree": source_tree(current, SOURCE_COUNT),
-                                "changedPaths": changed, "immutablePathsVerified": SOURCE_COUNT - len(allowed)})
-              return current
-          
-          
-          def environment(guarded=False):
-              permitted = {"PATH", "HOME", "TMPDIR", "TMP", "TEMP", "LANG", "LC_ALL", "PNPM_HOME",
-                           "RUNNER_TEMP", "GITHUB_WORKSPACE", "XDG_CACHE_HOME", "GOMAXPROCS", "GOMEMLIMIT"}
-              value = {key: val for key, val in os.environ.items() if key in permitted}
-              value.update({"CI": "true", "NODE_ENV": "test",
-                            "PATH": str(Path(pnpm).parent) + ":" + value.get("PATH", "")})
-              if guarded:
-                  value["NODE_OPTIONS"] = "--import=" + str(root / "scripts/local-checks/lint-format-native-load-guard.ts")
-                  value["REVIEWROUTER_NATIVE_FORMAT_AUDIT"] = str(audit)
-              return value
           
           
           def audit_tail(name, offset):
@@ -312,81 +311,219 @@ jobs:
                                       "nativeOxcModuleEvents": len(native), "legacyBlocked": 0})
           
           
-          def phase(name, command, budget, guarded=False):
+          
+          
+          def parsed(text):
+              def pairs(items):
+                  value = {}
+                  for key, item in items:
+                      need(key not in value, "duplicate-json-key")
+                      value[key] = item
+                  return value
+              def reject(_value):
+                  raise AssertionError("nonfinite-json")
+              return json.loads(text, object_pairs_hook=pairs, parse_constant=reject)
+          
+          
+          def compact(value):
+              return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+          
+          
+          def base64_size(size):
+              return 4 * ((size + 2) // 3)
+          
+          
+          def group_limits(rows):
+              source_limit = sum(row["outputBytesLimit"] for row in rows)
+              content_limit = sum(base64_size(row["outputBytesLimit"]) for row in rows)
+              payload_limit = METADATA_LIMIT + content_limit
+              encoded_limit = base64_size(payload_limit)
+              chunk_limit = (encoded_limit + CHUNK_CHARACTERS - 1) // CHUNK_CHARACTERS
+              return {
+                  "sourceOutputBytesLimit": source_limit,
+                  "contentBase64BytesLimit": content_limit,
+                  "metadataBytesLimit": METADATA_LIMIT,
+                  "payloadBytesLimit": payload_limit,
+                  "encodedBytesLimit": encoded_limit,
+                  "chunksLimit": chunk_limit,
+                  "carrierBytesBound": encoded_limit + chunk_limit * 512 + 16384,
+                  "carrierBytesLimit": CARRIER_LIMIT,
+                  "decoderLogBytesExclusive": 2000000,
+              }
+          
+          
+          def validate_group_plan():
+              need(digest(GROUP_MANIFEST_JSON.encode()) == GROUP_MANIFEST_SHA256, "group-manifest-hash")
+              plan = parsed(GROUP_MANIFEST_JSON)
+              need(isinstance(plan, dict)
+                   and set(plan) == {"schema", "inputPaths", "groups", "status"}
+                   and plan["schema"] == "rr-gitlab-native-format-group-plan/v1"
+                   and plan["status"] in {"parameterized-source-plan-not-executed", "frozen-source-only-not-executed"},
+                   "group-manifest-shape")
+              groups = plan["groups"]
+              need(isinstance(groups, list) and 1 <= len(groups) <= 16, "group-count")
+              seen_paths = set()
+              seen_ids = set()
+              selected = None
+              for group in groups:
+                  need(isinstance(group, dict)
+                       and set(group) == {"id", "kind", "paths", "inputs", "mutablePaths", "limits"},
+                       "group-shape")
+                  identifier = group["id"]
+                  kind = group["kind"]
+                  need(kind in {"prettier", "prisma", "python-syntax"}
+                       and isinstance(identifier, str)
+                       and re.fullmatch(re.escape(kind) + r"-[0-9]{2}", identifier)
+                       and identifier not in seen_ids, "group-identity")
+                  seen_ids.add(identifier)
+                  rows = group["inputs"]
+                  need(isinstance(rows, list) and 1 <= len(rows) <= 24, "group-input-count")
+                  paths = []
+                  for row in rows:
+                      need(isinstance(row, dict)
+                           and set(row) == {"path", "mode", "bytes", "gitBlobSha", "sha256", "kind", "outputBytesLimit"}
+                           and row["kind"] == kind, "group-input-shape")
+                      path = row["path"]
+                      record = {key: row[key] for key in ("path", "mode", "bytes", "gitBlobSha", "sha256")}
+                      validate_record(path, record)
+                      need(path in original and original[path] == record and path not in seen_paths,
+                           "group-input-source")
+                      need(not path.endswith("pnpm-lock.yaml")
+                           and not path.startswith("packages/platform/db/prisma/migrations/"),
+                           "immutable-file-not-formatted")
+                      size = row["bytes"]
+                      need(size > 0 and type(row["outputBytesLimit"]) is int, "group-byte-input")
+                      expected = size if kind == "python-syntax" else size + max(8192, (size + 3) // 4)
+                      need(row["outputBytesLimit"] == expected, "derived-per-file-bound")
+                      seen_paths.add(path)
+                      paths.append(path)
+                  need(paths == sorted(paths) and group["paths"] == paths, "group-path-order")
+                  need(group["mutablePaths"] == ([] if kind == "python-syntax" else paths),
+                       "group-mutable-paths")
+                  if kind == "prisma":
+                      need(paths == [SCHEMA_PATH], "sole-prisma-source")
+                  elif kind == "python-syntax":
+                      need(paths == [PYTHON_PATH], "sole-python-source")
+                  else:
+                      need(all(not path.endswith((".prisma", ".py", ".sql")) for path in paths),
+                           "prettier-supported-source")
+                  limits = group_limits(rows)
+                  need(group["limits"] == limits and limits["carrierBytesBound"] <= CARRIER_LIMIT,
+                       "derived-group-limits")
+                  if identifier == group_id:
+                      selected = group
+              need(plan["inputPaths"] == sorted(seen_paths), "closed-disjoint-path-partition")
+              need(selected is not None, "selected-group")
+              return plan, selected
+          
+          
+          def verify_source(allowed=()):
+              need(set(allowed) <= set(group["mutablePaths"]), "group-only-source-mutations")
+              need(git("rev-parse", "HEAD").decode().strip() == SOURCE_REVISION, "same-source-commit")
+              need(git("ls-tree", "-rz", "HEAD") == original_git_tree, "same-index-tree")
+              need(not git("diff", "--cached", "--name-only", "-z"), "no-staged-source")
+              need(not git("ls-files", "--others", "--exclude-standard", "-z"), "no-untracked-source")
+              current = current_files()
+              changed = [path for path in sorted(current) if current[path] != original[path]]
+              need(set(changed) <= set(allowed), "no-outside-group-change")
+              need(all(current[path]["mode"] == original[path]["mode"] for path in current),
+                   "all-source-modes-unchanged")
+              need(all(current[path] == row for path, row in lock_inputs.items()), "all-locks-unchanged")
+              need(all(current[path] == original[path] for path in migration_paths), "all-sql-unchanged")
+              snapshots.append({"after": stage, "files": len(current),
+                                "tree": source_tree(current, SOURCE_COUNT),
+                                "changedPaths": changed,
+                                "immutablePathsVerified": SOURCE_COUNT - len(allowed)})
+              return current
+          
+          
+          def schema_inventory():
+              declarations = re.findall(
+                  r"^(model|enum|generator|datasource)\s+([A-Za-z][A-Za-z0-9_]*)\s*\{",
+                  (root / SCHEMA_PATH).read_text(encoding="utf-8"), re.M)
+              rows = sorted([list(row) for row in declarations])
+              need(rows == expected_schema and len({row[1] for row in rows}) == len(rows),
+                   "schema-exact-kind-name-inventory")
+              return {"definitions": len(rows),
+                      "counts": {kind: sum(row[0] == kind for row in rows)
+                                 for kind in ("model", "enum", "generator", "datasource")},
+                      "kindNameSha256": digest(compact(rows))}
+          
+          
+          def environment(guarded=False, schema=False):
+              permitted = {"PATH", "HOME", "TMPDIR", "TMP", "TEMP", "LANG", "LC_ALL", "PNPM_HOME",
+                           "RUNNER_TEMP", "GITHUB_WORKSPACE", "XDG_CACHE_HOME", "GOMAXPROCS", "GOMEMLIMIT"}
+              value = {key: val for key, val in os.environ.items() if key in permitted}
+              value.update({"CI": "true", "NODE_ENV": "test"})
+              if group["kind"] != "python-syntax":
+                  need(bool(pnpm), "pinned-pnpm-path")
+                  value["PATH"] = str(Path(pnpm).parent) + ":" + value.get("PATH", "")
+              if guarded:
+                  value["NODE_OPTIONS"] = "--import=" + str(root / "scripts/local-checks/lint-format-native-load-guard.ts")
+                  value["REVIEWROUTER_NATIVE_FORMAT_AUDIT"] = str(audit)
+              if schema:
+                  value["DATABASE_URL"] = "postgresql://postgres:postgres@127.0.0.1:5432/postgres?schema=public"
+                  value["REVIEW_ROUTER_REQUIRE_OFFLINE_PRISMA"] = "1"
+              return value
+          
+          
+          
+          def phase(name, command, budget, guarded=False, schema=False):
               global stage
               stage = name
               offset = audit.stat().st_size if audit.exists() else 0
               started = time.monotonic()
-              data, facts = capture_command(command, root, budget, environment(guarded))
-              item = {"name": name, "command": command, "durationMs": round((time.monotonic() - started) * 1000),
+              data, facts = capture_command(command, root, budget, environment(guarded, schema))
+              item = {"name": name, "command": command,
+                      "durationMs": round((time.monotonic() - started) * 1000),
                       "capture": facts, "capturedOutputSha256": digest(data)}
               phases.append(item)
-              print("RR_FORMAT4_PHASE=" + json.dumps({"name": name, **facts}, separators=(",", ":")), flush=True)
-              if facts["exitCode"] != 0 and name in {"authored-format-write", "authored-format-check", "focused-diagnostics-unit"}:
+              print("RR_FORMAT_GROUP_PHASE=" + json.dumps(
+                  {"group": group_id, "name": name, **facts}, separators=(",", ":")), flush=True)
+              # Successful installer/engine output is never copied into public metadata.
+              if facts["exitCode"] != 0 and name in {
+                  "authored-format-write", "authored-format-check",
+                  "prisma-schema-format", "prisma-schema-validate", "python-exporter-syntax",
+              }:
                   item["publicSourceDiagnostic"] = data[:16384].decode("utf-8", errors="replace")
-              assert facts["exitCode"] == 0 and facts["outputComplete"], "formatter phase failed"
+              need(facts["exitCode"] == 0 and facts["outputComplete"], "native-format-phase-failed")
               if guarded:
                   audit_tail(name, offset)
               return data.decode("utf-8").strip()
           
           
-          def verify_unit_report(path, source):
-              def unique_pairs(pairs):
-                  result = {}
-                  for key, value in pairs:
-                      assert key not in result
-                      result[key] = value
-                  return result
-              def nonfinite(_value):
-                  raise AssertionError("unit-report-nonfinite")
-              metadata = path.lstat()
-              assert path.resolve() == path and stat.S_ISREG(metadata.st_mode) and 0 < metadata.st_size <= 32768
-              with path.open("rb") as report_file:
-                  data = report_file.read(32769)
-              assert len(data) == metadata.st_size
-              text = data.decode("utf-8")
-              report = json.loads(text, object_pairs_hook=unique_pairs, parse_constant=nonfinite)
-              assert isinstance(report, dict) and report.get("success") is True
-              for key, expected in {"numTotalTests": 2, "numPassedTests": 2, "numFailedTests": 0,
-                                    "numPendingTests": 0, "numFailedTestSuites": 0}.items():
-                  assert type(report.get(key)) is int and report[key] == expected
-              assert type(report.get("numTodoTests", 0)) is int and report.get("numTodoTests", 0) == 0
-              suites = report.get("testResults")
-              assert isinstance(suites, list) and len(suites) == 1
-              suite = suites[0]
-              assert isinstance(suite, dict) and isinstance(suite.get("name"), str)
-              assert Path(suite["name"]).resolve() == root / UNIT_PATH and suite.get("status") == "passed"
-              cases = suite.get("assertionResults")
-              assert isinstance(cases, list) and len(cases) == 2
-              assert all(isinstance(case, dict) and case.get("status") == "passed" for case in cases)
-              assert sorted(case.get("fullName") for case in cases) == sorted(UNIT_NAMES)
-              assert len({case["fullName"] for case in cases}) == 2
-              summary = {"qualification": "passed", "path": UNIT_PATH, "sourceBlobSha": source["gitBlobSha"],
-                         "expectedCaseNames": UNIT_NAMES, "total": 2, "passed": 2, "failed": 0,
-                         "pending": 0, "todo": 0, "skipped": 0}
-              return {"bytes": len(data), "sha256": digest(data), "gitBlobSha": blob(data), "content": text}, summary
-          
-          
           def emit(payload):
+              output_rows = payload.get("files", [])
+              metadata = {**payload, "files": [{**row, "contentBase64": ""} for row in output_rows]}
+              need(len(encoded(metadata)) <= METADATA_LIMIT, "format-metadata-bound")
               value = encoded(payload)
-              assert 0 < len(value) <= 180000
+              limits = group["limits"] if "group" in globals() else {
+                  "payloadBytesLimit": METADATA_LIMIT, "carrierBytesBound": 110000,
+              }
+              need(0 < len(value) <= limits["payloadBytesLimit"], "format-payload-bound")
               text = base64.b64encode(value).decode("ascii")
-              pieces = [text[i:i + 40000] for i in range(0, len(text), 40000)]
-              header = {"schema": "rr-actual-host-diagnostics-native/v1", "repository": "agent-teams-ai/identity",
-                        "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "sourceCount": SOURCE_COUNT,
-                        "helperCommit": os.environ["GITHUB_SHA"], "runId": int(os.environ["GITHUB_RUN_ID"]),
-                        "runAttempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
-                        "bytes": len(value), "sha256": digest(value), "gitBlobSha": blob(value),
-                        "chunks": len(pieces), "chunkCharacters": 40000}
-              first = "RR_FORMAT4_HEADER=" + json.dumps(header, separators=(",", ":"))
-              rows = ["RR_FORMAT4_CHUNK=" + json.dumps({"index": i, "count": len(pieces), "data": part},
-                                                      separators=(",", ":"))
-                      for i, part in enumerate(pieces)]
-              last = "RR_FORMAT4_END=" + json.dumps({"headerSha256": digest(first.encode()),
-                      "payloadSha256": digest(value), "chunks": len(pieces), "status": "complete"}, separators=(",", ":"))
-              assert sum(len(row) + 1 for row in [first, *rows, last]) + 256 <= 256000
+              pieces = [text[i:i + CHUNK_CHARACTERS] for i in range(0, len(text), CHUNK_CHARACTERS)]
+              header = {
+                  "schema": "rr-native-format-group/v1", "repository": "agent-teams-ai/identity",
+                  "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "sourceCount": SOURCE_COUNT,
+                  "groupId": group_id, "groupManifestSha256": GROUP_MANIFEST_SHA256,
+                  "helperCommit": os.environ["GITHUB_SHA"], "runId": int(os.environ["GITHUB_RUN_ID"]),
+                  "runAttempt": int(os.environ["GITHUB_RUN_ATTEMPT"]), "bytes": len(value),
+                  "sha256": digest(value), "gitBlobSha": blob(value),
+                  "chunks": len(pieces), "chunkCharacters": CHUNK_CHARACTERS,
+              }
+              first = "RR_FORMAT_GROUP_HEADER=" + json.dumps(header, separators=(",", ":"))
+              rows = ["RR_FORMAT_GROUP_CHUNK=" + json.dumps(
+                  {"groupId": group_id, "index": i, "count": len(pieces), "data": part},
+                  separators=(",", ":")) for i, part in enumerate(pieces)]
+              last = "RR_FORMAT_GROUP_END=" + json.dumps({
+                  "groupId": group_id, "headerSha256": digest(first.encode()),
+                  "payloadSha256": digest(value), "chunks": len(pieces), "status": "complete",
+              }, separators=(",", ":"))
+              total = sum(len(row) + 1 for row in [first, *rows, last]) + 256
+              need(total <= limits["carrierBytesBound"] <= CARRIER_LIMIT, "format-carrier-derived-bound")
               token = secrets.token_hex(16)
-              assert all(token not in row for row in [first, *rows, last])
+              need(all(token not in row for row in [first, *rows, last]), "command-token")
               print("::stop-commands::" + token, flush=True)
               for row in [first, *rows, last]:
                   print(row, flush=True)
@@ -394,78 +531,135 @@ jobs:
           
           
           try:
-              assert os.environ.get("GITHUB_REPOSITORY") == "agent-teams-ai/identity"
-              assert os.environ.get("GITHUB_EVENT_NAME") == "push"
-              assert os.environ.get("GITHUB_REF") == "refs/heads/qualification/rr-r0-20261128"
-              assert git("rev-parse", "HEAD").decode().strip() == SOURCE_REVISION
-              assert git("rev-parse", "HEAD^{tree}").decode().strip() == SOURCE_TREE
+              need(os.environ.get("GITHUB_REPOSITORY") == "agent-teams-ai/identity", "helper-repository")
+              need(os.environ.get("GITHUB_EVENT_NAME") == "push", "ordinary-push-only")
+              need(os.environ.get("GITHUB_REF") == "refs/heads/qualification/rr-r0-20261128", "existing-helper-branch")
+              need(re.fullmatch(r"[a-f0-9]{40}", SOURCE_REVISION)
+                   and re.fullmatch(r"[a-f0-9]{40}", SOURCE_TREE)
+                   and type(SOURCE_COUNT) is int and 0 < SOURCE_COUNT <= 8192, "bound-source-input")
+              need(re.fullmatch(r"(prettier|prisma|python-syntax)-[0-9]{2}", group_id), "group-environment")
+              need(git("rev-parse", "HEAD").decode().strip() == SOURCE_REVISION
+                   and git("rev-parse", "HEAD^{tree}").decode().strip() == SOURCE_TREE, "exact-source-checkout")
+              parents = parsed(SOURCE_PARENTS_JSON)
+              need(isinstance(parents, list) and 1 <= len(parents) <= 2
+                   and all(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{40}", value) for value in parents)
+                   and len(set(parents)) == len(parents), "source-parent-input")
               headers = git("cat-file", "-p", "HEAD").split(b"\n\n", 1)[0].splitlines()
-              assert [line.decode().removeprefix("parent ") for line in headers if line.startswith(b"parent ")] == [SOURCE_PARENT]
-              assert not git("status", "--porcelain")
+              need([line.decode().removeprefix("parent ") for line in headers if line.startswith(b"parent ")] == parents,
+                   "ordered-raw-source-parents")
+              need(not git("status", "--porcelain"), "clean-source-checkout")
               original_git_tree = git("ls-tree", "-rz", "HEAD")
               original = {}
               for entry in original_git_tree.split(b"\0"):
                   if not entry:
                       continue
                   metadata, path_bytes = entry.split(b"\t", 1)
-                  mode, kind, sha = metadata.decode("ascii").split(" ")
+                  mode, kind, identity = metadata.decode("ascii").split(" ")
                   path = path_bytes.decode("utf-8")
-                  assert kind == "blob" and mode in {"100644", "100755"} and path not in original
-                  assert path and not path.startswith("/") and "\\" not in path
-                  assert all(part not in {"", ".", "..", ".git"} for part in path.split("/"))
-                  original[path] = {"path": path, "mode": mode, "gitBlobSha": sha}
-              assert len(original) == SOURCE_COUNT
+                  need(kind == "blob" and mode in {"100644", "100755"} and path not in original,
+                       "source-git-leaf")
+                  need(path and not path.startswith("/") and "\\" not in path
+                       and all(part not in {"", ".", "..", ".git"} for part in path.split("/")), "source-git-path")
+                  original[path] = {"path": path, "mode": mode, "gitBlobSha": identity}
+              need(len(original) == SOURCE_COUNT, "source-census")
               observed = current_files()
-              assert all(observed[path]["gitBlobSha"] == original[path]["gitBlobSha"] for path in original)
+              need(all(observed[path]["gitBlobSha"] == original[path]["gitBlobSha"] for path in original),
+                   "full-source-content-census")
               original = observed
-              assert source_tree(original, SOURCE_COUNT) == SOURCE_TREE
-              assert all(original[path] == row for path, row in AUTHOR_INPUTS.items())
-              assert set(AUTHOR_INPUTS) == set(FORMAT_PATHS)
-              assert all(original[path]["gitBlobSha"] == sha for path, sha in CONFIG_BLOBS.items())
-              assert not audit.exists()
+              need(source_tree(original, SOURCE_COUNT) == SOURCE_TREE, "full-source-Merkle")
+              configs = parsed(CONFIG_BLOBS_JSON)
+              need(isinstance(configs, dict) and configs
+                   and all(path in original and original[path]["gitBlobSha"] == identity
+                           for path, identity in configs.items()), "owning-config-pins")
+              lock_inputs = parsed(LOCK_INPUTS_JSON)
+              need(isinstance(lock_inputs, dict)
+                   and set(lock_inputs) == {path for path in original if path.endswith("pnpm-lock.yaml")}
+                   and all(original[path] == row for path, row in lock_inputs.items()), "full-lock-inputs")
+              migration_paths = {path for path in original
+                                 if path.startswith("packages/platform/db/prisma/migrations/") and path.endswith("/migration.sql")}
+              need(migration_paths, "migration-inventory-presence")
+              expected_schema = parsed(SCHEMA_DECLARATIONS_JSON)
+              need(isinstance(expected_schema, list) and expected_schema
+                   and all(isinstance(row, list) and len(row) == 2
+                           and row[0] in {"model", "enum", "generator", "datasource"}
+                           and isinstance(row[1], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", row[1])
+                           for row in expected_schema), "schema-inventory-input")
+              before_schema = schema_inventory()
+              plan, group = validate_group_plan()
+              need(not audit.exists(), "new-owning-parser-audit")
               verify_source()
-              assert phase("node-version", ["node", "--version"], 30) == "v26.11.1"
-              assert phase("pnpm-version", [pnpm, "--version"], 30) == "11.28.7"
-              phase("frozen-install", [pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], 1200)
-              verify_source()
-              phase("authored-format-write", [pnpm, "exec", "prettier", "--write", *FORMAT_PATHS], 300, True)
-              written = verify_source(FORMAT_PATHS)
-              phase("authored-format-check", [pnpm, "exec", "prettier", "--check", *FORMAT_PATHS], 300, True)
-              current = verify_source(FORMAT_PATHS)
-              assert current == written
-              unit_path = temporary / "rr-diagnostic-focused-privacy-unit.json"
-              assert not unit_path.exists()
-              phase("focused-diagnostics-unit", [pnpm, "exec", "vitest", "run", UNIT_PATH,
-                    "--reporter=json", "--outputFile=" + str(unit_path)], 180)
-              unit_report, unit_summary = verify_unit_report(unit_path, current[UNIT_PATH])
-              current = verify_source(FORMAT_PATHS)
-              assert current == written
-              assert [item["name"] for item in phases] == [
-                  "node-version", "pnpm-version", "frozen-install", "authored-format-write", "authored-format-check", "focused-diagnostics-unit"]
-              assert len(audit_summaries) == 2
+              if group["kind"] == "python-syntax":
+                  command = ["python3", "-I", "-c",
+                             "import ast; from pathlib import Path; p=Path(" + repr(PYTHON_PATH)
+                             + "); ast.parse(p.read_bytes(), filename=str(p))"]
+                  phase("python-exporter-syntax", command, 30)
+                  current = verify_source()
+                  expected_phases = ["python-exporter-syntax"]
+                  need(not audit_summaries, "no-formatter-claim-for-python")
+              else:
+                  need(phase("node-version", ["node", "--version"], 30) == "v26.11.1", "owning-node-version")
+                  need(phase("pnpm-version", [pnpm, "--version"], 30) == "11.28.7", "owning-pnpm-version")
+                  phase("frozen-install", [pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], 1200)
+                  verify_source()
+                  if group["kind"] == "prettier":
+                      phase("authored-format-write", [pnpm, "exec", "prettier", "--write", *group["paths"]], 300, True)
+                      written = verify_source(group["mutablePaths"])
+                      phase("authored-format-check", [pnpm, "exec", "prettier", "--check", *group["paths"]], 300, True)
+                      current = verify_source(group["mutablePaths"])
+                      need(current == written and len(audit_summaries) == 2, "native-format-check-stable")
+                      expected_phases = ["node-version", "pnpm-version", "frozen-install",
+                                         "authored-format-write", "authored-format-check"]
+                  else:
+                      phase("prisma-esbuild-native", [pnpm, "rebuild", "@prisma/engines", "prisma", "esbuild"], 300)
+                      verify_source()
+                      phase("prisma-schema-format", [pnpm, "--filter", "@reviewrouter/platform-db",
+                            "exec", "prisma", "format", "--config", "prisma.config.ts"], 300, schema=True)
+                      written = verify_source(group["mutablePaths"])
+                      need(schema_inventory() == before_schema, "schema-declarations-preserved")
+                      phase("prisma-schema-validate", [pnpm, "--filter", "@reviewrouter/platform-db",
+                            "exec", "prisma", "validate", "--config", "prisma.config.ts"], 120, schema=True)
+                      current = verify_source(group["mutablePaths"])
+                      need(current == written and not audit_summaries, "schema-validate-source-stable")
+                      expected_phases = ["node-version", "pnpm-version", "frozen-install",
+                                         "prisma-esbuild-native", "prisma-schema-format", "prisma-schema-validate"]
+              need([item["name"] for item in phases] == expected_phases, "exact-native-group-phases")
+              need(schema_inventory() == before_schema, "final-schema-inventory")
+              current = verify_source(group["mutablePaths"])
               files = []
-              for path in FORMAT_PATHS:
+              for row in group["inputs"]:
+                  path = row["path"]
                   data = (root / path).read_bytes()
-                  assert len(data) <= 65536
-                  files.append({**current[path], "oldBlobSha": original[path]["gitBlobSha"], "content": data.decode("utf-8")})
-              assert sum(row["bytes"] for row in files) <= 131072
-              payload = {"schemaVersion": 1, "qualification": "passed", "operation": "owning-native-format-three-diagnostics-and-focused-privacy-unit",
-                         "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "sourceCount": SOURCE_COUNT,
-                         "observedTree": source_tree(current, SOURCE_COUNT), "declaredPaths": FORMAT_PATHS,
-                         "immutableFilesAndModes": SOURCE_COUNT - len(FORMAT_PATHS),
-                         "locksUnchanged": [path for path in sorted(original) if path.endswith("pnpm-lock.yaml")],
-                         "before": [original[path] for path in FORMAT_PATHS], "files": files,
-                         "phases": phases, "sourceSnapshots": snapshots, "formatAudit": audit_summaries,
-                         "formatAuditSha256": digest(audit.read_bytes()),
-                         "serviceRuntimeExecuted": False, "broaderLintStrictPostgresBrowser": "not-run",
-                         "focusedUnitReport": unit_report, "focusedUnitSummary": unit_summary,
-                         "otherSourceSchemaBundleAndLocks": "unchanged"}
+                  need(len(data) <= row["outputBytesLimit"] and blob(data) == current[path]["gitBlobSha"],
+                       "group-output-bytes")
+                  data.decode("utf-8")
+                  files.append({**current[path], "oldBlobSha": original[path]["gitBlobSha"],
+                                "contentBase64": base64.b64encode(data).decode("ascii")})
+              need(sum(row["bytes"] for row in files) <= group["limits"]["sourceOutputBytesLimit"],
+                   "selected-output-sum")
+              payload = {
+                  "schemaVersion": 1, "qualification": "passed", "operation": "owning-native-format-and-syntax-group",
+                  "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "sourceCount": SOURCE_COUNT,
+                  "sourceParents": parents, "groupId": group_id, "groupKind": group["kind"],
+                  "groupManifestSha256": GROUP_MANIFEST_SHA256, "observedTree": source_tree(current, SOURCE_COUNT),
+                  "declaredPaths": group["paths"], "mutablePaths": group["mutablePaths"],
+                  "immutableFilesAndModes": SOURCE_COUNT - len(group["mutablePaths"]),
+                  "before": [original[path] for path in group["paths"]], "files": files,
+                  "phases": phases, "sourceSnapshots": snapshots, "formatAudit": audit_summaries,
+                  "formatAuditSha256": digest(audit.read_bytes()) if audit.exists() else None,
+                  "schemaInventory": before_schema, "locksUnchanged": sorted(lock_inputs),
+                  "migrationFilesUnchanged": len(migration_paths),
+                  "serviceRuntimeExecuted": False, "unitsPostgresBrowserR3": "not-run",
+                  "generatorAndBundleExecution": "not-run", "otherSourceAndLocks": "unchanged",
+              }
               emit(payload)
           except Exception as error:
-              failure = {"schemaVersion": 1, "qualification": "failed", "operation": "owning-native-format-three-diagnostics-and-focused-privacy-unit",
-                         "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE,
-                         "failedStage": stage, "errorClass": type(error).__name__, "phases": phases,
-                         "serviceRuntimeExecuted": False, "noFormattedOutputsPublished": True}
+              failure = {
+                  "schemaVersion": 1, "qualification": "failed", "operation": "owning-native-format-and-syntax-group",
+                  "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "groupId": group_id,
+                  "groupManifestSha256": GROUP_MANIFEST_SHA256, "failedStage": stage,
+                  "errorClass": type(error).__name__, "phases": phases,
+                  "serviceRuntimeExecuted": False, "noFormattedOutputsPublished": True,
+              }
               emit(failure)
               raise SystemExit(1) from None
           
