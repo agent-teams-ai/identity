@@ -1,0 +1,569 @@
+name: Review Router full OCR qualification
+
+on:
+  push:
+    branches: [qualification/rr-ocr-full-20261129]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rr-ocr-full-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    name: Exact source OCR browser and paired lifecycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17.10@sha256:7958605b474b3d264a969cb3a123d6aa00ad1e1fe9da8a69984dabb704d93317
+        env:
+          POSTGRES_USER: fixture_owner
+          POSTGRES_PASSWORD: synthetic-fixture-password
+          POSTGRES_DB: review_router_accounts_reference_e2e_test
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U fixture_owner -d review_router_accounts_reference_e2e_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      EXPECTED_REVISION: 85b4256b6a35be97164c5047e07344b9bf15f7ec
+      # Disposable service credentials only. No repository secrets or live identities.
+      DATABASE_URL: postgresql://fixture_owner:synthetic-fixture-password@127.0.0.1:5432/review_router_accounts_reference_e2e_test?schema=public
+      ACCOUNTS_REFERENCE_E2E_TEST_DATABASE_URL: postgresql://fixture_owner:synthetic-fixture-password@127.0.0.1:5432/review_router_accounts_reference_e2e_test?schema=public
+      ACCOUNTS_REFERENCE_E2E_GREP: review runtime readiness|Memory confirmation settings|provider usage|account limits
+      ACCOUNTS_REFERENCE_E2E_TRACE: "on"
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/tmp/accounts-reference-e2e/browser-cache
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout exact qualification caller for owning native YAML checks
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: agent-teams-ai/identity
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          path: qualification-caller
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 26.11.1
+      - name: Check the qualification workflow with the owning frozen formatter
+        id: caller_format
+        working-directory: qualification-caller
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund pnpm@11.20.0
+          pnpm install --frozen-lockfile --ignore-scripts
+          node --input-type=module - <<'JS'
+          import assert from "node:assert/strict";
+          import { createHash } from "node:crypto";
+          import { execFileSync } from "node:child_process";
+          import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+          import { join, resolve } from "node:path";
+          const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+          const files = [
+            ".github/workflows/rr-ocr-full-qualification.yml",
+          ];
+          assert.equal(git("rev-parse", "HEAD"), process.env.GITHUB_SHA);
+          assert.equal(git("rev-parse", "HEAD^"), "5024fceb08095c43a13eaf738974576f05f7dd27");
+          assert.equal(git("ls-files").split("\n").length, 211);
+          assert.deepEqual(git("diff", "--name-only", "HEAD^", "HEAD").split("\n").sort(), [...files].sort());
+          execFileSync("git", ["diff", "--exit-code", "HEAD"], { stdio: "inherit" });
+          const stack = realpathSync("node_modules/stack-toolchain");
+          assert.equal(JSON.parse(readFileSync(join(stack, "package.json"), "utf8")).version, "0.3.1");
+          const formatter = realpathSync(join(stack, "..", "oxfmt"));
+          const metadata = JSON.parse(readFileSync(join(formatter, "package.json"), "utf8"));
+          assert.equal(metadata.version, "0.74.0");
+          const relativeBin = typeof metadata.bin === "string" ? metadata.bin : metadata.bin.oxfmt;
+          assert.equal(typeof relativeBin, "string");
+          const executable = resolve(formatter, relativeBin);
+          assert(executable.startsWith(formatter + "/"));
+          const version = execFileSync(executable, ["--version"], { encoding: "utf8" }).trim();
+          assert.match(version, /\b0\.74\.0\b/u);
+          const before = files.map((path) => ({
+            path,
+            blob: git("rev-parse", "HEAD:" + path),
+            sha256: createHash("sha256").update(readFileSync(path)).digest("hex"),
+          }));
+          execFileSync(executable, ["--check", ...files], { stdio: "inherit" });
+          execFileSync("git", ["diff", "--exit-code", "HEAD"], { stdio: "inherit" });
+          for (const item of before) assert.equal(createHash("sha256").update(readFileSync(item.path)).digest("hex"), item.sha256);
+          const receipt = {
+            schema: "rr-ocr-owning-helper-format-v1",
+            callerCommit: process.env.GITHUB_SHA,
+            callerTree: git("rev-parse", "HEAD^{tree}"),
+            parent: git("rev-parse", "HEAD^"),
+            node: process.version,
+            pnpm: execFileSync("pnpm", ["--version"], { encoding: "utf8" }).trim(),
+            stack: "0.3.1",
+            oxfmt: version,
+            paths: before,
+            nativeFormat: "passed",
+            trackedSourceUnchanged: true,
+          };
+          assert.equal(receipt.node, "v26.11.1");
+          assert.equal(receipt.pnpm, "11.20.0");
+          writeFileSync(join(process.env.RUNNER_TEMP, "rr-ocr-helper-format.json"), JSON.stringify(receipt, null, 2) + "\n");
+          console.log("RR_HELPER_NATIVE_FORMAT " + JSON.stringify(receipt));
+          JS
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        id: rr_checkout
+        with:
+          # CI separately checks the PR merge; bind this UI receipt to the candidate.
+          repository: 777genius/review-router-ai
+          ref: 85b4256b6a35be97164c5047e07344b9bf15f7ec
+          # Exact release checking reads the historical canonical S2 handoff.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        id: rr_node
+        with:
+          node-version: 24.21.0
+      - name: Bind the exact consumer source before installation
+        id: custody_before
+        run: |
+          mkdir -p "$RUNNER_TEMP/rr-ocr-full"
+          cat > "$RUNNER_TEMP/rr-ocr-full/source-binding.py" <<'PY'
+          import hashlib, json, os, pathlib, subprocess, sys, tempfile
+
+          evidence = pathlib.Path(os.environ["RUNNER_TEMP"]) / "rr-ocr-full"
+          evidence.mkdir(parents=True, exist_ok=True)
+          pins = {
+              ".github/workflows/unified-ocr-ui.yml": "5ac000ed587671e6f69bebb3d99e61fed5750736",
+              ".github/workflows/ci.yml": "f57598a0735dc0c481d570f234e6d897d294fdde",
+              "scripts/check-unified-ocr-results.ts": "6b7c494342828d6ae4e26cb9dd23657867c782e9",
+              "scripts/check-unified-ocr-results.test.ts": "59d60caeaffc1b5fc802e4abc01717971bb4c9d5",
+              "scripts/review-investigation-paired-e2e/lifecycle-verification-paired.e2e.test.ts": "09c580930389873fb3025697ce7e5084197df369",
+              "scripts/accounts-reference-e2e/playwright.config.ts": "224c53359900bb606c22cf0441e99d0a8f2fa204",
+              "scripts/accounts-reference-e2e/src/tests/review-runtime-readiness.spec.ts": "b59bafdb4261b8f5ef09ca207176def53a79f902",
+              "scripts/accounts-reference-e2e/src/tests/memory-settings.spec.ts": "2df6335baaa14fadb14b749a9e2490096f4d012a",
+              "scripts/accounts-reference-e2e/src/tests/provider-usage.spec.ts": "56beb1ca83c5991383d717534e5844817cac12b9",
+              "scripts/accounts-reference-e2e/src/tests/account-limits.spec.ts": "1a799b9a049d750a0bd72c421032fad1e08f3074",
+              "scripts/accounts-reference-e2e/src/run.ts": "e27f4fdce1b2e4874e9a10032bedadaf1570b9c5",
+              "scripts/accounts-reference-e2e/src/warm-next-client-scripts.ts": "3c7b6b6cee53ebc3c4e575152b79ba64295329da",
+              "scripts/accounts-reference-next-client-scripts.test.ts": "6ec74bfa08f2fcca1b90dd964c68fec973f6a0d4",
+              "scripts/accounts-reference-e2e/src/tests/support.ts": "9580030d2769908d1d8c84ece5143e5b18b5b9b3",
+              "scripts/accounts-reference-e2e/package.json": "697932ee5fe2bf6f1a7984b083828189280fa647",
+              "scripts/accounts-reference-e2e/pnpm-lock.yaml": "b61d26f90c31b466452aab5ab48d370a4d5c284e",
+              "scripts/install-private-dependencies.mjs": "f96efe1301a437fb955dae0d70f8f52daca1dec4",
+              "scripts/local-checks/lint-format-native-load-guard.ts": "69c0cf5f23c9d8b238b85f6eb2428dd497885be8",
+              "package.json": "f7b73e8313d0c01e934c25ef1fe57599cb4931ef",
+              "pnpm-lock.yaml": "1f79e3f66e3388dae6557bdcd8e35ebeae122e94",
+              "action-dist/index.cjs": "06097dde0b209968e2a95bea050bafd8362eb348",
+              "action-dist/conflict-runtime.cjs": "f877fa5380589ea9ce9a764a251d92a0636249ef"
+          }
+          def command(*args, env=None):
+              return subprocess.check_output(["git", *args], env=env)
+          def git(*args):
+              return command(*args).decode().strip()
+          def blob(data):
+              return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+          def file_record(path):
+              file = pathlib.Path(path)
+              assert file.is_file() and not file.is_symlink(), path
+              data = file.read_bytes()
+              return {"path": path, "mode": "100755" if file.stat().st_mode & 0o111 else "100644", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "gitBlob": blob(data)}
+
+          mode = sys.argv[1]
+          assert mode in {"before", "after"}
+          assert os.environ["EXPECTED_REVISION"] == "85b4256b6a35be97164c5047e07344b9bf15f7ec"
+          assert git("rev-parse", "HEAD") == os.environ["EXPECTED_REVISION"]
+          assert git("rev-parse", "HEAD^{tree}") == "f0d65293b7bdcc1f2564fa8bd13734ccce34adc7"
+          rows = []
+          for raw in command("ls-tree", "-rz", "HEAD").split(b"\0"):
+              if not raw:
+                  continue
+              metadata, path = raw.split(b"\t", 1)
+              file_mode, kind, sha = metadata.decode().split()
+              assert kind == "blob" and file_mode in {"100644", "100755"}
+              rows.append({"path": path.decode(), "mode": file_mode, "gitBlob": sha})
+          assert len(rows) == 5241 and len({row["path"] for row in rows}) == 5241
+          assert sum(row["path"].startswith("packages/platform/db/prisma/migrations/") and row["path"].endswith("/migration.sql") for row in rows) == 179
+          assert git("write-tree") == "f0d65293b7bdcc1f2564fa8bd13734ccce34adc7"
+          selected = [file_record(path) for path in pins]
+          for row in selected:
+              assert row["gitBlob"] == pins[row["path"]], row["path"]
+              assert row["mode"] == next(item["mode"] for item in rows if item["path"] == row["path"]), row["path"]
+          lock = next(row for row in selected if row["path"] == "pnpm-lock.yaml")
+          assert lock["sha256"] == "0e200e601e932392c086cccabb34ac3e3dd6d9470dec1bdfd2d4c566b5c2aaa3"
+          changed = sorted(path for path in command("diff", "--name-only", "-z", "HEAD").decode().split("\0") if path)
+          untracked = sorted(path for path in command("ls-files", "--others", "--exclude-standard", "-z").decode().split("\0") if path)
+          delta = command("diff", "--binary", "HEAD")
+          assert len(delta) <= 65536, "unexpectedly large tracked source delta"
+          allowed_generated = ["apps/web/next-env.d.ts"]
+          unexpected_changed = [path for path in changed if path not in allowed_generated]
+          unexpected_untracked = [path for path in untracked if not (path.rstrip("/") == ".paired/review-router-action" or path.startswith(".paired/review-router-action/"))]
+          observed = git("rev-parse", "HEAD^{tree}")
+          if changed:
+              descriptor, index_path = tempfile.mkstemp(prefix="rr-ocr-observed-index-", dir=evidence)
+              os.close(descriptor)
+              os.unlink(index_path)
+              environment = {**os.environ, "GIT_INDEX_FILE": index_path}
+              try:
+                  command("read-tree", "HEAD", env=environment)
+                  command("add", "-u", "--", ".", env=environment)
+                  observed = command("write-tree", env=environment).decode().strip()
+              finally:
+                  pathlib.Path(index_path).unlink(missing_ok=True)
+                  pathlib.Path(index_path + ".lock").unlink(missing_ok=True)
+          receipt = {
+              "schema": "rr-ocr-full-source-binding-v1",
+              "mode": mode,
+              "qualificationCaller": os.environ["GITHUB_SHA"],
+              "consumerCommit": git("rev-parse", "HEAD"),
+              "consumerTree": git("rev-parse", "HEAD^{tree}"),
+              "parents": git("rev-list", "--parents", "-n", "1", "HEAD").split()[1:],
+              "gitTreeLeaves": len(rows),
+              "applicationMigrations": 179,
+              "selectedBytePins": selected,
+              "trackedChanges": changed,
+              "untrackedPaths": untracked,
+              "unexpectedTrackedChanges": unexpected_changed,
+              "unexpectedUntrackedPaths": unexpected_untracked,
+              "observedTrackedTree": observed,
+              "trackedSourceUnchanged": not changed,
+              "trackedDeltaSha256": hashlib.sha256(delta).hexdigest(),
+              "trackedDelta": delta.decode(),
+              "nativeGeneratedFiles": [file_record(path) for path in changed if path in allowed_generated],
+              "coverage": "Complete Git tree identity and clean initial checkout; actual bytes for selected owning inputs. This is not a complete per-file working-tree byte census.",
+              "cleanup": "Owning fixture finally blocks run before the UI receipt. Successful process disposal is not separately asserted here; GitHub service teardown remains a post-job log check.",
+          }
+          (evidence / ("source-" + mode + ".json")).write_text(json.dumps(receipt, indent=2) + "\n")
+          if mode == "before":
+              assert not changed and not untracked, "initial checkout must be clean"
+          else:
+              assert not unexpected_changed and not unexpected_untracked, "unreviewed source/output delta"
+          print("RR_OCR_SOURCE_BINDING " + json.dumps({key: receipt[key] for key in ["mode", "qualificationCaller", "consumerCommit", "consumerTree", "gitTreeLeaves", "observedTrackedTree", "trackedChanges", "untrackedPaths"]}))
+          PY
+          python3 "$RUNNER_TEMP/rr-ocr-full/source-binding.py" before
+      - name: Install the locked application and browser harness
+        id: install
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund pnpm@11.28.7
+          node scripts/install-private-dependencies.mjs --frozen-lockfile
+          pnpm --dir scripts/accounts-reference-e2e install --frozen-lockfile
+          pnpm --filter @reviewrouter/platform-db db:generate
+          pnpm --dir scripts/accounts-reference-e2e run check
+      - name: Check the four reviewed OCR fixture files with the owning native formatter
+        id: fixture_format
+        env:
+          REVIEWROUTER_NATIVE_FORMAT_AUDIT: ${{ runner.temp }}/rr-ocr-full/format-audit.jsonl
+        run: |
+          set -euo pipefail
+          node --input-type=module - <<'JS'
+          import assert from "node:assert/strict";
+          import { readFileSync, writeFileSync } from "node:fs";
+          import { execFileSync } from "node:child_process";
+          import { join } from "node:path";
+          const version = (path) => JSON.parse(readFileSync(path, "utf8")).version;
+          const tools = {
+            node: process.version,
+            pnpm: execFileSync("pnpm", ["--version"], { encoding: "utf8" }).trim(),
+            prettier: version("node_modules/prettier/package.json"),
+            pluginOxc: version("node_modules/@prettier/plugin-oxc/package.json"),
+            nativeCompiler: version("scripts/local-checks/native/node_modules/typescript-native/package.json"),
+          };
+          assert.equal(tools.node, "v24.21.0");
+          assert.equal(tools.pnpm, "11.28.7");
+          assert.equal(tools.prettier, "3.8.3");
+          assert.equal(tools.pluginOxc, "0.2.4");
+          assert.equal(tools.nativeCompiler, "7.0.2");
+          writeFileSync(join(process.env.RUNNER_TEMP, "rr-ocr-full/toolchain.json"), JSON.stringify(tools, null, 2) + "\n");
+          JS
+          format_status=0
+          node --import ./scripts/local-checks/lint-format-native-load-guard.ts \
+            ./node_modules/prettier/bin/prettier.cjs --check \
+            scripts/accounts-reference-e2e/src/run.ts \
+            scripts/accounts-reference-e2e/src/warm-next-client-scripts.ts \
+            scripts/accounts-reference-next-client-scripts.test.ts \
+            scripts/accounts-reference-e2e/src/tests/support.ts || format_status=$?
+          python3 - "$format_status" <<'PY'
+          import json, os, pathlib, sys
+          receipt = {"mode": "check-only", "exitCode": int(sys.argv[1]), "paths": ["scripts/accounts-reference-e2e/src/run.ts", "scripts/accounts-reference-e2e/src/warm-next-client-scripts.ts", "scripts/accounts-reference-next-client-scripts.test.ts", "scripts/accounts-reference-e2e/src/tests/support.ts"]}
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "rr-ocr-full/format-check.json"
+          path.write_text(json.dumps(receipt, indent=2) + "\n")
+          PY
+          exit "$format_status"
+      - name: Verify complete-receipt validation contracts
+        id: validator
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run scripts/check-unified-ocr-results.test.ts --maxWorkers=1 --no-file-parallelism 2>&1 | tee "$RUNNER_TEMP/rr-ocr-full/validator.log"
+      - name: Build shared release-contract helpers
+        id: shared
+        run: |
+          pnpm --filter @reviewrouter/shared build
+          node scripts/rewrite-dist-esm-imports.mjs
+      - name: Install Chromium with its supported system libraries
+        id: chromium
+        run: pnpm --dir scripts/accounts-reference-e2e exec playwright install --with-deps chromium
+      - name: Migrate fresh PostgreSQL and run actual desktop and mobile Next UI
+        id: ui
+        run: |
+          node --import ./scripts/accounts-reference-e2e/node_modules/tsx/dist/loader.mjs \
+            scripts/accounts-reference-e2e/src/run.ts \
+            --repo-root "$PWD" \
+            --database-url "$ACCOUNTS_REFERENCE_E2E_TEST_DATABASE_URL" \
+            --expected-revision "$EXPECTED_REVISION" \
+            --work-dir "$PWD/tmp/accounts-reference-e2e/runs/unified-ocr-ui" \
+            --review-runtime-fixture --catalog-fixture --limits-fixture
+      - name: Verify complete actual Next acceptance receipt
+        id: ui_receipt
+        run: node scripts/check-unified-ocr-results.ts ui tmp/accounts-reference-e2e/runs/unified-ocr-ui
+      - name: Read the canonical paired Action pin
+        id: paired_action
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const source = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
+          const matches = [...source.matchAll(/^  REVIEW_ROUTER_PAIRED_ACTION_REF: ([a-f0-9]{40})$/gm)];
+          if (matches.length !== 1) throw new Error('paired_action_immutable_ref_required');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `ref=${matches[0][1]}\n`);
+          JS
+      - name: Check out the exact paired Review Action
+        id: action_checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: 777genius/review-router
+          ref: ${{ steps.paired_action.outputs.ref }}
+          # Verify ancestry from the immutable handoff base as well as HEAD.
+          fetch-depth: 0
+          path: .paired/review-router-action
+          persist-credentials: false
+      - name: Install the paired Action's locked dependencies
+        id: action_install
+        env:
+          EXPECTED_PAIRED_ACTION_REF: ${{ steps.paired_action.outputs.ref }}
+        run: |
+          test "$(git -C .paired/review-router-action rev-parse HEAD)" = "$EXPECTED_PAIRED_ACTION_REF"
+          npm ci --ignore-scripts --prefix .paired/review-router-action
+      - name: Set up pinned Go for the paired OCR executable
+        id: go_setup
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        with:
+          go-version: "1.26.10"
+          cache: false
+      - name: Build and verify the exact paired OCR executable
+        id: ocr_build
+        working-directory: .paired/review-router-action
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          test "$(go env GOOS)/$(go env GOARCH)" = linux/amd64
+          tools/ocr/build.sh --out "$RUNNER_TEMP/reviewrouter-paired-ocr"
+          diff -u tools/ocr/qualifications/unified-model-routes-v3.manifest "$RUNNER_TEMP/reviewrouter-paired-ocr/MANIFEST"
+          node <<'JS'
+          const fs = require('node:fs');
+          const manifest = fs.readFileSync('tools/ocr/qualifications/unified-model-routes-v3.manifest', 'utf8');
+          const profiles = JSON.parse(fs.readFileSync('src/control-plane/review-agent-profiles.json', 'utf8'))
+            .filter((profile) => profile.profileRef === 'ocr-managed-v5');
+          const profile = profiles[0];
+          if (profiles.length !== 1 || profile.agentKind !== 'ocr' ||
+              profile.packageVersion !== manifest.match(/^release_version=(.+)$/m)?.[1] ||
+              profile.binarySha256 !== manifest.match(/^binary_sha256=([a-f0-9]{64})$/m)?.[1] ||
+              [...profile.modelTransports].sort().join(',') !== 'account_gateway,provider_api') {
+            throw new Error('paired_ocr_profile_receipt_mismatch');
+          }
+          JS
+      - name: Run the paired review lifecycle and actual production runner
+        id: paired
+        env:
+          REVIEW_ROUTER_REVIEW_INVESTIGATION_PAIRED_E2E: "1"
+          REVIEW_ROUTER_TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
+          REVIEW_ROUTER_ACTION_SOURCE_DIR: ${{ github.workspace }}/.paired/review-router-action
+          REVIEW_ROUTER_PAIRED_OCR_BINARY: ${{ runner.temp }}/reviewrouter-paired-ocr/opencodereview
+        run: |
+          pnpm exec vitest run scripts/review-investigation-paired-e2e/lifecycle-verification-paired.e2e.test.ts \
+            --maxWorkers=1 --no-file-parallelism --reporter=default --reporter=json \
+            --outputFile.json=tmp/accounts-reference-e2e/runs/unified-ocr-ui/paired-lifecycle-result.json
+      - name: Verify every paired lifecycle case executed
+        id: paired_receipt
+        run: node scripts/check-unified-ocr-results.ts paired tmp/accounts-reference-e2e/runs/unified-ocr-ui
+      - name: Record the actual post-run source and generated-file delta
+        id: custody_after
+        if: ${{ always() && steps.custody_before.outcome == 'success' }}
+        run: |
+          python3 "$RUNNER_TEMP/rr-ocr-full/source-binding.py" after
+      - name: Export actual owner receipts and bounded artifact manifest
+        id: evidence
+        if: always()
+        env:
+          PHASE_CALLER_FORMAT: ${{ steps.caller_format.outcome }}
+          PHASE_RR_CHECKOUT: ${{ steps.rr_checkout.outcome }}
+          PHASE_RR_NODE: ${{ steps.rr_node.outcome }}
+          PHASE_CUSTODY_BEFORE: ${{ steps.custody_before.outcome }}
+          PHASE_INSTALL: ${{ steps.install.outcome }}
+          PHASE_FIXTURE_FORMAT: ${{ steps.fixture_format.outcome }}
+          PHASE_VALIDATOR: ${{ steps.validator.outcome }}
+          PHASE_SHARED: ${{ steps.shared.outcome }}
+          PHASE_CHROMIUM: ${{ steps.chromium.outcome }}
+          PHASE_UI: ${{ steps.ui.outcome }}
+          PHASE_UI_RECEIPT: ${{ steps.ui_receipt.outcome }}
+          PHASE_PAIRED_ACTION: ${{ steps.paired_action.outcome }}
+          PHASE_ACTION_CHECKOUT: ${{ steps.action_checkout.outcome }}
+          PHASE_ACTION_INSTALL: ${{ steps.action_install.outcome }}
+          PHASE_GO_SETUP: ${{ steps.go_setup.outcome }}
+          PHASE_OCR_BUILD: ${{ steps.ocr_build.outcome }}
+          PHASE_PAIRED: ${{ steps.paired.outcome }}
+          PHASE_PAIRED_RECEIPT: ${{ steps.paired_receipt.outcome }}
+          PHASE_CUSTODY_AFTER: ${{ steps.custody_after.outcome }}
+        run: |
+          node --input-type=module - <<'JS'
+          import assert from "node:assert/strict";
+          import { createHash } from "node:crypto";
+          import { execFileSync } from "node:child_process";
+          import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+          import { join, relative } from "node:path";
+          const root = join(process.env.GITHUB_WORKSPACE, "tmp/accounts-reference-e2e/runs/unified-ocr-ui");
+          const evidence = join(process.env.RUNNER_TEMP, "rr-ocr-full");
+          const output = join(root, "qualification");
+          mkdirSync(output, { recursive: true });
+          const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
+          const meta = (bytes) => ({ bytes: bytes.length, sha256: hash(bytes), gitBlob: createHash("sha1").update("blob " + bytes.length + "\0").update(bytes).digest("hex") });
+          const issues = [];
+          const check = (name, fn) => { try { fn(); } catch (error) { issues.push(name + ": " + String(error)); } };
+          const phases = ["caller_format","rr_checkout","rr_node","custody_before","install","fixture_format","validator","shared","chromium","ui","ui_receipt","paired_action","action_checkout","action_install","go_setup","ocr_build","paired","paired_receipt","custody_after"];
+          const outcomes = Object.fromEntries(phases.map((name) => [name, process.env["PHASE_" + name.toUpperCase()] ?? "missing"]));
+          check("native phases", () => assert(Object.values(outcomes).every((value) => value === "success")));
+          for (const name of ["source-before.json", "source-after.json", "toolchain.json", "format-check.json", "format-audit.jsonl", "validator.log"]) {
+            if (existsSync(join(evidence, name))) copyFileSync(join(evidence, name), join(output, name));
+          }
+          if (existsSync(join(process.env.RUNNER_TEMP, "rr-ocr-helper-format.json"))) copyFileSync(join(process.env.RUNNER_TEMP, "rr-ocr-helper-format.json"), join(output, "caller-format.json"));
+          const reports = {};
+          for (const path of ["result.json", "runtime.json", "playwright-result.json", "paired-lifecycle-result.json", "boot-report.json", "qualification/source-before.json", "qualification/source-after.json", "qualification/caller-format.json", "qualification/toolchain.json", "qualification/format-check.json"]) {
+            check(path, () => {
+              const bytes = readFileSync(join(root, path));
+              assert(bytes.length <= 262144, "receipt exceeds bounded carrier");
+              reports[path] = { ...meta(bytes), value: JSON.parse(bytes.toString("utf8")) };
+            });
+          }
+          const value = (name) => reports[name]?.value;
+          check("source and caller receipt", () => {
+            for (const mode of ["before", "after"]) {
+              const source = value("qualification/source-" + mode + ".json");
+              assert.equal(source.consumerCommit, process.env.EXPECTED_REVISION);
+              assert.equal(source.consumerTree, "f0d65293b7bdcc1f2564fa8bd13734ccce34adc7");
+              assert.equal(source.qualificationCaller, process.env.GITHUB_SHA);
+              assert.equal(source.gitTreeLeaves, 5241);
+              assert.deepEqual(source.unexpectedTrackedChanges, []);
+              assert.deepEqual(source.unexpectedUntrackedPaths, []);
+            }
+            assert.equal(value("qualification/source-before.json").trackedSourceUnchanged, true);
+            assert.deepEqual(value("qualification/source-before.json").untrackedPaths, []);
+            assert.deepEqual(value("qualification/source-before.json").selectedBytePins, value("qualification/source-after.json").selectedBytePins);
+            assert.equal(value("qualification/caller-format.json").callerCommit, process.env.GITHUB_SHA);
+            assert.equal(value("qualification/caller-format.json").nativeFormat, "passed");
+            assert.equal(value("qualification/format-check.json").exitCode, 0);
+          });
+          let formatAudit = null;
+          check("native format audit", () => {
+            const bytes = readFileSync(join(output, "format-audit.jsonl"));
+            assert(bytes.length <= 65536);
+            const events = bytes.toString("utf8").trim().split("\n").map((line) => JSON.parse(line));
+            const guards = events.filter((row) => row.event === "guard-installed");
+            assert(guards.length > 0 && guards.every((row) => row.nodeVersion === "v24.21.0"));
+            assert(events.every((row) => ["guard-installed", "formatter-module"].includes(row.event)));
+            assert(events.some((row) => row.url?.includes("@prettier+plugin-oxc@0.2.4/")));
+            assert(events.some((row) => row.url?.includes("oxc-parser@0.158.0/")));
+            formatAudit = { ...meta(bytes), events };
+          });
+          let validator = null;
+          check("17 validator contracts", () => {
+            const bytes = readFileSync(join(output, "validator.log"));
+            assert(bytes.length <= 65536);
+            const content = bytes.toString("utf8").replace(/\u001b\[[0-9;?]*[A-Za-z]/gu, "");
+            assert(/\bTests\s+17 passed\s+\(17\)/u.test(content));
+            assert(/\bTest Files\s+1 passed\s+\(1\)/u.test(content));
+            validator = { ...meta(bytes), content, passed: 17, evidence: "Owning command terminal summary; no individual named JSON validator report." };
+          });
+          check("owning UI and paired gates", () => {
+            assert.equal(value("result.json").actualRevision, process.env.EXPECTED_REVISION);
+            assert.equal(value("runtime.json").revision, process.env.EXPECTED_REVISION);
+            assert.equal(value("result.json").tests.passed, 16);
+            assert.equal(value("paired-lifecycle-result.json").numPassedTests, 25);
+            assert.equal(value("paired-lifecycle-result.json").success, true);
+            // The unchanged owning ui/paired validator commands enforce the complete exact rosters.
+            assert.equal(outcomes.ui_receipt, "success");
+            assert.equal(outcomes.paired_receipt, "success");
+          });
+          let pairedBuild = null;
+          check("actual paired Action and native manifests", () => {
+            const action = join(process.env.GITHUB_WORKSPACE, ".paired/review-router-action");
+            const git = (...args) => execFileSync("git", ["-C", action, ...args], { encoding: "utf8" }).trim();
+            assert.equal(git("rev-parse", "HEAD"), "1ce5d0abc8300d024ec75c556df1ebbb41c3cbe7");
+            assert.equal(git("status", "--porcelain=v1", "--untracked-files=all"), "");
+            const expected = readFileSync(join(action, "tools/ocr/qualifications/unified-model-routes-v3.manifest"));
+            const actual = readFileSync(join(process.env.RUNNER_TEMP, "reviewrouter-paired-ocr/MANIFEST"));
+            assert(expected.length <= 16384 && actual.length <= 16384);
+            assert.deepEqual(actual, expected);
+            const binary = readFileSync(join(process.env.RUNNER_TEMP, "reviewrouter-paired-ocr/opencodereview"));
+            assert.equal(hash(binary), "9dd5f115747d24100f0767133a3288d268f3bc399675f5b826e7a867d101ee5c");
+            const go = execFileSync("go", ["version"], { encoding: "utf8" }).trim();
+            assert.equal(go, "go version go1.26.10 linux/amd64");
+            pairedBuild = { repository: "777genius/review-router", commit: git("rev-parse", "HEAD"), tree: git("rev-parse", "HEAD^{tree}"), cleanWorkingTree: true, go, expectedManifest: { ...meta(expected), content: expected.toString("utf8") }, actualManifest: { ...meta(actual), content: actual.toString("utf8") }, binary: meta(binary), profileParity: outcomes.ocr_build };
+            writeFileSync(join(output, "paired-build.json"), JSON.stringify(pairedBuild, null, 2) + "\n");
+          });
+          const qualified = issues.length === 0;
+          writeFileSync(join(output, "acceptance.json"), JSON.stringify({ qualified, issues }, null, 2) + "\n");
+          const manifestPath = "qualification/artifact-manifest.json";
+          const packetPath = "qualification/qualification-packet.json";
+          const files = [];
+          function walk(directory) {
+            for (const name of readdirSync(directory).sort()) {
+              const file = join(directory, name);
+              const stat = lstatSync(file);
+              assert(!stat.isSymbolicLink(), "artifact symlink");
+              if (stat.isDirectory()) { walk(file); continue; }
+              assert(stat.isFile(), "artifact non-regular output");
+              const path = relative(root, file).split("\\").join("/");
+              if ([manifestPath, packetPath].includes(path)) continue;
+              assert(stat.size <= 536870912, "single artifact file exceeds bound");
+              files.push({ path, ...meta(readFileSync(file)) });
+            }
+          }
+          walk(root);
+          assert(files.length <= 2048);
+          const manifest = { files, excludedSelfRecords: [manifestPath, packetPath] };
+          const manifestBytes = Buffer.from(JSON.stringify(manifest, null, 2) + "\n");
+          writeFileSync(join(root, manifestPath), manifestBytes);
+          const packet = {
+            kind: "rr-ocr-full-native-qualification-v1", qualified, issues,
+            caller: { repository: "agent-teams-ai/identity", commit: process.env.GITHUB_SHA, workflow: ".github/workflows/rr-ocr-full-qualification.yml", runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT },
+            consumer: { repository: "777genius/review-router-ai", commit: process.env.EXPECTED_REVISION, tree: "f0d65293b7bdcc1f2564fa8bd13734ccce34adc7", owningWorkflowBlob: "5ac000ed587671e6f69bebb3d99e61fed5750736" },
+            phaseOutcomes: outcomes, reports, formatAudit, validator, pairedBuild,
+            artifact: { manifestPath, manifest: { ...meta(manifestBytes), value: manifest }, packetPath, zipBytesRead: false, pngBytesReadOrViewed: false },
+            scope: "Unchanged owning OCR commands: 17 validator contracts, 16 browser cases and 25 paired lifecycle cases. No parser-unit rerun. Ordinary RR checks and merge requirements remain mandatory.",
+            sourceScope: "Caller and consumer are distinct. UI sourceDelta is its selected-path initial diff; final observed tracked tree/native-generated next-env.d.ts changes are separate. No complete per-file working-tree byte census is claimed.",
+            cleanupScope: "Owning fixture finally blocks run before UI receipts. GitHub service teardown is after export and requires terminal job-log review.",
+            limits: "Controlled local Gateway and synthetic GitHub/OIDC observations, not production or external-broker proof. ZIP/PNG retrieval and visual review remain separate."
+          };
+          const bytes = Buffer.from(JSON.stringify(packet, null, 2) + "\n");
+          assert(bytes.length <= 1048576, "bounded JSON carrier exceeded");
+          writeFileSync(join(root, packetPath), bytes);
+          const encoded = bytes.toString("base64");
+          const width = 4096;
+          const chunks = Math.ceil(encoded.length / width);
+          console.log("RR_OCR_FULL_PACKET_HEADER " + JSON.stringify({ ...meta(bytes), chunks, qualified, callerCommit: process.env.GITHUB_SHA, consumerCommit: process.env.EXPECTED_REVISION, consumerTree: packet.consumer.tree }));
+          for (let index = 0; index < chunks; index++) console.log("RR_OCR_FULL_PACKET_CHUNK " + index + " " + encoded.slice(index * width, (index + 1) * width));
+          console.log("RR_OCR_FULL_PACKET_END " + hash(bytes));
+          JS
+      - name: Require complete native OCR qualification
+        id: acceptance
+        if: always()
+        run: |
+          node --input-type=module - <<'JS'
+          import assert from "node:assert/strict";
+          import { readFileSync } from "node:fs";
+          const receipt = JSON.parse(readFileSync("tmp/accounts-reference-e2e/runs/unified-ocr-ui/qualification/acceptance.json", "utf8"));
+          assert.equal(receipt.qualified, true, JSON.stringify(receipt.issues));
+          JS
+      - name: Preserve screenshots, traces and bounded fixture diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rr-ocr-full-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tmp/accounts-reference-e2e/runs/unified-ocr-ui/
+          if-no-files-found: warn
+          retention-days: 7
