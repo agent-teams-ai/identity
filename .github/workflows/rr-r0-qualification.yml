@@ -20,7 +20,7 @@ jobs:
     if: ${{ github.repository == 'agent-teams-ai/identity' }}
     name: Native conflict runtime build and parity
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 75
     steps:
       - name: Check out the exact reviewed source input
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,8 +64,8 @@ jobs:
           import time
           from pathlib import Path
           
-          INPUT_JSON = r'''{"schema":"rr-native-conflict-bundle-input/v1","sourceRepository":"777genius/review-router-ai","sourceCommit":"0d1cf248ff96fc78db88487f9c9c998695aad111","sourceTree":"bb63147a3494e6b963746bf2e8a460a83153bfc5","sourceCount":5370,"sourceParents":["cd615a0e0c04588d3c33314d0748c9374bff1138"],"rawCommitBytes":278,"rawCommitSha256":"067cbe8fbf125202280b16451536940a6b34de3a31c05daff5a98ea0a3402cdf","before":{"path":"action-dist/conflict-runtime.cjs","mode":"100644","bytes":657912,"gitBlobSha":"d2a53e90ff0e6492429a55b9d83f7f272e4b095c","sha256":"0c0e08e97baf036d5008d5ba0a468d3a7296bcf49412095f2f7d9439b0fbae2a"},"owningFiles":{"package.json":"f7b73e8313d0c01e934c25ef1fe57599cb4931ef","pnpm-lock.yaml":"00f60e4b620b98a61abf20cc997871e091e00a01","pnpm-workspace.yaml":"24c936b686278cb7b28f14b81c79e1d1297b636e","scripts/build-conflict-runtime.ts":"ec0db2ee536a0f7159f50328429b266c3ec8b85a","scripts/check-codex-rotating-action-artifact.mjs":"43e10185f1a97330c58d3521e933d7ef3afa45f9","scripts/lib/codex-rotating-action-build.ts":"403759026849576b5a3f4533246dedaad5de2c49","scripts/tsconfig/tsconfig.action-build.json":"c5dfc0b6b5589d32a0f0255d0fcd0ae9632a6905","scripts/local-checks/compiler-cli.ts":"f2efaf85ec75a659283d8960871724a9724ee3e4","scripts/local-checks/native/package.json":"5595f2bea88f5bb5e01c0f3f2978db964270a3d5","scripts/prepare-pinned-subscription-runtime.ts":"6b58f2cf1bc98e713c0f432c0eb1d3f66767f0fc","action-dist/index.cjs":"06097dde0b209968e2a95bea050bafd8362eb348","action.yml":"c7cc098bacdacdead6427b906f1a6abe4b827a40"},"lockInputs":{"pnpm-lock.yaml":{"path":"pnpm-lock.yaml","mode":"100644","bytes":463883,"gitBlobSha":"00f60e4b620b98a61abf20cc997871e091e00a01","sha256":"8439270009412c4b2e8f6077966cec23215b1b1548116dba14ce3c6aaa173ed1"},"scripts/accounts-reference-e2e/pnpm-lock.yaml":{"path":"scripts/accounts-reference-e2e/pnpm-lock.yaml","mode":"100644","bytes":49101,"gitBlobSha":"b61d26f90c31b466452aab5ab48d370a4d5c284e","sha256":"b22e4d4fc57061191ba487af2c780191d0ed6d65b3c7008dd21dd10ec59169ce"},"scripts/identity-r0-e2e/pnpm-lock.yaml":{"path":"scripts/identity-r0-e2e/pnpm-lock.yaml","mode":"100644","bytes":47798,"gitBlobSha":"80f9b79ca34e738b56cf6bfa10dfecc65f9edbcd","sha256":"934e20c5dbb372bc9dbf65f1006519bb610d54a02d36cf34d025ce04fe6e668e"},"scripts/local-checks/native/pnpm-lock.yaml":{"path":"scripts/local-checks/native/pnpm-lock.yaml","mode":"100644","bytes":7578,"gitBlobSha":"3b2f4766ba7b019a5e88f94d0fdf7a383028de0e","sha256":"cb1892cc3de13311ca5e3d26f775bb454b4f126f6d3d29ae57928826d42a136d"},"scripts/review-skills-tooling/pnpm-lock.yaml":{"path":"scripts/review-skills-tooling/pnpm-lock.yaml","mode":"100644","bytes":27629,"gitBlobSha":"9153779668b4a962b1b027de81b77f1f0390b10a","sha256":"b0316c5023e4fc350133ba3196f14fd75b0ed8921cf7060a80933a3d95029772"}}}'''
-          INPUT_SHA256 = "832cf885f0cb4d1a49a0029e274d79085109da4332d1a0400af47785b7338c1b"
+          INPUT_JSON = r'''{"schema":"rr-native-conflict-bundle-input/v1","sourceRepository":"777genius/review-router-ai","sourceCommit":"0d1cf248ff96fc78db88487f9c9c998695aad111","sourceTree":"bb63147a3494e6b963746bf2e8a460a83153bfc5","sourceCount":5370,"sourceParents":["cd615a0e0c04588d3c33314d0748c9374bff1138"],"rawCommitBytes":278,"rawCommitSha256":"067cbe8fbf125202280b16451536940a6b34de3a31c05daff5a98ea0a3402cdf","before":{"path":"action-dist/conflict-runtime.cjs","mode":"100644","bytes":657912,"gitBlobSha":"d2a53e90ff0e6492429a55b9d83f7f272e4b095c","sha256":"0c0e08e97baf036d5008d5ba0a468d3a7296bcf49412095f2f7d9439b0fbae2a"},"owningFiles":{"package.json":"f7b73e8313d0c01e934c25ef1fe57599cb4931ef","pnpm-lock.yaml":"00f60e4b620b98a61abf20cc997871e091e00a01","pnpm-workspace.yaml":"24c936b686278cb7b28f14b81c79e1d1297b636e","scripts/build-conflict-runtime.ts":"ec0db2ee536a0f7159f50328429b266c3ec8b85a","scripts/check-codex-rotating-action-artifact.mjs":"43e10185f1a97330c58d3521e933d7ef3afa45f9","scripts/lib/codex-rotating-action-build.ts":"403759026849576b5a3f4533246dedaad5de2c49","scripts/tsconfig/tsconfig.action-build.json":"c5dfc0b6b5589d32a0f0255d0fcd0ae9632a6905","scripts/local-checks/compiler-cli.ts":"f2efaf85ec75a659283d8960871724a9724ee3e4","scripts/local-checks/native/package.json":"5595f2bea88f5bb5e01c0f3f2978db964270a3d5","scripts/prepare-pinned-subscription-runtime.ts":"6b58f2cf1bc98e713c0f432c0eb1d3f66767f0fc","action-dist/index.cjs":"06097dde0b209968e2a95bea050bafd8362eb348","action.yml":"c7cc098bacdacdead6427b906f1a6abe4b827a40","scripts/generate-prisma-offline.mjs":"e21c0e8814a29497af893b91e189677a88be00ee","packages/platform/db/prisma.config.ts":"c14194c1a1b377e4ed36d8ffe3439902d2653105","packages/platform/db/prisma/schema.prisma":"fde212d8b7f96244cb7f6d9f1ee540d3e460d1d4"},"lockInputs":{"pnpm-lock.yaml":{"path":"pnpm-lock.yaml","mode":"100644","bytes":463883,"gitBlobSha":"00f60e4b620b98a61abf20cc997871e091e00a01","sha256":"8439270009412c4b2e8f6077966cec23215b1b1548116dba14ce3c6aaa173ed1"},"scripts/accounts-reference-e2e/pnpm-lock.yaml":{"path":"scripts/accounts-reference-e2e/pnpm-lock.yaml","mode":"100644","bytes":49101,"gitBlobSha":"b61d26f90c31b466452aab5ab48d370a4d5c284e","sha256":"b22e4d4fc57061191ba487af2c780191d0ed6d65b3c7008dd21dd10ec59169ce"},"scripts/identity-r0-e2e/pnpm-lock.yaml":{"path":"scripts/identity-r0-e2e/pnpm-lock.yaml","mode":"100644","bytes":47798,"gitBlobSha":"80f9b79ca34e738b56cf6bfa10dfecc65f9edbcd","sha256":"934e20c5dbb372bc9dbf65f1006519bb610d54a02d36cf34d025ce04fe6e668e"},"scripts/local-checks/native/pnpm-lock.yaml":{"path":"scripts/local-checks/native/pnpm-lock.yaml","mode":"100644","bytes":7578,"gitBlobSha":"3b2f4766ba7b019a5e88f94d0fdf7a383028de0e","sha256":"cb1892cc3de13311ca5e3d26f775bb454b4f126f6d3d29ae57928826d42a136d"},"scripts/review-skills-tooling/pnpm-lock.yaml":{"path":"scripts/review-skills-tooling/pnpm-lock.yaml","mode":"100644","bytes":27629,"gitBlobSha":"9153779668b4a962b1b027de81b77f1f0390b10a","sha256":"b0316c5023e4fc350133ba3196f14fd75b0ed8921cf7060a80933a3d95029772"}}}'''
+          INPUT_SHA256 = "b57dbe04e34bb5317e73945de50def10fdf9ba55f27719bece8a3871ee3db33d"
           SOURCE_REVISION = "0d1cf248ff96fc78db88487f9c9c998695aad111"
           SOURCE_TREE = "bb63147a3494e6b963746bf2e8a460a83153bfc5"
           SOURCE_COUNT = 5370
@@ -305,7 +305,7 @@ jobs:
               print("RR_CONFLICT_BUNDLE_PHASE=" + json.dumps(
                   {"name": name, **facts}, separators=(",", ":")), flush=True)
               if facts["exitCode"] != 0 and name in {
-                  "conflict-runtime-build", "conflict-runtime-parity", "owning-action-artifact-smoke",
+                  "prisma-offline-generation", "conflict-runtime-build", "conflict-runtime-parity", "owning-action-artifact-smoke",
               }:
                   item["publicSourceDiagnostic"] = data[:16384].decode("utf-8", errors="ignore")
               current = verify_source([OUTPUT_PATH] if name in {
@@ -405,12 +405,14 @@ jobs:
               phase("native-compiler-install", [pnpm, "install", "--ignore-workspace", "--frozen-lockfile",
                     "--ignore-scripts"], 600, root / "scripts/local-checks/native")
               phase("subscription-runtime-prepare", [pnpm, "subscription-runtime:prepare"], 600)
-              phase("esbuild-native", [pnpm, "rebuild", "esbuild"], 120)
+              phase("prisma-native-engines", [pnpm, "rebuild", "@prisma/engines", "prisma", "esbuild"], 600)
+              phase("prisma-offline-generation", [pnpm, "run", "db:generate:offline"], 180)
               _, written = phase("conflict-runtime-build", ["node", "scripts/build-conflict-runtime.ts"], 120)
               phase("conflict-runtime-parity", ["node", "scripts/build-conflict-runtime.ts", "--check"], 120)
               phase("owning-action-artifact-smoke", [pnpm, "action:artifact:check:smoke"], 600)
               expected_phases = ["node-version", "pnpm-version", "frozen-install", "native-compiler-install",
-                                 "subscription-runtime-prepare", "esbuild-native", "conflict-runtime-build", "conflict-runtime-parity",
+                                 "subscription-runtime-prepare", "prisma-native-engines", "prisma-offline-generation",
+                                 "conflict-runtime-build", "conflict-runtime-parity",
                                  "owning-action-artifact-smoke"]
               need([item["name"] for item in phases] == expected_phases, "exact-native-bundle-phases")
               current = verify_source([OUTPUT_PATH])
