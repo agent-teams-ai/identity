@@ -1,8 +1,8 @@
-# This job qualifies the seven remaining comment and documentation files on
+# This job qualifies the six remaining comment and documentation files on
 # the exact already-verified runtime source. The owning make fmt, fmt-check and
 # check-docs commands provide the required precommit evidence. Every other tracked
 # byte and mode, including Ent/Wire and dependency inputs, stays immutable.
-# Source-reviewed; enabled only on the existing qualification branch.
+# Root owns publication on the existing qualification branch after source review.
 name: GetTok residual formatting and documentation qualification
 
 on:
@@ -27,22 +27,22 @@ jobs:
       GOWORK: "off"
       GOMAXPROCS: "2"
       GOFLAGS: -p=2 -mod=readonly
-      SOURCE_BLOB: 10c50346c28eb88505afd5c784b779ef25307727
-      SOURCE_BYTES: "112804"
-      SOURCE_SHA256: 0db1d0413ed4ebc8af2bd7f7212caf3133a229da12ae02bdfc5167bb77369448
-      SOURCE_MANIFEST_SHA256: 7ef3e0f18282a02d6dfae9d4140aae85b29d5164ec9b2c678d9cfc0eed14a935
-      GETTOK_PARENT: 2925298b4e56b8eae6e2197e1e93adf043187867
-      GETTOK_PARENT_TREE: 02ac12f9278a0fd7f8220efa2ecc8353ae9af766
-      GETTOK_INPUT_TREE: 29faada6daf90deb837b5ba9a9f375081ec347cc
+      SOURCE_BLOB: 4fb7a0e10a3412576d766dc4bfb55ed747394288
+      SOURCE_BYTES: "105146"
+      SOURCE_SHA256: 604d238319a94927f38219e88a54df4e630700a63057e7245554212fa5096fe0
+      SOURCE_MANIFEST_SHA256: 18c8453ab6d68f801a417b8396e2469583cb3350a9c1753008d6f4717edf7ec5
+      GETTOK_PARENT: 5140a2be1014043bcfa6597b7d7764521d6a1032
+      GETTOK_PARENT_TREE: 29faada6daf90deb837b5ba9a9f375081ec347cc
+      GETTOK_INPUT_TREE: 507f38f0abbdb231776bed8994a5856457624413
     steps:
       - name: Check out the exact qualified runtime source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: get-tok/get-tok
-          ref: 2925298b4e56b8eae6e2197e1e93adf043187867
+          ref: 5140a2be1014043bcfa6597b7d7764521d6a1032
           path: gettok
           persist-credentials: false
-      - name: Verify all source bytes and apply only the seven reviewed refinements
+      - name: Verify all source bytes and apply only the six reviewed refinements
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -117,13 +117,12 @@ jobs:
               return result
 
           ALLOWED = (
-              "backend/internal/plugin/grant.go",
-              "backend/internal/plugin/grant_test.go",
-              "backend/internal/plugin/host_queries.go",
-              "backend/internal/plugin/httpapi/proxy_test.go",
-              "docs/architecture/plugin_system.md",
-              "docs/operations/upgrade_notes.md",
+              "backend/tests/integration/migrations/gettok_upstream_scenario_integration_test.go",
+              "docs/operations/deployment_and_migrations.md",
+              "docs/operations/development_workflow.md",
+              "gettok/check_fork.py",
               "gettok/fork-boundary.json",
+              "gettok/test_check_fork.py",
           )
 
           assert git_bytes("rev-parse", "HEAD").decode().strip() == os.environ["GETTOK_PARENT"]
@@ -162,8 +161,8 @@ jobs:
           assert manifest["parent"] == os.environ["GETTOK_PARENT"]
           assert manifest["parentTree"] == os.environ["GETTOK_PARENT_TREE"]
           assert manifest["tree"] == os.environ["GETTOK_INPUT_TREE"]
-          assert manifest["leafCount"] == 8475 and manifest["declaredFileCount"] == 7
-          assert manifest["immutableLeavesOutsideDeclared"] == 8468
+          assert manifest["leafCount"] == 8475 and manifest["declaredFileCount"] == 6
+          assert manifest["immutableLeavesOutsideDeclared"] == 8469
           assert tuple(row["path"] for row in manifest["paths"]) == ALLOWED
           assert tuple(row["path"] for row in source["files"]) == ALLOWED
           assert manifest["scope"]["nativeCommands"] == ["make fmt", "make fmt-check", "make check-docs"]
@@ -190,11 +189,11 @@ jobs:
           (evidence / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
           inputs = {"schema": "gettok-residual-format-inputs/v1", "parent": manifest["parent"],
                     "parentTree": manifest["parentTree"], "inputTree": manifest["tree"],
-                    "leafCount": 8475, "immutableLeavesOutsideDeclared": 8468,
+                    "leafCount": 8475, "immutableLeavesOutsideDeclared": 8469,
                     "original": original, "submittedReplacements": [row for row in submitted if row["path"] in ALLOWED]}
           (evidence / "source-inputs.json").write_text(json.dumps(inputs, ensure_ascii=False, separators=(",", ":")) + "\n")
           print(json.dumps({"sourceVerified": True, "parent": manifest["parent"], "inputTree": manifest["tree"],
-                            "leaves": 8475, "declared": list(ALLOWED), "immutableLeaves": 8468}))
+                            "leaves": 8475, "declared": list(ALLOWED), "immutableLeaves": 8469}))
           PY
       - name: Install the canonical Go toolchain
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -487,13 +486,12 @@ jobs:
               return result
 
           ALLOWED = (
-              "backend/internal/plugin/grant.go",
-              "backend/internal/plugin/grant_test.go",
-              "backend/internal/plugin/host_queries.go",
-              "backend/internal/plugin/httpapi/proxy_test.go",
-              "docs/architecture/plugin_system.md",
-              "docs/operations/upgrade_notes.md",
+              "backend/tests/integration/migrations/gettok_upstream_scenario_integration_test.go",
+              "docs/operations/deployment_and_migrations.md",
+              "docs/operations/development_workflow.md",
+              "gettok/check_fork.py",
               "gettok/fork-boundary.json",
+              "gettok/test_check_fork.py",
           )
 
           manifest = json.loads((source_dir / "manifest.json").read_text())
@@ -551,13 +549,13 @@ jobs:
               changed_from_parent = sorted(filter(None, git_bytes("diff", "--name-only", "-z", manifest["parent"], tree).decode().split("\0")))
               changed_from_input = sorted(filter(None, git_bytes("diff", "--name-only", "-z", manifest["tree"], tree).decode().split("\0")))
               inspection_stage = "allowed-paths"
-              assert set(changed_from_parent) <= set(ALLOWED), "changed path outside the seven reviewed files"
-              assert set(changed_from_input) <= set(ALLOWED), "native change outside the seven reviewed files"
+              assert set(changed_from_parent) <= set(ALLOWED), "changed path outside the six reviewed files"
+              assert set(changed_from_input) <= set(ALLOWED), "native change outside the six reviewed files"
               inspection_stage = "source-modes"
               assert all(row["mode"] == original[row["path"]]["mode"] for row in observed), "tracked source mode changed"
               inspection_stage = "immutable-source"
               outside_unchanged = all(row == original[row["path"]] for row in observed if row["path"] not in ALLOWED)
-              assert outside_unchanged and sum(row["path"] not in ALLOWED for row in observed) == 8468
+              assert outside_unchanged and sum(row["path"] not in ALLOWED for row in observed) == 8469
               inspection_stage = "diff-check"
               check = subprocess.run(["git", "diff", "--check", manifest["parent"], tree], cwd=root, capture_output=True)
               if check.returncode != 0:
@@ -602,7 +600,7 @@ jobs:
                           "expectedLeaves": 8475, "observedLeaves": len(observed),
                           "declaredPaths": list(ALLOWED), "observedReplacements": [row for row in observed if row["path"] in ALLOWED],
                           "changedFromParent": changed_from_parent, "changedFromInput": changed_from_input,
-                          "immutableLeavesOutsideDeclared": 8468, "outsideDeclaredByteAndModeExact": outside_unchanged,
+                          "immutableLeavesOutsideDeclared": 8469, "outsideDeclaredByteAndModeExact": outside_unchanged,
                           "allTrackedModesUnchanged": len(observed) == 8475 and all(
                               row["mode"] == original[row["path"]]["mode"] for row in observed),
                           "observedInventorySha256": hashlib.sha256(
@@ -635,7 +633,7 @@ jobs:
           closed_output_set = actual_outputs == expected_outputs
           if not closed_output_set:
               violations.append({"code": "output-file-set-incomplete"})
-          qualified = (native_valid and not violations and closed_output_set and len(copied) == 7 and
+          qualified = (native_valid and not violations and closed_output_set and len(copied) == 6 and
                        outside_unchanged and len(observed) == 8475 and os.environ["NATIVE_OUTCOME"] == "success")
           outputs = []
           for name in sorted(actual_outputs):
@@ -651,7 +649,7 @@ jobs:
                          "runId": int(os.environ["GITHUB_RUN_ID"]), "attempt": int(os.environ["GITHUB_RUN_ATTEMPT"])},
               "qualified": qualified, "nativeOutcome": os.environ["NATIVE_OUTCOME"], "nativeCapturesValid": native_valid,
               "closedOutputSet": closed_output_set, "scopeViolations": violations, "files": copied, "outputs": outputs,
-              "scope": "Owning make fmt, make fmt-check and make check-docs on seven residual comment/documentation files. All other 8468 tracked blobs and modes, including Ent/Wire outputs and module/lock inputs, remain identical to the exact 292 parent.",
+              "scope": "Owning make fmt, make fmt-check and make check-docs on six residual comment/documentation files. All other 8469 tracked blobs and modes, including Ent/Wire outputs and module/lock inputs, remain identical to the exact 5140 parent.",
               "generatorsRun": False, "productTestsRun": False, "moduleUpgradeRun": False, "securityScanRun": False,
               "priorRuntimeSource": manifest["scope"]["priorRuntimeSource"],
               "priorRuntimeRun": manifest["scope"]["priorRuntimeRun"],
@@ -690,7 +688,7 @@ jobs:
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: gettok-residual-format-2925298b
+          name: gettok-residual-format-5140a2be
           path: ${{ runner.temp }}/gettok-format-evidence
           if-no-files-found: error
           include-hidden-files: true
@@ -716,6 +714,6 @@ jobs:
           assert record["qualified"] is True and record["closedOutputSet"] is True
           assert record["nativeCapturesValid"] is True and record["scopeViolations"] == []
           assert record["parent"] == os.environ["GETTOK_PARENT"] and record["inputTree"] == os.environ["GETTOK_INPUT_TREE"]
-          assert record["leafCount"] == 8475 and len(record["files"]) == 7 and len(record["outputs"]) == 14
-          print("Complete owning formatting and documentation qualification passed for the seven reviewed files")
+          assert record["leafCount"] == 8475 and len(record["files"]) == 6 and len(record["outputs"]) == 13
+          print("Complete owning formatting and documentation qualification passed for the six reviewed files")
           PY
