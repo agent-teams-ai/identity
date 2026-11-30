@@ -852,7 +852,8 @@ jobs:
               if name in {"prisma-schema-format", "prisma-schema-validate"}:
                   # Existing schema-only validation configuration; neither command connects to PostgreSQL.
                   phase_environment["DATABASE_URL"] = "postgresql://postgres:postgres@127.0.0.1:5432/postgres?schema=public"
-              data, facts = capture_command(command, root, budget, phase_environment)
+              phase_directory = producer if name in {"producer-pnpm-version", "producer-frozen-install"} else root
+              data, facts = capture_command(command, phase_directory, budget, phase_environment)
               (temporary / ("rr-scoped-" + name + ".log")).write_bytes(data)
               item = {"name": name, "command": command, "durationMs": round((time.monotonic() - started) * 1000),
                       "capture": facts, "capturedOutputSha256": digest(data)}
