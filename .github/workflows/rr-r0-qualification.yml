@@ -1,5 +1,5 @@
-# Format the thirteen reviewed files and lint the ten corrected source paths.
-name: Review Router GitLab source formatting and lint
+# Rebuild the sole stale conflict runtime through its existing native owner.
+name: Review Router conflict runtime source parity
 
 on:
   push:
@@ -16,51 +16,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  format-gitlab-source:
+  build-conflict-runtime:
     if: ${{ github.repository == 'agent-teams-ai/identity' }}
-    name: Native source group ${{ matrix.id }}
+    name: Native conflict runtime build and parity
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - id: prettier-01
-            kind: prettier
+    timeout-minutes: 65
     steps:
       - name: Check out the exact reviewed source input
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 777genius/review-router-ai
-          ref: cd615a0e0c04588d3c33314d0748c9374bff1138
+          ref: 0d1cf248ff96fc78db88487f9c9c998695aad111
           path: review-router
           persist-credentials: false
           show-progress: false
       - name: Install the exact owning Node runtime
-        if: matrix.kind != 'python-syntax'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 26.11.1
           check-latest: false
       - name: Install the exact owning package manager
-        if: matrix.kind != 'python-syntax'
-        id: format-pnpm
+        id: bundle-pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.28.7
           package_json_file: review-router/package.json
-          dest: ~/rr-format-group-pnpm
+          dest: ~/rr-conflict-bundle-pnpm
           run_install: false
-      - name: Qualify only the selected source group and emit bounded bytes
+      - name: Build the sole stale bundle and verify owning parity
         env:
-          FORMAT_GROUP_ID: ${{ matrix.id }}
-          FORMAT_GROUP_PNPM: ${{ steps.format-pnpm.outputs.bin_dest }}/pnpm
+          BUNDLE_PNPM: ${{ steps.bundle-pnpm.outputs.bin_dest }}/pnpm
         shell: bash
         run: |
           set -euo pipefail
           python3 -I - <<'PY'
-          # Only reviewed formatting and targeted ESLint; no product runtime, unit, PG or browser execution.
-          import ast
+          # Native source build only. No product services, credentials, unit, PG or browser execution.
           import base64
           import hashlib
           import json
@@ -74,32 +64,22 @@ jobs:
           import time
           from pathlib import Path
           
-          SOURCE_REVISION = "cd615a0e0c04588d3c33314d0748c9374bff1138"
-          SOURCE_TREE = "89a34d81d55678d8dde19f46d233481312b036d8"
+          INPUT_JSON = r'''{"schema":"rr-native-conflict-bundle-input/v1","sourceRepository":"777genius/review-router-ai","sourceCommit":"0d1cf248ff96fc78db88487f9c9c998695aad111","sourceTree":"bb63147a3494e6b963746bf2e8a460a83153bfc5","sourceCount":5370,"sourceParents":["cd615a0e0c04588d3c33314d0748c9374bff1138"],"rawCommitBytes":278,"rawCommitSha256":"067cbe8fbf125202280b16451536940a6b34de3a31c05daff5a98ea0a3402cdf","before":{"path":"action-dist/conflict-runtime.cjs","mode":"100644","bytes":657912,"gitBlobSha":"d2a53e90ff0e6492429a55b9d83f7f272e4b095c","sha256":"0c0e08e97baf036d5008d5ba0a468d3a7296bcf49412095f2f7d9439b0fbae2a"},"owningFiles":{"package.json":"f7b73e8313d0c01e934c25ef1fe57599cb4931ef","pnpm-lock.yaml":"00f60e4b620b98a61abf20cc997871e091e00a01","pnpm-workspace.yaml":"24c936b686278cb7b28f14b81c79e1d1297b636e","scripts/build-conflict-runtime.ts":"ec0db2ee536a0f7159f50328429b266c3ec8b85a","scripts/check-codex-rotating-action-artifact.mjs":"43e10185f1a97330c58d3521e933d7ef3afa45f9","scripts/lib/codex-rotating-action-build.ts":"403759026849576b5a3f4533246dedaad5de2c49","scripts/tsconfig/tsconfig.action-build.json":"c5dfc0b6b5589d32a0f0255d0fcd0ae9632a6905","scripts/local-checks/compiler-cli.ts":"f2efaf85ec75a659283d8960871724a9724ee3e4","scripts/local-checks/native/package.json":"5595f2bea88f5bb5e01c0f3f2978db964270a3d5","scripts/prepare-pinned-subscription-runtime.ts":"6b58f2cf1bc98e713c0f432c0eb1d3f66767f0fc","action-dist/index.cjs":"06097dde0b209968e2a95bea050bafd8362eb348","action.yml":"c7cc098bacdacdead6427b906f1a6abe4b827a40"},"lockInputs":{"pnpm-lock.yaml":{"path":"pnpm-lock.yaml","mode":"100644","bytes":463883,"gitBlobSha":"00f60e4b620b98a61abf20cc997871e091e00a01","sha256":"8439270009412c4b2e8f6077966cec23215b1b1548116dba14ce3c6aaa173ed1"},"scripts/accounts-reference-e2e/pnpm-lock.yaml":{"path":"scripts/accounts-reference-e2e/pnpm-lock.yaml","mode":"100644","bytes":49101,"gitBlobSha":"b61d26f90c31b466452aab5ab48d370a4d5c284e","sha256":"b22e4d4fc57061191ba487af2c780191d0ed6d65b3c7008dd21dd10ec59169ce"},"scripts/identity-r0-e2e/pnpm-lock.yaml":{"path":"scripts/identity-r0-e2e/pnpm-lock.yaml","mode":"100644","bytes":47798,"gitBlobSha":"80f9b79ca34e738b56cf6bfa10dfecc65f9edbcd","sha256":"934e20c5dbb372bc9dbf65f1006519bb610d54a02d36cf34d025ce04fe6e668e"},"scripts/local-checks/native/pnpm-lock.yaml":{"path":"scripts/local-checks/native/pnpm-lock.yaml","mode":"100644","bytes":7578,"gitBlobSha":"3b2f4766ba7b019a5e88f94d0fdf7a383028de0e","sha256":"cb1892cc3de13311ca5e3d26f775bb454b4f126f6d3d29ae57928826d42a136d"},"scripts/review-skills-tooling/pnpm-lock.yaml":{"path":"scripts/review-skills-tooling/pnpm-lock.yaml","mode":"100644","bytes":27629,"gitBlobSha":"9153779668b4a962b1b027de81b77f1f0390b10a","sha256":"b0316c5023e4fc350133ba3196f14fd75b0ed8921cf7060a80933a3d95029772"}}}'''
+          INPUT_SHA256 = "832cf885f0cb4d1a49a0029e274d79085109da4332d1a0400af47785b7338c1b"
+          SOURCE_REVISION = "0d1cf248ff96fc78db88487f9c9c998695aad111"
+          SOURCE_TREE = "bb63147a3494e6b963746bf2e8a460a83153bfc5"
           SOURCE_COUNT = 5370
-          SOURCE_PARENTS_JSON = r'''["2c83c59d2cc47dbff80286b1cd5d58a25e7cfb21"]'''
-          CONFIG_BLOBS_JSON = r'''{"package.json":"f7b73e8313d0c01e934c25ef1fe57599cb4931ef","pnpm-workspace.yaml":"24c936b686278cb7b28f14b81c79e1d1297b636e","packages/platform/db/package.json":"60917361742baf76d129f85ef4f0152d3489f383","packages/platform/db/prisma.config.ts":"c14194c1a1b377e4ed36d8ffe3439902d2653105",".prettierrc.json":"193224fbd182f98ba39e8b8079519f46a5737c3c",".prettierignore":"f9b35e8e5708584c5bbc09476dbf103d56dbe81b","scripts/local-checks/lint-format-native-load-guard.ts":"69c0cf5f23c9d8b238b85f6eb2428dd497885be8","scripts/local-checks/lint-format-native.ts":"8cb92e4fefa82d80229bd1580b68baf994b67065","eslint.config.mjs":"58e696ac55945cf3475bb0a5ae9f537ffbda822d"}'''
-          LOCK_INPUTS_JSON = r'''{"pnpm-lock.yaml":{"path":"pnpm-lock.yaml","mode":"100644","bytes":463883,"gitBlobSha":"00f60e4b620b98a61abf20cc997871e091e00a01","sha256":"8439270009412c4b2e8f6077966cec23215b1b1548116dba14ce3c6aaa173ed1"},"scripts/accounts-reference-e2e/pnpm-lock.yaml":{"path":"scripts/accounts-reference-e2e/pnpm-lock.yaml","mode":"100644","gitBlobSha":"b61d26f90c31b466452aab5ab48d370a4d5c284e","sha256":"b22e4d4fc57061191ba487af2c780191d0ed6d65b3c7008dd21dd10ec59169ce","bytes":49101},"scripts/identity-r0-e2e/pnpm-lock.yaml":{"path":"scripts/identity-r0-e2e/pnpm-lock.yaml","mode":"100644","bytes":47798,"gitBlobSha":"80f9b79ca34e738b56cf6bfa10dfecc65f9edbcd","sha256":"934e20c5dbb372bc9dbf65f1006519bb610d54a02d36cf34d025ce04fe6e668e"},"scripts/local-checks/native/pnpm-lock.yaml":{"path":"scripts/local-checks/native/pnpm-lock.yaml","mode":"100644","gitBlobSha":"3b2f4766ba7b019a5e88f94d0fdf7a383028de0e","sha256":"cb1892cc3de13311ca5e3d26f775bb454b4f126f6d3d29ae57928826d42a136d","bytes":7578},"scripts/review-skills-tooling/pnpm-lock.yaml":{"path":"scripts/review-skills-tooling/pnpm-lock.yaml","mode":"100644","gitBlobSha":"9153779668b4a962b1b027de81b77f1f0390b10a","sha256":"b0316c5023e4fc350133ba3196f14fd75b0ed8921cf7060a80933a3d95029772","bytes":27629}}'''
-          SCHEMA_DECLARATIONS_JSON = r'''[["datasource","db"],["enum","ActionProviderHealth"],["enum","ConflictReviewAttemptStatus"],["enum","ConflictReviewPostingIntentStatus"],["enum","GitHubInstallationStatus"],["enum","GitLabInstallationStatus"],["enum","HostedCodexAccountState"],["enum","HostedCodexCommentTokenMintPurpose"],["enum","HostedCodexCommentTokenMintState"],["enum","HostedCodexDeviceLoginStatus"],["enum","HostedCodexGenerationReceiptKind"],["enum","HostedCodexInvocationGrantStatus"],["enum","HostedCodexPoolStatus"],["enum","HostedCodexRelayRequestStatus"],["enum","HostedCodexRepositoryBindingStatus"],["enum","HostedCodexRestoreItemState"],["enum","HostedCodexRestoreOperationState"],["enum","HostedCodexRuntimeClosureState"],["enum","HostedCodexRuntimeGateStatus"],["enum","HostedCodexUpstreamEffectState"],["enum","InvestigationShadowEvidenceAuthorityV1"],["enum","InvestigationShadowEvidenceSourceKindV1"],["enum","MemoryIndexState"],["enum","MemoryItemStatus"],["enum","MemoryItemVisibility"],["enum","MemoryRiskLevel"],["enum","MemoryScope"],["enum","MemorySuggestionStatus"],["enum","OrgRulesetEnforcement"],["enum","OrgRulesetProvisioningStatus"],["enum","OrgRulesetScope"],["enum","OutboxEventStatus"],["enum","ProducerDistributionKindV2"],["enum","ProducerReleaseStateV2"],["enum","ProviderAccountConnectionState"],["enum","ProviderCredentialKind"],["enum","ProviderExecutionProfileV2"],["enum","ProviderSecretState"],["enum","RepositorySetupStatus"],["enum","RepositoryVisibility"],["enum","ReviewCompletionProcessStateV2"],["enum","ReviewCompletionWakeupKindV2"],["enum","ReviewContextGatewaySessionStateV1"],["enum","ReviewContextLeaseAuthorityKindV1"],["enum","ReviewCoverageStateV2"],["enum","ReviewExecutionCheckpointState"],["enum","ReviewExecutionStateV2"],["enum","ReviewInvestigationConclusionV1"],["enum","ReviewInvestigationCriticDecisionV1"],["enum","ReviewInvestigationLeasePurposeV1"],["enum","ReviewInvestigationLeaseStateV1"],["enum","ReviewInvestigationObligationKindV1"],["enum","ReviewInvestigationObligationOriginV1"],["enum","ReviewInvestigationObligationStateV1"],["enum","ReviewInvestigationReceiptKindV1"],["enum","ReviewInvestigationRuntimeProfileV1"],["enum","ReviewInvestigationStateV1"],["enum","ReviewInvestigationTelemetrySourceV1"],["enum","ReviewInvestigationTurnPurposeV1"],["enum","ReviewInvestigationTurnStateV1"],["enum","ReviewInvocationLeasePurposeV2"],["enum","ReviewInvocationLeaseStateV2"],["enum","ReviewMutationLaneKindV2"],["enum","ReviewMutationModeV2"],["enum","ReviewObservationAttachmentKindV2"],["enum","ReviewProgressPhaseV1"],["enum","ReviewProgressTerminalOutcomeV1"],["enum","ReviewProviderKindV2"],["enum","ReviewPublicationAttemptStateV2"],["enum","ReviewPublicationClaimStateV2"],["enum","ReviewPublicationEffectStrategyV2"],["enum","ReviewPublicationExternalEffectKindV2"],["enum","ReviewPublicationKindV2"],["enum","ReviewPublicationOperationAttemptStateV2"],["enum","ReviewPublicationOperationRoleV2"],["enum","ReviewPublicationOperationStateV2"],["enum","ReviewPublicationTerminalOutcomeV2"],["enum","ReviewRequestAdmissionStateV2"],["enum","ReviewRequestedIntentStateV2"],["enum","ReviewRequestedIntentTerminalReasonV2"],["enum","ReviewRequestedTriggerKindV2"],["enum","ReviewRunAuthorizationStateV2"],["enum","ReviewSafetyCapabilityV2"],["enum","ReviewSafetyPolicyScopeV2"],["enum","ReviewSafetyRolloutModeV2"],["enum","ReviewSnapshotCommitOutcomeV2"],["enum","ReviewTaskKindV2"],["enum","ReviewTrustDomainV2"],["enum","ReviewWorkSlotStateV2"],["enum","ScmProvider"],["enum","WebhookDeliveryStatus"],["enum","WorkflowProvisioningStatus"],["enum","WorkspaceAccountBindingState"],["enum","WorkspaceDeletionFactKind"],["enum","WorkspaceDeletionStage"],["enum","WorkspaceDeletionState"],["enum","WorkspaceRole"],["generator","client"],["model","ActionOidcReplayNonce"],["model","ActionRunHealthReport"],["model","AuditEvent"],["model","AuthSession"],["model","CentralAccountBinding"],["model","CentralClosedAccountFence"],["model","CentralLifecycleFloor"],["model","CentralLifecycleInbox"],["model","CertifiedForkCheckpoint"],["model","CertifiedForkFamily"],["model","CertifiedForkProofFact"],["model","CertifiedForkReceipt"],["model","CertifiedForkVersion"],["model","CodexOAuthChildIdentityQuarantine"],["model","CodexOAuthDatabaseAuthorityKey"],["model","CodexOAuthDatabaseAuthorityReceipt"],["model","CodexOAuthLease"],["model","CodexOAuthProviderIdentityQuarantine"],["model","CodexOAuthProviderInstance"],["model","CodexOAuthSecretNamespace"],["model","CodexOAuthSetupDispatchAttempt"],["model","CodexOAuthSetupManifest"],["model","CodexOAuthSetupPayloadClaim"],["model","CodexOAuthSetupRecoveryRequest"],["model","CodexOAuthWorkflowCompatibility"],["model","CodexOAuthWritebackIntent"],["model","ConflictReviewAttempt"],["model","ConflictReviewPostingIntent"],["model","ConversationProcessing"],["model","DistributedLock"],["model","FinalizedReviewProjectionArtifactV2"],["model","GitHubConnectionIntent"],["model","GitHubConsentSessionFence"],["model","GitHubInstallation"],["model","GitHubUserAuthorization"],["model","GitHubWebhookDelivery"],["model","GitHubWebhookFence"],["model","GitHubWebhookRecoveryIntent"],["model","GitLabInstallation"],["model","GitLabUserAuthorization"],["model","HostedCodexAccount"],["model","HostedCodexCommentRefreshCapability"],["model","HostedCodexCommentRefreshUse"],["model","HostedCodexCommentTokenMint"],["model","HostedCodexCommentTokenRevocationProof"],["model","HostedCodexCredentialEnvelopeRevision"],["model","HostedCodexCredentialVersion"],["model","HostedCodexDeviceLogin"],["model","HostedCodexGenerationReceipt"],["model","HostedCodexInvocationGrant"],["model","HostedCodexMutationFence"],["model","HostedCodexPool"],["model","HostedCodexRelayRequest"],["model","HostedCodexRepositoryBinding"],["model","HostedCodexRestoreItem"],["model","HostedCodexRestoreOperation"],["model","HostedCodexRuntimeClosure"],["model","HostedCodexRuntimeGate"],["model","HostedCodexUpstreamEffectAttempt"],["model","HostedCodexV4RelayTurn"],["model","HostedHistoricalScopeAlias"],["model","HostedHistoricalScopeComplete"],["model","HostedHistoricalScopePolicy"],["model","HostedHistoricalUnknownScope"],["model","MemoryAutomaticEntry"],["model","MemoryAutomaticSource"],["model","MemoryItem"],["model","MemoryKnowledgeBundleReceipt"],["model","MemoryKnowledgeCommand"],["model","MemoryKnowledgeEntry"],["model","MemoryKnowledgeMaintenanceFence"],["model","MemoryKnowledgeScopeState"],["model","MemoryKnowledgeSourceCursor"],["model","MemoryProjectionReceipt"],["model","MemorySuggestion"],["model","MemoryUsageEvent"],["model","OrgRulesetProvisioning"],["model","OutboxEvent"],["model","OutboxFencingControl"],["model","PersonalAccountOperation"],["model","ProducerRelease"],["model","ProviderAccountConnection"],["model","ProviderApiKeyConnection"],["model","ProviderApiKeyRepositoryLink"],["model","ProviderApiKeyWorkspaceGrant"],["model","ProviderSetupState"],["model","ProviderUsageGrant"],["model","RateLimitBucket"],["model","RepositoryConnection"],["model","RepositoryPermissionCache"],["model","ReviewCompletionProcess"],["model","ReviewConfiguration"],["model","ReviewConfigurationVersion"],["model","ReviewContextConnection"],["model","ReviewContextDependencyAttestation"],["model","ReviewContextGatewaySession"],["model","ReviewContextReplayMaterial"],["model","ReviewContextTargetReplayProof"],["model","ReviewEvidenceObservation"],["model","ReviewExecutionBatchResult"],["model","ReviewExecutionCheckpoint"],["model","ReviewExecutionObservationRefV2"],["model","ReviewExecutionProgressV1"],["model","ReviewExecutionStreamV2"],["model","ReviewExecutionV2"],["model","ReviewExecutionWorkSlotV2"],["model","ReviewHistoryCoverage"],["model","ReviewHistoryPullRequest"],["model","ReviewHistoryRun"],["model","ReviewInvestigation"],["model","ReviewInvestigationCertificate"],["model","ReviewInvestigationCommandReceipt"],["model","ReviewInvestigationEvaluationAttestation"],["model","ReviewInvestigationLease"],["model","ReviewInvestigationMaintenanceCheckpoint"],["model","ReviewInvestigationObligation"],["model","ReviewInvestigationPrivateMaterial"],["model","ReviewInvestigationPromotionReport"],["model","ReviewInvestigationReceipt"],["model","ReviewInvestigationReplayEvidenceCheckpoint"],["model","ReviewInvestigationShadowEvidence"],["model","ReviewInvestigationTelemetrySample"],["model","ReviewInvestigationTurn"],["model","ReviewInvocationLeaseTombstoneV2"],["model","ReviewInvocationLeaseV2"],["model","ReviewMutationAuthority"],["model","ReviewOperationalSloProfileV2"],["model","ReviewProgressInstallationBudgetV1"],["model","ReviewProgressPublicationV1"],["model","ReviewProtocolLimitsV2"],["model","ReviewPublicationAttemptV2"],["model","ReviewPublicationAuditTombstoneV2"],["model","ReviewPublicationClaimTermV2"],["model","ReviewPublicationExternalEffectV2"],["model","ReviewPublicationOperationAttemptV2"],["model","ReviewPublicationOperationV2"],["model","ReviewPublicationOutcomeCorrectionV2"],["model","ReviewPublicationReceiptV2"],["model","ReviewPublicationRequestReceiptV2"],["model","ReviewRequestedIntent"],["model","ReviewRunAuthorization"],["model","ReviewRunAuthorizationRenewalReceipt"],["model","ReviewRunCompanionDispatchV1"],["model","ReviewRunGatewayAllocationExecution"],["model","ReviewSafetyEmergencyControl"],["model","ReviewSafetyPolicy"],["model","ReviewSafetyPolicySelector"],["model","ReviewSkill"],["model","ReviewSkillBinding"],["model","ReviewSkillGrant"],["model","ReviewSkillImportCandidate"],["model","ReviewSkillLink"],["model","ReviewSkillRepositorySource"],["model","ReviewSkillRevision"],["model","ReviewSkillScan"],["model","ReviewSnapshot"],["model","ReviewSnapshotCommitReceiptV2"],["model","ReviewStatisticsCoverage"],["model","ReviewStatisticsIssueFact"],["model","ReviewStatisticsReviewFact"],["model","ReviewThreadResolutionGuardV1"],["model","ReviewV2MigrationLedger"],["model","ReviewV2MigrationQuarantine"],["model","ScmRepositoryIdentity"],["model","SdkGrowthApprovalFact"],["model","SdkGrowthAuthorityCustody"],["model","SdkGrowthAuthorityRecord"],["model","SdkGrowthAuthorityScope"],["model","SdkGrowthBindingVersion"],["model","SdkGrowthCurrentAuthority"],["model","SdkGrowthFinalizedReportEvidence"],["model","SdkGrowthOperatorCredential"],["model","SdkGrowthOwnerVersion"],["model","SdkGrowthPublicationEffect"],["model","SdkGrowthV3ApprovedManifest"],["model","SdkGrowthV3ToolArtifact"],["model","SdkGrowthVerifierAssignment"],["model","SdkGrowthVerifierEvidence"],["model","UsageCall"],["model","UsageDedupeTombstone"],["model","UsageIngestionConflict"],["model","UsageSourceCheckpoint"],["model","UsageSourceFact"],["model","UsageUnattributedObservation"],["model","User"],["model","UserExternalIdentity"],["model","WorkflowProvisioning"],["model","Workspace"],["model","WorkspaceAccountBinding"],["model","WorkspaceDeletionFact"],["model","WorkspaceDeletionOperation"],["model","WorkspaceEntitlement"],["model","WorkspaceMember"],["model","WorkspaceProviderProfile"]]'''
-          GROUP_MANIFEST_JSON = r'''{"schema":"rr-gitlab-native-format-group-plan/v1","inputPaths":["apps/web/app/setup/gitlab/gitlab-connect-wizard.tsx","packages/features/auth/src/infrastructure/prisma/gitlab-connection-records.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-consent.ts","scripts/identity-r0-e2e/src/gitlab-bootstrap.ts","scripts/identity-r0-e2e/src/gitlab-browser-context.ts","scripts/identity-r0-e2e/src/gitlab-callback.ts","scripts/identity-r0-e2e/src/gitlab-consent.ts","scripts/identity-r0-e2e/src/gitlab-fixture.ts","scripts/identity-r0-e2e/src/gitlab-process.ts","scripts/identity-r0-e2e/src/gitlab-product-browser.ts","scripts/identity-r0-e2e/src/gitlab-provider-protocol.ts","scripts/statistics-e2e/README.md","scripts/statistics-e2e/reliability-scenario.ts"],"groups":[{"id":"prettier-01","kind":"prettier","paths":["apps/web/app/setup/gitlab/gitlab-connect-wizard.tsx","packages/features/auth/src/infrastructure/prisma/gitlab-connection-records.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-consent.ts","scripts/identity-r0-e2e/src/gitlab-bootstrap.ts","scripts/identity-r0-e2e/src/gitlab-browser-context.ts","scripts/identity-r0-e2e/src/gitlab-callback.ts","scripts/identity-r0-e2e/src/gitlab-consent.ts","scripts/identity-r0-e2e/src/gitlab-fixture.ts","scripts/identity-r0-e2e/src/gitlab-process.ts","scripts/identity-r0-e2e/src/gitlab-product-browser.ts","scripts/identity-r0-e2e/src/gitlab-provider-protocol.ts","scripts/statistics-e2e/README.md","scripts/statistics-e2e/reliability-scenario.ts"],"inputs":[{"path":"apps/web/app/setup/gitlab/gitlab-connect-wizard.tsx","mode":"100644","bytes":16565,"gitBlobSha":"6aafa71e328a1a4e4d47700c70be3547682afca2","sha256":"e48098370f78ba778ec49a9dcc0efd8626f59cf59deee572c92de6f5ab54820d","kind":"prettier","outputBytesLimit":24757},{"path":"packages/features/auth/src/infrastructure/prisma/gitlab-connection-records.ts","mode":"100644","bytes":10023,"gitBlobSha":"5079d72b70d8e9ad8fbd8cf25ae07e14f8537af5","sha256":"e21cf74bd3f93429109e1a3418d67abde8e884e9a1109527269a22392cbcbcf5","kind":"prettier","outputBytesLimit":18215},{"path":"packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-consent.ts","mode":"100644","bytes":18995,"gitBlobSha":"c18011d75b857cdf4d1ea4b73c3f73a325afdf84","sha256":"11f8614364cdfb05691692f831859f3f811737fa94babc97d3778afcb29b097e","kind":"prettier","outputBytesLimit":27187},{"path":"scripts/identity-r0-e2e/src/gitlab-bootstrap.ts","mode":"100644","bytes":8816,"gitBlobSha":"6c3a22db9241c3694be6e30d78e64e64d406e12c","sha256":"446e6bbe0a4edeb2d9eb778273d870c26714d98abfde297825186ef49840b867","kind":"prettier","outputBytesLimit":17008},{"path":"scripts/identity-r0-e2e/src/gitlab-browser-context.ts","mode":"100644","bytes":3313,"gitBlobSha":"5e1e8eea1b87a76bdd6d5f3caa244eec557caf7e","sha256":"0abb492a3e74f66ac626bbc4f61f0f4cf28d35c0f94c1c2d3229780c3ca8e13f","kind":"prettier","outputBytesLimit":11505},{"path":"scripts/identity-r0-e2e/src/gitlab-callback.ts","mode":"100644","bytes":4199,"gitBlobSha":"d62a8e62f8a5cc07698799e832504df333138955","sha256":"d0026d9e8cf84afb78a0b4cc2530863048de1d5df0b66f3b8cb58f33e4b67ed4","kind":"prettier","outputBytesLimit":12391},{"path":"scripts/identity-r0-e2e/src/gitlab-consent.ts","mode":"100644","bytes":4499,"gitBlobSha":"d94259413cc3a0a004ad16479f12a66e954442b4","sha256":"6b8db94e5be8fa1708cc88ddaa21bc906cb7899cf04dbff9973785a9d7bf9d36","kind":"prettier","outputBytesLimit":12691},{"path":"scripts/identity-r0-e2e/src/gitlab-fixture.ts","mode":"100644","bytes":4937,"gitBlobSha":"7c2a8b73ea4714f030bfa5950f7b8af0f279bbf0","sha256":"275c8ef31b8f3646657cdcda32ba34f4c2669fae25f9f9aaabe131a869c9d3dc","kind":"prettier","outputBytesLimit":13129},{"path":"scripts/identity-r0-e2e/src/gitlab-process.ts","mode":"100644","bytes":17746,"gitBlobSha":"bc1dc205eb193a6fb5374615b4cff5406014b1a1","sha256":"3600290b40d36582d350eb93122f42d6410868661ef74d7907960d7e26e4e157","kind":"prettier","outputBytesLimit":25938},{"path":"scripts/identity-r0-e2e/src/gitlab-product-browser.ts","mode":"100644","bytes":19634,"gitBlobSha":"ff36bf933c0f7c13e66083aa650894ae075f9884","sha256":"2feca896df835d73c4ddc4eac62629f5bc6fe30546ed5085393f070ebd15578d","kind":"prettier","outputBytesLimit":27826},{"path":"scripts/identity-r0-e2e/src/gitlab-provider-protocol.ts","mode":"100644","bytes":9927,"gitBlobSha":"796cdda86254576062d6fe9f8e86e7f33eea2939","sha256":"8363c05b730e20ac01d69ec520c6027b3e7f885c63391346e7b4dac2a96ea1b8","kind":"prettier","outputBytesLimit":18119},{"path":"scripts/statistics-e2e/README.md","mode":"100644","bytes":15267,"gitBlobSha":"f5831d5d8914731d0e4f1db4daf6e18319c2c2e9","sha256":"bda14be63d14fd136384261dfea14ad73a8ab3046e944286b832745b203f93d5","kind":"prettier","outputBytesLimit":23459},{"path":"scripts/statistics-e2e/reliability-scenario.ts","mode":"100644","bytes":10479,"gitBlobSha":"6832929f79b7eaed75074b63028256c20d441868","sha256":"354f5275591e49a575e5bcc5650134daffcfdbf133f28f8214ff8fd8f4335226","kind":"prettier","outputBytesLimit":18671}],"mutablePaths":["apps/web/app/setup/gitlab/gitlab-connect-wizard.tsx","packages/features/auth/src/infrastructure/prisma/gitlab-connection-records.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-consent.ts","scripts/identity-r0-e2e/src/gitlab-bootstrap.ts","scripts/identity-r0-e2e/src/gitlab-browser-context.ts","scripts/identity-r0-e2e/src/gitlab-callback.ts","scripts/identity-r0-e2e/src/gitlab-consent.ts","scripts/identity-r0-e2e/src/gitlab-fixture.ts","scripts/identity-r0-e2e/src/gitlab-process.ts","scripts/identity-r0-e2e/src/gitlab-product-browser.ts","scripts/identity-r0-e2e/src/gitlab-provider-protocol.ts","scripts/statistics-e2e/README.md","scripts/statistics-e2e/reliability-scenario.ts"],"limits":{"sourceOutputBytesLimit":250896,"contentBase64BytesLimit":334552,"metadataBytesLimit":65536,"payloadBytesLimit":400088,"encodedBytesLimit":533452,"chunksLimit":14,"carrierBytesBound":557004,"carrierBytesLimit":1500000,"decoderLogBytesExclusive":2000000}}],"status":"frozen-source-only-not-executed"}'''
-          GROUP_MANIFEST_SHA256 = "33db3b1cf31a32ccff94e863feb03f0d2e6fd088d3eee2ad7f5f27b0f9ce936c"
-          LINT_PATHS_JSON = r'''["apps/web/app/setup/gitlab/gitlab-connect-wizard.tsx","packages/features/auth/src/infrastructure/prisma/gitlab-connection-records.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-consent.ts","scripts/identity-r0-e2e/src/gitlab-bootstrap.ts","scripts/identity-r0-e2e/src/gitlab-browser-context.ts","scripts/identity-r0-e2e/src/gitlab-callback.ts","scripts/identity-r0-e2e/src/gitlab-fixture.ts","scripts/identity-r0-e2e/src/gitlab-process.ts","scripts/identity-r0-e2e/src/gitlab-product-browser.ts","scripts/identity-r0-e2e/src/gitlab-provider-protocol.ts"]'''
-          SCHEMA_PATH = "packages/platform/db/prisma/schema.prisma"
-          PYTHON_PATH = "scripts/identity-r0-e2e/export-actual-host-evidence.py"
+          OUTPUT_PATH = "action-dist/conflict-runtime.cjs"
+          OUTPUT_LIMIT = 737280
           METADATA_LIMIT = 65536
+          PAYLOAD_LIMIT = 1048576
           CARRIER_LIMIT = 1500000
           CHUNK_CHARACTERS = 40000
-          
           root = Path("review-router").resolve()
-          temporary = Path(os.environ["RUNNER_TEMP"]).resolve()
-          pnpm = os.environ.get("FORMAT_GROUP_PNPM", "")
-          group_id = os.environ.get("FORMAT_GROUP_ID", "")
-          audit = temporary / ("rr-native-format-" + group_id + ".jsonl")
+          pnpm = os.environ.get("BUNDLE_PNPM", "")
           stage = "source-preflight"
           phases = []
-          audit_summaries = []
           snapshots = []
-          
           
           def digest(data):
               return hashlib.sha256(data).hexdigest()
@@ -109,7 +89,6 @@ jobs:
           
           def encoded(value):
               return (json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
-          
           def git(*args):
               return subprocess.check_output(["git", *args], cwd=root, timeout=30)
           
@@ -153,9 +132,6 @@ jobs:
                                   for _, mode, name, sha in sorted(entries))
                   return hashlib.sha1(b"tree " + str(len(data)).encode() + b"\0" + data).hexdigest()
               return seal(nested)
-          
-          
-          
           def capture_command(command, directory, budget, environment=None):
               """Capture complete bounded output while joining the command's owned group.
           
@@ -266,7 +242,6 @@ jobs:
                   "timedOut": timed_out, "forcedKill": forced, "ownedGroupDrained": group_drained,
               }
               return bytes(captured), facts
-          
           def current_files():
               current = {}
               for path, item in original.items():
@@ -279,153 +254,8 @@ jobs:
                   current[path] = {"path": path, "mode": mode, "bytes": len(value),
                                    "gitBlobSha": blob(value), "sha256": digest(value)}
               return current
-          
-          
-          
-          def audit_tail(name, offset):
-              data = audit.read_bytes()
-              assert len(data) <= 131072 and offset <= len(data)
-              tail = data[offset:]
-              events = [json.loads(line) for line in tail.decode("utf-8").splitlines()]
-              assert events and all(isinstance(row, dict) for row in events)
-              assert all(row.get("event") in {"guard-installed", "formatter-module", "native-typescript-module"}
-                         for row in events)
-              guards = [row for row in events if row["event"] == "guard-installed"]
-              assert guards and all(row.get("nodeVersion") == "v26.11.1" for row in guards)
-              native = [row for row in events if row["event"] == "formatter-module"
-                        and "/node_modules/@prettier/plugin-oxc/" in row.get("url", "")]
-              assert native
-              audit_summaries.append({"phase": name, "bytes": len(tail), "sha256": digest(tail),
-                                      "events": len(events), "guardInstalled": len(guards),
-                                      "nativeOxcModuleEvents": len(native), "legacyBlocked": 0})
-          
-          
-          
-          
-          def lint_audit_tail(offset):
-              data = audit.read_bytes()
-              need(len(data) <= 131072 and offset <= len(data), "lint-audit-bound")
-              tail = data[offset:]
-              events = [parsed(line) for line in tail.decode("utf-8").splitlines()]
-              need(events and all(isinstance(row, dict) and row.get("event") in {
-                  "guard-installed", "formatter-module", "native-typescript-module",
-              } for row in events), "lint-audit-closed-events")
-              guards = [row for row in events if row["event"] == "guard-installed"]
-              need(guards and all(row.get("nodeVersion") == "v26.11.1" for row in guards),
-                   "lint-native-guard-installed")
-              native = [row for row in events if row["event"] == "formatter-module"
-                        and "/node_modules/oxc-parser/" in row.get("url", "")]
-              need(native, "lint-native-oxc-parser")
-              return {"phase": "targeted-eslint", "bytes": len(tail), "sha256": digest(tail),
-                      "events": len(events), "guardInstalled": len(guards),
-                      "nativeOxcModuleEvents": len(native), "legacyBlocked": 0}
-
-          def parsed(text):
-              def pairs(items):
-                  value = {}
-                  for key, item in items:
-                      need(key not in value, "duplicate-json-key")
-                      value[key] = item
-                  return value
-              def reject(_value):
-                  raise AssertionError("nonfinite-json")
-              return json.loads(text, object_pairs_hook=pairs, parse_constant=reject)
-          
-          
-          def compact(value):
-              return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
-          
-          
-          def base64_size(size):
-              return 4 * ((size + 2) // 3)
-          
-          
-          def group_limits(rows):
-              source_limit = sum(row["outputBytesLimit"] for row in rows)
-              content_limit = sum(base64_size(row["outputBytesLimit"]) for row in rows)
-              payload_limit = METADATA_LIMIT + content_limit
-              encoded_limit = base64_size(payload_limit)
-              chunk_limit = (encoded_limit + CHUNK_CHARACTERS - 1) // CHUNK_CHARACTERS
-              return {
-                  "sourceOutputBytesLimit": source_limit,
-                  "contentBase64BytesLimit": content_limit,
-                  "metadataBytesLimit": METADATA_LIMIT,
-                  "payloadBytesLimit": payload_limit,
-                  "encodedBytesLimit": encoded_limit,
-                  "chunksLimit": chunk_limit,
-                  "carrierBytesBound": encoded_limit + chunk_limit * 512 + 16384,
-                  "carrierBytesLimit": CARRIER_LIMIT,
-                  "decoderLogBytesExclusive": 2000000,
-              }
-          
-          
-          def validate_group_plan():
-              need(digest(GROUP_MANIFEST_JSON.encode()) == GROUP_MANIFEST_SHA256, "group-manifest-hash")
-              plan = parsed(GROUP_MANIFEST_JSON)
-              need(isinstance(plan, dict)
-                   and set(plan) == {"schema", "inputPaths", "groups", "status"}
-                   and plan["schema"] == "rr-gitlab-native-format-group-plan/v1"
-                   and plan["status"] in {"parameterized-source-plan-not-executed", "frozen-source-only-not-executed"},
-                   "group-manifest-shape")
-              groups = plan["groups"]
-              need(isinstance(groups, list) and 1 <= len(groups) <= 16, "group-count")
-              seen_paths = set()
-              seen_ids = set()
-              selected = None
-              for group in groups:
-                  need(isinstance(group, dict)
-                       and set(group) == {"id", "kind", "paths", "inputs", "mutablePaths", "limits"},
-                       "group-shape")
-                  identifier = group["id"]
-                  kind = group["kind"]
-                  need(kind in {"prettier", "prisma", "python-syntax"}
-                       and isinstance(identifier, str)
-                       and re.fullmatch(re.escape(kind) + r"-[0-9]{2}", identifier)
-                       and identifier not in seen_ids, "group-identity")
-                  seen_ids.add(identifier)
-                  rows = group["inputs"]
-                  need(isinstance(rows, list) and 1 <= len(rows) <= 24, "group-input-count")
-                  paths = []
-                  for row in rows:
-                      need(isinstance(row, dict)
-                           and set(row) == {"path", "mode", "bytes", "gitBlobSha", "sha256", "kind", "outputBytesLimit"}
-                           and row["kind"] == kind, "group-input-shape")
-                      path = row["path"]
-                      record = {key: row[key] for key in ("path", "mode", "bytes", "gitBlobSha", "sha256")}
-                      validate_record(path, record)
-                      need(path in original and original[path] == record and path not in seen_paths,
-                           "group-input-source")
-                      need(not path.endswith("pnpm-lock.yaml")
-                           and not path.startswith("packages/platform/db/prisma/migrations/"),
-                           "immutable-file-not-formatted")
-                      size = row["bytes"]
-                      need(size > 0 and type(row["outputBytesLimit"]) is int, "group-byte-input")
-                      expected = size if kind == "python-syntax" else size + max(8192, (size + 3) // 4)
-                      need(row["outputBytesLimit"] == expected, "derived-per-file-bound")
-                      seen_paths.add(path)
-                      paths.append(path)
-                  need(paths == sorted(paths) and group["paths"] == paths, "group-path-order")
-                  need(group["mutablePaths"] == ([] if kind == "python-syntax" else paths),
-                       "group-mutable-paths")
-                  if kind == "prisma":
-                      need(paths == [SCHEMA_PATH], "sole-prisma-source")
-                  elif kind == "python-syntax":
-                      need(paths == [PYTHON_PATH], "sole-python-source")
-                  else:
-                      need(all(not path.endswith((".prisma", ".py", ".sql")) for path in paths),
-                           "prettier-supported-source")
-                  limits = group_limits(rows)
-                  need(group["limits"] == limits and limits["carrierBytesBound"] <= CARRIER_LIMIT,
-                       "derived-group-limits")
-                  if identifier == group_id:
-                      selected = group
-              need(plan["inputPaths"] == sorted(seen_paths), "closed-disjoint-path-partition")
-              need(selected is not None, "selected-group")
-              return plan, selected
-          
-          
           def verify_source(allowed=()):
-              need(set(allowed) <= set(group["mutablePaths"]), "group-only-source-mutations")
+              need(set(allowed) <= {OUTPUT_PATH}, "group-only-source-mutations")
               need(git("rev-parse", "HEAD").decode().strip() == SOURCE_REVISION, "same-source-commit")
               need(git("ls-tree", "-rz", "HEAD") == original_git_tree, "same-index-tree")
               need(not git("diff", "--cached", "--name-only", "-z"), "no-staged-source")
@@ -443,100 +273,77 @@ jobs:
                                 "immutablePathsVerified": SOURCE_COUNT - len(allowed)})
               return current
           
+          def parsed(text):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      need(key not in result, "duplicate-json-key")
+                      result[key] = value
+                  return result
+              return json.loads(text, object_pairs_hook=unique)
           
-          def schema_inventory():
-              declarations = re.findall(
-                  r"^(model|enum|generator|datasource)\s+([A-Za-z][A-Za-z0-9_]*)\s*\{",
-                  (root / SCHEMA_PATH).read_text(encoding="utf-8"), re.M)
-              rows = sorted([list(row) for row in declarations])
-              need(rows == expected_schema and len({row[1] for row in rows}) == len(rows),
-                   "schema-exact-kind-name-inventory")
-              return {"definitions": len(rows),
-                      "counts": {kind: sum(row[0] == kind for row in rows)
-                                 for kind in ("model", "enum", "generator", "datasource")},
-                      "kindNameSha256": digest(compact(rows))}
-          
-          
-          def environment(guarded=False, schema=False):
+          def environment():
               permitted = {"PATH", "HOME", "TMPDIR", "TMP", "TEMP", "LANG", "LC_ALL", "PNPM_HOME",
                            "RUNNER_TEMP", "GITHUB_WORKSPACE", "XDG_CACHE_HOME", "GOMAXPROCS", "GOMEMLIMIT"}
               value = {key: val for key, val in os.environ.items() if key in permitted}
               value.update({"CI": "true", "NODE_ENV": "test"})
-              if group["kind"] != "python-syntax":
-                  need(bool(pnpm), "pinned-pnpm-path")
-                  value["PATH"] = str(Path(pnpm).parent) + ":" + value.get("PATH", "")
-              if guarded:
-                  value["NODE_OPTIONS"] = "--import=" + str(root / "scripts/local-checks/lint-format-native-load-guard.ts")
-                  value["REVIEWROUTER_NATIVE_FORMAT_AUDIT"] = str(audit)
-              if schema:
-                  value["DATABASE_URL"] = "postgresql://postgres:postgres@127.0.0.1:5432/postgres?schema=public"
-                  value["REVIEW_ROUTER_REQUIRE_OFFLINE_PRISMA"] = "1"
+              need(bool(pnpm), "pinned-pnpm-path")
+              value["PATH"] = str(Path(pnpm).parent) + ":" + value.get("PATH", "")
               return value
           
-          
-          
-          def phase(name, command, budget, guarded=False, schema=False):
+          def phase(name, command, budget, directory=root):
               global stage
               stage = name
-              offset = audit.stat().st_size if audit.exists() else 0
+              need(directory in {root, root / "scripts/local-checks/native"}, "owning-directory")
               started = time.monotonic()
-              data, facts = capture_command(command, root, budget,
-                                            environment(guarded or name == "targeted-eslint", schema))
+              data, facts = capture_command(command, directory, budget, environment())
               item = {"name": name, "command": command,
+                      "directory": "." if directory == root else "scripts/local-checks/native",
                       "durationMs": round((time.monotonic() - started) * 1000),
                       "capture": facts, "capturedOutputSha256": digest(data)}
               phases.append(item)
-              print("RR_FORMAT_GROUP_PHASE=" + json.dumps(
-                  {"group": group_id, "name": name, **facts}, separators=(",", ":")), flush=True)
-              # Successful installer/engine output is never copied into public metadata.
+              print("RR_CONFLICT_BUNDLE_PHASE=" + json.dumps(
+                  {"name": name, **facts}, separators=(",", ":")), flush=True)
               if facts["exitCode"] != 0 and name in {
-                  "authored-format-write", "authored-format-check",
-                  "prisma-schema-format", "prisma-schema-validate", "python-exporter-syntax",
-                  "targeted-eslint",
+                  "conflict-runtime-build", "conflict-runtime-parity", "owning-action-artifact-smoke",
               }:
-                  item["publicSourceDiagnostic"] = data[:16384].decode(
-                      "utf-8", errors="ignore" if name == "targeted-eslint" else "replace")
-              if name == "targeted-eslint":
-                  lint_current = verify_source(group["mutablePaths"])
-                  need(lint_current == written, "targeted-eslint-source-stable")
-              need(facts["exitCode"] == 0 and facts["outputComplete"], "native-format-phase-failed")
-              if guarded:
-                  audit_tail(name, offset)
-              if name == "targeted-eslint":
-                  item["nativeLintAudit"] = lint_audit_tail(offset)
-              return data.decode("utf-8").strip()
-          
+                  item["publicSourceDiagnostic"] = data[:16384].decode("utf-8", errors="ignore")
+              current = verify_source([OUTPUT_PATH] if name in {
+                  "conflict-runtime-build", "conflict-runtime-parity", "owning-action-artifact-smoke",
+              } else [])
+              if name in {"conflict-runtime-parity", "owning-action-artifact-smoke"}:
+                  need(current == written, "parity-and-smoke-read-only")
+              need(facts["exitCode"] == 0 and facts["outputComplete"], "native-bundle-phase-failed")
+              return data.decode("utf-8").strip(), current
           
           def emit(payload):
-              output_rows = payload.get("files", [])
-              metadata = {**payload, "files": [{**row, "contentBase64": ""} for row in output_rows]}
-              need(len(encoded(metadata)) <= METADATA_LIMIT, "format-metadata-bound")
+              metadata = {**payload, "files": [
+                  {**row, "contentBase64": ""} for row in payload.get("files", [])
+              ]}
+              need(len(encoded(metadata)) <= METADATA_LIMIT, "bundle-metadata-bound")
               value = encoded(payload)
-              limits = group["limits"] if "group" in globals() else {
-                  "payloadBytesLimit": METADATA_LIMIT, "carrierBytesBound": 110000,
-              }
-              need(0 < len(value) <= limits["payloadBytesLimit"], "format-payload-bound")
+              need(0 < len(value) <= PAYLOAD_LIMIT, "bundle-payload-bound")
               text = base64.b64encode(value).decode("ascii")
               pieces = [text[i:i + CHUNK_CHARACTERS] for i in range(0, len(text), CHUNK_CHARACTERS)]
               header = {
-                  "schema": "rr-native-format-group/v1", "repository": "agent-teams-ai/identity",
+                  "schema": "rr-native-conflict-bundle/v1", "repository": "agent-teams-ai/identity",
                   "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "sourceCount": SOURCE_COUNT,
-                  "groupId": group_id, "groupManifestSha256": GROUP_MANIFEST_SHA256,
+                  "inputSha256": INPUT_SHA256,
                   "helperCommit": os.environ["GITHUB_SHA"], "runId": int(os.environ["GITHUB_RUN_ID"]),
                   "runAttempt": int(os.environ["GITHUB_RUN_ATTEMPT"]), "bytes": len(value),
                   "sha256": digest(value), "gitBlobSha": blob(value),
                   "chunks": len(pieces), "chunkCharacters": CHUNK_CHARACTERS,
               }
-              first = "RR_FORMAT_GROUP_HEADER=" + json.dumps(header, separators=(",", ":"))
-              rows = ["RR_FORMAT_GROUP_CHUNK=" + json.dumps(
-                  {"groupId": group_id, "index": i, "count": len(pieces), "data": part},
+              first = "RR_CONFLICT_BUNDLE_HEADER=" + json.dumps(header, separators=(",", ":"))
+              rows = ["RR_CONFLICT_BUNDLE_CHUNK=" + json.dumps(
+                  {"index": i, "count": len(pieces), "data": part},
                   separators=(",", ":")) for i, part in enumerate(pieces)]
-              last = "RR_FORMAT_GROUP_END=" + json.dumps({
-                  "groupId": group_id, "headerSha256": digest(first.encode()),
-                  "payloadSha256": digest(value), "chunks": len(pieces), "status": "complete",
+              last = "RR_CONFLICT_BUNDLE_END=" + json.dumps({
+                  "headerSha256": digest(first.encode()), "payloadSha256": digest(value),
+                  "chunks": len(pieces), "status": "complete",
               }, separators=(",", ":"))
               total = sum(len(row) + 1 for row in [first, *rows, last]) + 256
-              need(total <= limits["carrierBytesBound"] <= CARRIER_LIMIT, "format-carrier-derived-bound")
+              need(total <= CARRIER_LIMIT, "bundle-carrier-bound")
               token = secrets.token_hex(16)
               need(all(token not in row for row in [first, *rows, last]), "command-token")
               print("::stop-commands::" + token, flush=True)
@@ -544,24 +351,22 @@ jobs:
                   print(row, flush=True)
               print("::" + token + "::", flush=True)
           
-          
           try:
               need(os.environ.get("GITHUB_REPOSITORY") == "agent-teams-ai/identity", "helper-repository")
               need(os.environ.get("GITHUB_EVENT_NAME") == "push", "ordinary-push-only")
               need(os.environ.get("GITHUB_REF") == "refs/heads/qualification/rr-r0-20261128", "existing-helper-branch")
-              need(re.fullmatch(r"[a-f0-9]{40}", SOURCE_REVISION)
-                   and re.fullmatch(r"[a-f0-9]{40}", SOURCE_TREE)
-                   and type(SOURCE_COUNT) is int and 0 < SOURCE_COUNT <= 8192, "bound-source-input")
-              need(re.fullmatch(r"(prettier|prisma|python-syntax)-[0-9]{2}", group_id), "group-environment")
+              binding = parsed(INPUT_JSON)
+              need(digest(INPUT_JSON.encode()) == INPUT_SHA256, "exact-native-input")
+              need(binding["sourceCommit"] == SOURCE_REVISION and binding["sourceTree"] == SOURCE_TREE
+                   and binding["sourceCount"] == SOURCE_COUNT, "bound-source-input")
               need(git("rev-parse", "HEAD").decode().strip() == SOURCE_REVISION
                    and git("rev-parse", "HEAD^{tree}").decode().strip() == SOURCE_TREE, "exact-source-checkout")
-              parents = parsed(SOURCE_PARENTS_JSON)
-              need(isinstance(parents, list) and 1 <= len(parents) <= 2
-                   and all(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{40}", value) for value in parents)
-                   and len(set(parents)) == len(parents), "source-parent-input")
-              headers = git("cat-file", "-p", "HEAD").split(b"\n\n", 1)[0].splitlines()
-              need([line.decode().removeprefix("parent ") for line in headers if line.startswith(b"parent ")] == parents,
-                   "ordered-raw-source-parents")
+              raw = git("cat-file", "-p", "HEAD")
+              need(len(raw) == binding["rawCommitBytes"] and digest(raw) == binding["rawCommitSha256"],
+                   "exact-raw-source-commit")
+              headers = raw.split(b"\n\n", 1)[0].splitlines()
+              parents = [line.decode().removeprefix("parent ") for line in headers if line.startswith(b"parent ")]
+              need(parents == binding["sourceParents"], "ordered-raw-source-parents")
               need(not git("status", "--porcelain"), "clean-source-checkout")
               original_git_tree = git("ls-tree", "-rz", "HEAD")
               original = {}
@@ -582,110 +387,61 @@ jobs:
                    "full-source-content-census")
               original = observed
               need(source_tree(original, SOURCE_COUNT) == SOURCE_TREE, "full-source-Merkle")
-              configs = parsed(CONFIG_BLOBS_JSON)
-              need(isinstance(configs, dict) and configs
-                   and all(path in original and original[path]["gitBlobSha"] == identity
-                           for path, identity in configs.items()), "owning-config-pins")
-              lock_inputs = parsed(LOCK_INPUTS_JSON)
-              need(isinstance(lock_inputs, dict)
-                   and set(lock_inputs) == {path for path in original if path.endswith("pnpm-lock.yaml")}
+              need(all(original[path]["gitBlobSha"] == identity
+                       for path, identity in binding["owningFiles"].items()), "owning-source-pins")
+              need(original[OUTPUT_PATH] == binding["before"], "original-bundle-pin")
+              lock_inputs = binding["lockInputs"]
+              need(set(lock_inputs) == {path for path in original if path.endswith("pnpm-lock.yaml")}
+                   and len(lock_inputs) == 5
                    and all(original[path] == row for path, row in lock_inputs.items()), "full-lock-inputs")
               migration_paths = {path for path in original
-                                 if path.startswith("packages/platform/db/prisma/migrations/") and path.endswith("/migration.sql")}
-              need(migration_paths, "migration-inventory-presence")
-              expected_schema = parsed(SCHEMA_DECLARATIONS_JSON)
-              need(isinstance(expected_schema, list) and expected_schema
-                   and all(isinstance(row, list) and len(row) == 2
-                           and row[0] in {"model", "enum", "generator", "datasource"}
-                           and isinstance(row[1], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", row[1])
-                           for row in expected_schema), "schema-inventory-input")
-              before_schema = schema_inventory()
-              plan, group = validate_group_plan()
-              lint_paths = parsed(LINT_PATHS_JSON)
-              need(group["kind"] == "prettier" and isinstance(lint_paths, list)
-                   and len(lint_paths) == len(set(lint_paths)) == 10
-                   and set(lint_paths) <= set(group["mutablePaths"])
-                   and all(path.endswith((".ts", ".tsx")) for path in lint_paths),
-                   "exact-ten-owning-lint-inputs")
-              need(not audit.exists(), "new-owning-parser-audit")
+                                 if path.startswith("packages/platform/db/prisma/migrations/")
+                                 and path.endswith("/migration.sql")}
+              need(len(migration_paths) == 184, "migration-inventory-presence")
               verify_source()
-              if group["kind"] == "python-syntax":
-                  command = ["python3", "-I", "-c",
-                             "import ast; from pathlib import Path; p=Path(" + repr(PYTHON_PATH)
-                             + "); ast.parse(p.read_bytes(), filename=str(p))"]
-                  phase("python-exporter-syntax", command, 30)
-                  current = verify_source()
-                  expected_phases = ["python-exporter-syntax"]
-                  need(not audit_summaries, "no-formatter-claim-for-python")
-              else:
-                  need(phase("node-version", ["node", "--version"], 30) == "v26.11.1", "owning-node-version")
-                  need(phase("pnpm-version", [pnpm, "--version"], 30) == "11.28.7", "owning-pnpm-version")
-                  phase("frozen-install", [pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], 1200)
-                  verify_source()
-                  if group["kind"] == "prettier":
-                      phase("authored-format-write", [pnpm, "exec", "prettier", "--write", *group["paths"]], 300, True)
-                      written = verify_source(group["mutablePaths"])
-                      phase("authored-format-check", [pnpm, "exec", "prettier", "--check", *group["paths"]], 300, True)
-                      current = verify_source(group["mutablePaths"])
-                      need(current == written and len(audit_summaries) == 2, "native-format-check-stable")
-                      phase("targeted-eslint", [pnpm, "exec", "eslint", *lint_paths], 300)
-                      expected_phases = ["node-version", "pnpm-version", "frozen-install",
-                                         "authored-format-write", "authored-format-check",
-                                         "targeted-eslint"]
-                  else:
-                      phase("prisma-esbuild-native", [pnpm, "rebuild", "@prisma/engines", "prisma", "esbuild"], 300)
-                      verify_source()
-                      phase("prisma-schema-format", [pnpm, "--filter", "@reviewrouter/platform-db",
-                            "exec", "prisma", "format", "--config", "prisma.config.ts"], 300, schema=True)
-                      written = verify_source(group["mutablePaths"])
-                      need(schema_inventory() == before_schema, "schema-declarations-preserved")
-                      phase("prisma-schema-validate", [pnpm, "--filter", "@reviewrouter/platform-db",
-                            "exec", "prisma", "validate", "--config", "prisma.config.ts"], 120, schema=True)
-                      current = verify_source(group["mutablePaths"])
-                      need(current == written and not audit_summaries, "schema-validate-source-stable")
-                      expected_phases = ["node-version", "pnpm-version", "frozen-install",
-                                         "prisma-esbuild-native", "prisma-schema-format", "prisma-schema-validate"]
-              need([item["name"] for item in phases] == expected_phases, "exact-native-group-phases")
-              need(schema_inventory() == before_schema, "final-schema-inventory")
-              current = verify_source(group["mutablePaths"])
-              files = []
-              for row in group["inputs"]:
-                  path = row["path"]
-                  data = (root / path).read_bytes()
-                  need(len(data) <= row["outputBytesLimit"] and blob(data) == current[path]["gitBlobSha"],
-                       "group-output-bytes")
-                  data.decode("utf-8")
-                  files.append({**current[path], "oldBlobSha": original[path]["gitBlobSha"],
-                                "contentBase64": base64.b64encode(data).decode("ascii")})
-              need(sum(row["bytes"] for row in files) <= group["limits"]["sourceOutputBytesLimit"],
-                   "selected-output-sum")
-              payload = {
-                  "schemaVersion": 1, "qualification": "passed", "operation": "owning-native-format-and-syntax-group",
+              need(phase("node-version", ["node", "--version"], 30)[0] == "v26.11.1", "owning-node-version")
+              need(phase("pnpm-version", [pnpm, "--version"], 30)[0] == "11.28.7", "owning-pnpm-version")
+              phase("frozen-install", [pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], 1200)
+              phase("native-compiler-install", [pnpm, "install", "--ignore-workspace", "--frozen-lockfile",
+                    "--ignore-scripts"], 600, root / "scripts/local-checks/native")
+              phase("subscription-runtime-prepare", [pnpm, "subscription-runtime:prepare"], 600)
+              phase("esbuild-native", [pnpm, "rebuild", "esbuild"], 120)
+              _, written = phase("conflict-runtime-build", ["node", "scripts/build-conflict-runtime.ts"], 120)
+              phase("conflict-runtime-parity", ["node", "scripts/build-conflict-runtime.ts", "--check"], 120)
+              phase("owning-action-artifact-smoke", [pnpm, "action:artifact:check:smoke"], 600)
+              expected_phases = ["node-version", "pnpm-version", "frozen-install", "native-compiler-install",
+                                 "subscription-runtime-prepare", "esbuild-native", "conflict-runtime-build", "conflict-runtime-parity",
+                                 "owning-action-artifact-smoke"]
+              need([item["name"] for item in phases] == expected_phases, "exact-native-bundle-phases")
+              current = verify_source([OUTPUT_PATH])
+              need(current == written, "final-source-stable")
+              data = (root / OUTPUT_PATH).read_bytes()
+              need(0 < len(data) <= OUTPUT_LIMIT and blob(data) == current[OUTPUT_PATH]["gitBlobSha"],
+                   "single-bundle-output-bound")
+              data.decode("utf-8")
+              emit({
+                  "schemaVersion": 1, "qualification": "passed", "operation": "owning-native-conflict-bundle",
                   "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "sourceCount": SOURCE_COUNT,
-                  "sourceParents": parents, "groupId": group_id, "groupKind": group["kind"],
-                  "groupManifestSha256": GROUP_MANIFEST_SHA256, "observedTree": source_tree(current, SOURCE_COUNT),
-                  "declaredPaths": group["paths"], "mutablePaths": group["mutablePaths"],
-                  "immutableFilesAndModes": SOURCE_COUNT - len(group["mutablePaths"]),
-                  "before": [original[path] for path in group["paths"]], "files": files,
-                  "phases": phases, "sourceSnapshots": snapshots, "formatAudit": audit_summaries,
-                  "formatAuditSha256": digest(audit.read_bytes()) if audit.exists() else None,
-                  "schemaInventory": before_schema, "locksUnchanged": sorted(lock_inputs),
-                  "migrationFilesUnchanged": len(migration_paths),
-                  "serviceRuntimeExecuted": False, "unitsPostgresBrowserR3": "not-run",
-                  "generatorAndBundleExecution": "not-run", "otherSourceAndLocks": "unchanged",
-                  "targetedEslint": {"config": "eslint.config.mjs", "paths": lint_paths,
-                                     "timeoutSeconds": 300, "fix": False, "sourceUnchanged": True},
-              }
-              emit(payload)
+                  "sourceParents": parents, "inputSha256": INPUT_SHA256,
+                  "observedTree": source_tree(current, SOURCE_COUNT),
+                  "mutablePaths": [OUTPUT_PATH], "immutableFilesAndModes": SOURCE_COUNT - 1,
+                  "before": original[OUTPUT_PATH],
+                  "files": [{**current[OUTPUT_PATH], "oldBlobSha": original[OUTPUT_PATH]["gitBlobSha"],
+                             "contentBase64": base64.b64encode(data).decode("ascii")}],
+                  "phases": phases, "sourceSnapshots": snapshots, "locksUnchanged": sorted(lock_inputs),
+                  "migrationFilesUnchanged": len(migration_paths), "serviceRuntimeExecuted": False,
+                  "unitPostgresBrowserExecution": "not-run", "generatedArtifactsMutable": [OUTPUT_PATH],
+                  "otherSourceAndLocks": "unchanged",
+              })
           except Exception as error:
-              failure = {
-                  "schemaVersion": 1, "qualification": "failed", "operation": "owning-native-format-and-syntax-group",
-                  "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "groupId": group_id,
-                  "groupManifestSha256": GROUP_MANIFEST_SHA256, "failedStage": stage,
-                  "errorClass": type(error).__name__, "phases": phases,
-                  "serviceRuntimeExecuted": False, "noFormattedOutputsPublished": True,
-              }
-              emit(failure)
+              code = str(error) if isinstance(error, AssertionError) else ""
+              emit({
+                  "schemaVersion": 1, "qualification": "failed", "operation": "owning-native-conflict-bundle",
+                  "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "sourceCount": SOURCE_COUNT,
+                  "inputSha256": INPUT_SHA256, "failedStage": stage, "errorClass": type(error).__name__,
+                  "failureCode": code if re.fullmatch(r"[a-z0-9-]{1,96}", code) else None,
+                  "phases": phases, "sourceSnapshots": snapshots,
+                  "serviceRuntimeExecuted": False, "noGeneratedOutputsPublished": True,
+              })
               raise SystemExit(1) from None
-          
           PY
