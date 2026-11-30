@@ -20,17 +20,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      SOURCE_REVISION: bf360da030a03d775dcf6f5aa7df83651aaeff75
-      SOURCE_PARENT_REVISION: 739f3dd6ad7a8e239bb6396cb68d47e3d1670511
-      SOURCE_TREE: e38a257a401877ffa76ec7edc6744272a2225f36
+      SOURCE_REVISION: 79f7b5f6ccf6e18e23be910270fe6d98623e25c6
+      SOURCE_PARENT_REVISION: bf360da030a03d775dcf6f5aa7df83651aaeff75
+      SOURCE_TREE: 86be650134371b1164aab91dfd876b112675b4e5
       SOURCE_BLOB_COUNT: "5299"
       SOURCE_LOCK_BLOB_SHA: 1f79e3f66e3388dae6557bdcd8e35ebeae122e94
       SOURCE_LOCK_SHA256: 0e200e601e932392c086cccabb34ac3e3dd6d9470dec1bdfd2d4c566b5c2aaa3
-      SOURCE_PACKET_BLOB: 521577717862e38dc63da34d499fd3e236018c95
-      SOURCE_PACKET_SHA256: aacb4cc728a6d5961988c95cdcf19c3be74e19e1501c450c1cce4b974f6bc533
-      SOURCE_PACKET_BYTES: "2594899"
-      SOURCE_PACKET_MANIFEST_SHA256: dc5367e4f558ae73448d5ccccf326122d5a4fb569213511fe8bb23d1e77f38fc
-      SOURCE_COMBINED_TREE: e38a257a401877ffa76ec7edc6744272a2225f36
+      SOURCE_PACKET_BLOB: 763c01f861c3b9a17e48a6b9edbdada73801f73f
+      SOURCE_PACKET_SHA256: 25519927160212d3183f805b7e4e0534f1772e1fd5dbd85b1daf71f3a4a35e6c
+      SOURCE_PACKET_BYTES: "2304921"
+      SOURCE_PACKET_MANIFEST_SHA256: 26b7c989b56cf278de61801fbb4eff446bd22f1117097d7d1a3ac8350368d740
+      SOURCE_COMBINED_TREE: 86be650134371b1164aab91dfd876b112675b4e5
       UNIT_FILE_COUNT: "24"
       UNIT_CASE_COUNT: "679"
       SOURCE_PACKET_RESPONSE_LIMIT: "3591582"
@@ -283,7 +283,7 @@ jobs:
           for name in SOURCE_LOCK_SHA256 FIXTURE_LOCK_SHA256 SOURCE_PACKET_SHA256 SOURCE_PACKET_MANIFEST_SHA256 SQL_INVENTORY_SHA256; do
             [[ "${!name}" =~ ^[0-9a-f]{64}$ ]]
           done
-          [[ "$SOURCE_PACKET_BYTES" == 2594899 && "$SOURCE_PACKET_RESPONSE_LIMIT" == 3591582 ]]
+          [[ "$SOURCE_PACKET_BYTES" == 2304921 && "$SOURCE_PACKET_RESPONSE_LIMIT" == 3591582 ]]
       - name: Check out the immutable ReviewRouter baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -442,14 +442,14 @@ jobs:
           response = json.loads(response_path.read_bytes())
           assert response["sha"] == os.environ["SOURCE_PACKET_BLOB"] and response["encoding"] == "base64"
           packet_bytes = base64.b64decode("".join(response["content"].splitlines()), validate=True)
-          assert len(packet_bytes) == int(os.environ["SOURCE_PACKET_BYTES"]) == 2594899
+          assert len(packet_bytes) == int(os.environ["SOURCE_PACKET_BYTES"]) == 2304921
           assert blob(packet_bytes) == os.environ["SOURCE_PACKET_BLOB"]
           assert digest(packet_bytes) == os.environ["SOURCE_PACKET_SHA256"]
           packet = json.loads(packet_bytes)
           manifest = packet["manifest"]
           assert digest(encoded(manifest)) == packet["manifestSha256"] == os.environ["SOURCE_PACKET_MANIFEST_SHA256"]
           assert manifest["repository"] == "777genius/review-router-ai"
-          assert manifest["baseCommit"] == os.environ["SOURCE_PARENT_REVISION"]
+          assert manifest["baseCommit"] == "739f3dd6ad7a8e239bb6396cb68d47e3d1670511"
           assert manifest["baseTree"] == "71ac949074dba185a20a739bba040fe8511ffdc6"
           assert manifest["combinedTree"] == os.environ["SOURCE_COMBINED_TREE"] == expected_tree
           base = {item["path"]: item for item in packet["baseInventory"]}
@@ -465,7 +465,7 @@ jobs:
               expected[path] = value
               declared[path] = value
           assert len(declared) == manifest["r5Prerequisite"]["declaredPaths"] == 52
-          assert manifest["r5Prerequisite"]["gitBlobSha"] == "02be4b5e38def2ede9ea44a855ea16350fe01f1a"
+          assert manifest["r5Prerequisite"]["gitBlobSha"] == "6c06b32d4be42ef72f2c4ded5a70901a066f00ef"
           assert source_tree(expected) == manifest["r5Prerequisite"]["tree"]
           web_paths = set()
           for item in packet["files"]:
