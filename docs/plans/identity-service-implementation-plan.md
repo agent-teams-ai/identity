@@ -32,6 +32,29 @@ own repository connection consent. These are separate grants inside one coherent
 journey; a provider may still require consent, account selection, MFA or application
 installation. We must not promise a single provider redirect in every situation.
 
+### Current delivery scope — owner decision, 2026-11-30
+
+This dated decision narrows the delivery gates for the current Identity, GetTok
+and Review Router integration. It takes precedence over the broader target
+architecture and historical phase descriptions below; those remain future plans,
+not current acceptance requirements.
+
+- Deliver shared Identity, the existing supported login path, consumer integration
+  and real browser SSO across GetTok and Review Router. Preserve local ownership,
+  permissions, credentials, security checks and existing provider behavior.
+- Defer new GitLab provider work, multi-instance identity, legacy attribution,
+  contract migration, new GitLab UI/consent flows and their dedicated acceptance
+  gates to a future Review Router phase. GitLab is not a GetTok requirement.
+  Keep existing GitLab behavior compatible; retain already-published migration
+  history and review any unshipped expansion for necessity. Do not enable new
+  GitLab capabilities or weaken safety checks to meet this delivery.
+- Review the actual change, fix findings and run relevant current-source CI/E2E,
+  including cross-product SSO and regression tests. A separate human reviewer,
+  reviewer login or formal GitHub APPROVED is not a delivery requirement; the
+  implementing agent may perform the review and corrections. No approval is
+  fabricated, and required repository checks and existing branch protection
+  remain authoritative. Use normal merge rules.
+
 ### Scope of the expanded first product
 
 | Included in the implementation sequence                                         | Boundary                                                                       |
