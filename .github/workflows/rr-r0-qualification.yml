@@ -1,5 +1,5 @@
-# Format the three remaining Identity scope files and lint their TypeScript owner.
-name: Review Router Identity scope source formatting
+# Exact merged source and selected native gates independently reviewed before activation.
+name: Review Router current-source Identity qualification
 
 on:
   push:
@@ -16,145 +16,366 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  format-gitlab-source:
-    if: ${{ github.repository == 'agent-teams-ai/identity' }}
-    name: Native source group ${{ matrix.id }}
+  native:
+    if: github.repository == '777genius/review-router-ai' || github.repository == 'agent-teams-ai/identity'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - id: prettier-01
-            kind: prettier
+    timeout-minutes: 60
+    services:
+      consumer-postgres:
+        image: postgres:17.5-bookworm@sha256:fbcea1bd13b6a882cd6caa6b58db3ae5c102efe50ec625b3e2a5cbc50db5bfe4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: review_router_identity_r0_test
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d review_router_identity_r0_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      producer-postgres:
+        image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: identity_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d identity_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      SOURCE_REVISION: 930684f250ae055c2c3e18578e2714ca0c096eaa
+      PRODUCER_REVISION: 5b51856e8936d2f345ff1219cfde548162c8208d
+      NEXT_TELEMETRY_DISABLED: "1"
+      RR_R0_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5433/review_router_identity_r0_test
+      RR_R0_IDENTITY_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/identity_test
+      RR_R0_KEYCLOAK_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/keycloak_identity_r0_test
+      FIXTURE_PATHS: |
+        scripts/identity-r0-e2e/README.md
+        scripts/identity-r0-e2e/actual-host-ci.ts
+        scripts/identity-r0-e2e/actual-web-diagnostics.test.ts
+        scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts
+        scripts/identity-r0-e2e/app/layout.tsx
+        scripts/identity-r0-e2e/app/page.tsx
+        scripts/identity-r0-e2e/export-actual-host-evidence.py
+        scripts/identity-r0-e2e/next.config.ts
+        scripts/identity-r0-e2e/package.json
+        scripts/identity-r0-e2e/prepare-contracts.ts
+        scripts/identity-r0-e2e/src/actual-host-ci-process.ts
+        scripts/identity-r0-e2e/src/actual-web-browser.ts
+        scripts/identity-r0-e2e/src/actual-web-consent.ts
+        scripts/identity-r0-e2e/src/actual-web-context.ts
+        scripts/identity-r0-e2e/src/actual-web-custody.ts
+        scripts/identity-r0-e2e/src/actual-web-database.ts
+        scripts/identity-r0-e2e/src/actual-web-environment.ts
+        scripts/identity-r0-e2e/src/actual-web-evidence.ts
+        scripts/identity-r0-e2e/src/actual-web-faults.ts
+        scripts/identity-r0-e2e/src/actual-web-native.ts
+        scripts/identity-r0-e2e/src/actual-web-prerequisites.ts
+        scripts/identity-r0-e2e/src/actual-web-protocol.ts
+        scripts/identity-r0-e2e/src/actual-web-source.ts
+        scripts/identity-r0-e2e/src/actual-web-test-auth.ts
+        scripts/identity-r0-e2e/src/adapter.ts
+        scripts/identity-r0-e2e/src/admission.ts
+        scripts/identity-r0-e2e/src/auth-options.ts
+        scripts/identity-r0-e2e/src/browser.ts
+        scripts/identity-r0-e2e/src/closure-authority.ts
+        scripts/identity-r0-e2e/src/closure-response-loss.ts
+        scripts/identity-r0-e2e/src/closure.ts
+        scripts/identity-r0-e2e/src/config.ts
+        scripts/identity-r0-e2e/src/gitlab-bootstrap.ts
+        scripts/identity-r0-e2e/src/gitlab-browser-context.ts
+        scripts/identity-r0-e2e/src/gitlab-callback.ts
+        scripts/identity-r0-e2e/src/gitlab-consent.ts
+        scripts/identity-r0-e2e/src/gitlab-fixture.ts
+        scripts/identity-r0-e2e/src/gitlab-http.ts
+        scripts/identity-r0-e2e/src/gitlab-native.ts
+        scripts/identity-r0-e2e/src/gitlab-process.ts
+        scripts/identity-r0-e2e/src/gitlab-product-browser.ts
+        scripts/identity-r0-e2e/src/gitlab-product-postgres.ts
+        scripts/identity-r0-e2e/src/gitlab-product-state.ts
+        scripts/identity-r0-e2e/src/gitlab-profile.ts
+        scripts/identity-r0-e2e/src/gitlab-provider-protocol.ts
+        scripts/identity-r0-e2e/src/joint-browser.ts
+        scripts/identity-r0-e2e/src/joint-ci.ts
+        scripts/identity-r0-e2e/src/joint-consumer-fixture.ts
+        scripts/identity-r0-e2e/src/joint-native.ts
+        scripts/identity-r0-e2e/src/joint-state.ts
+        scripts/identity-r0-e2e/src/lifecycle-authority.ts
+        scripts/identity-r0-e2e/src/lifecycle-delivery.ts
+        scripts/identity-r0-e2e/src/lifecycle-exercise.ts
+        scripts/identity-r0-e2e/src/lifecycle-fixture.ts
+        scripts/identity-r0-e2e/src/lifecycle-markers.ts
+        scripts/identity-r0-e2e/src/lifecycle-nats-process.ts
+        scripts/identity-r0-e2e/src/lifecycle-nats.ts
+        scripts/identity-r0-e2e/src/lifecycle-wire.ts
+        scripts/identity-r0-e2e/src/lifecycle-worker-construction.ts
+        scripts/identity-r0-e2e/src/live-proof-restart.ts
+        scripts/identity-r0-e2e/src/live-proof.ts
+        scripts/identity-r0-e2e/src/native.ts
+        scripts/identity-r0-e2e/src/process.ts
+        scripts/identity-r0-e2e/src/realm.ts
+        scripts/identity-r0-e2e/src/schema.sql
+        scripts/identity-r0-e2e/src/source-custody.ts
+        scripts/identity-r0-e2e/src/transaction.ts
+        scripts/identity-r0-e2e/tsconfig.json
     steps:
-      - name: Check out the exact reviewed source input
+      - name: Require an immutable consumer source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_REVISION" =~ ^[0-9a-f]{40}$ ]]
+      - name: Check out the exact consumer source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 777genius/review-router-ai
-          ref: 8e4a993d6c054cd3eb0d7b27ca9d1932836a9531
+          ref: ${{ env.SOURCE_REVISION }}
           path: review-router
           persist-credentials: false
-          show-progress: false
-      - name: Install the exact owning Node runtime
-        if: matrix.kind != 'python-syntax'
+      - name: Check out the qualified Identity producer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: agent-teams-ai/identity
+          ref: 5b51856e8936d2f345ff1219cfde548162c8208d
+          path: identity
+          persist-credentials: false
+      - name: Verify complete checked-in source custody and the fixture lock
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import hashlib, json, os, stat, subprocess
+          from pathlib import Path
+
+          temporary = Path(os.environ["RUNNER_TEMP"])
+          artifact = temporary / "rr-r0-native-artifact"
+          artifact.mkdir()
+          root = Path("review-router").resolve()
+          producer = Path("identity").resolve()
+
+          def git(directory, *args):
+              return subprocess.check_output(["git", *args], cwd=directory)
+
+          def blob(data):
+              return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+          def snapshot(directory, revision):
+              assert git(directory, "rev-parse", "HEAD").decode().strip() == revision
+              assert not git(directory, "status", "--porcelain")
+              files = {}
+              for entry in git(directory, "ls-tree", "-rz", "HEAD").split(b"\0"):
+                  if not entry:
+                      continue
+                  metadata, encoded = entry.split(b"\t", 1)
+                  mode, kind, identity = metadata.decode().split()
+                  path = encoded.decode()
+                  assert kind == "blob" and mode in {"100644", "100755"}
+                  target = directory / path
+                  assert not any(parent.is_symlink() for parent in [target, *target.parents])
+                  data = target.read_bytes()
+                  assert blob(data) == identity
+                  assert stat.S_IMODE(target.stat().st_mode) == int(mode[-3:], 8)
+                  files[path] = {"gitBlobSha": identity, "mode": mode, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+              return {"commit": revision, "tree": git(directory, "rev-parse", "HEAD^{tree}").decode().strip(), "files": files}
+
+          consumer = snapshot(root, os.environ["SOURCE_REVISION"])
+          authority = snapshot(producer, os.environ["PRODUCER_REVISION"])
+          paths = os.environ["FIXTURE_PATHS"].splitlines()
+          assert len(paths) == len(set(paths)) == 68
+          assert all(path.startswith("scripts/identity-r0-e2e/") and ".." not in Path(path).parts for path in paths)
+          lock_path = "scripts/identity-r0-e2e/pnpm-lock.yaml"
+          native_paths = {lock_path, "scripts/identity-r0-e2e/next-env.d.ts", "scripts/identity-r0-e2e/tsconfig.tsbuildinfo"}
+          assert lock_path in consumer["files"] and consumer["files"][lock_path]["mode"] == "100644"
+          assert 0 < consumer["files"][lock_path]["bytes"] <= 1_048_576
+          checked_fixture = {path for path in consumer["files"] if path.startswith("scripts/identity-r0-e2e/")} - native_paths
+          assert checked_fixture == set(paths), "The checked-in fixture source inventory must be complete"
+          submitted = [{"path": path, **consumer["files"][path]} for path in sorted(paths)]
+          assert all(item["mode"] == "100644" and item["bytes"] <= 65_536 for item in submitted)
+          reviewed = {
+              "repository": "777genius/review-router-ai",
+              "consumerCommit": consumer["commit"],
+              "identityProducerCommit": authority["commit"],
+              "inputKind": "checked-in-consumer-commit",
+              "files": submitted,
+          }
+          reviewed_bytes = (json.dumps(reviewed, indent=2) + "\n").encode()
+          reviewed_digest = hashlib.sha256(reviewed_bytes).hexdigest()
+          inputs = {
+              "runRepository": os.environ["GITHUB_REPOSITORY"],
+              "runCommit": os.environ["GITHUB_SHA"],
+              "runId": os.environ["GITHUB_RUN_ID"],
+              "consumer": consumer,
+              "producer": authority,
+              "fixtureSourceManifestSha256": reviewed_digest,
+              "fixtureLockSha256": consumer["files"][lock_path]["sha256"],
+          }
+          input_bytes = (json.dumps(inputs, indent=2) + "\n").encode()
+          input_digest = hashlib.sha256(input_bytes).hexdigest()
+          for name, data in [("source-inputs.json", input_bytes), ("reviewed-inputs.json", reviewed_bytes)]:
+              assert len(data) <= 4_194_304
+              (artifact / name).write_bytes(data)
+          with Path(os.environ["GITHUB_ENV"]).open("a") as environment:
+              environment.write("RR_R0_IDENTITY_ROOT=" + str(producer) + "\n")
+              environment.write("RR_R0_REVIEWED_INPUTS=" + str(artifact / "reviewed-inputs.json") + "\n")
+              environment.write("RR_R0_REVIEWED_INPUTS_SHA256=" + reviewed_digest + "\n")
+              environment.write("RR_R0_SOURCE_INPUTS_SHA256=" + input_digest + "\n")
+              environment.write("PLAYWRIGHT_BROWSERS_PATH=" + str(temporary / "rr-r0-browsers") + "\n")
+          PYTHON
+      - name: Install the exact Node runtime
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 26.11.1
           check-latest: false
-      - name: Install the exact owning package manager
-        if: matrix.kind != 'python-syntax'
-        id: format-pnpm
+      - name: Install the exact producer package manager
+        id: producer-pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.20.0
+          package_json_file: identity/package.json
+          dest: ~/rr-r0-producer-pnpm
+          run_install: false
+      - name: Install the exact consumer package manager
+        id: consumer-pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.28.7
           package_json_file: review-router/package.json
-          dest: ~/rr-format-group-pnpm
+          dest: ~/rr-r0-consumer-pnpm
           run_install: false
-      - name: Qualify only the selected source group and emit bounded bytes
-        env:
-          FORMAT_GROUP_ID: ${{ matrix.id }}
-          FORMAT_GROUP_PNPM: ${{ steps.format-pnpm.outputs.bin_dest }}/pnpm
+      - name: Install the qualified Keycloak and Java archives
+        working-directory: identity
         shell: bash
         run: |
           set -euo pipefail
-          python3 -I - <<'PY'
-          # Only reviewed formatting and targeted ESLint; no product runtime, unit, PG or browser execution.
-          import ast
-          import base64
-          import hashlib
-          import json
-          import os
-          import re
-          import secrets
-          import selectors
-          import signal
-          import stat
-          import subprocess
-          import time
+          runtime_root="$(mktemp -d "${RUNNER_TEMP}/rr-r0-native.XXXXXX")"
+          for name in java keycloak; do
+            url="$(jq -er --arg name "$name" '.[$name].archiveUrl' deploy/keycloak/runtime.json)"
+            digest="$(jq -er --arg name "$name" '.[$name].archiveSha256' deploy/keycloak/runtime.json)"
+            archive="${runtime_root}/${name}.tar.gz"
+            curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$archive" -- "$url"
+            printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --strict
+            mkdir "${runtime_root}/${name}"
+            tar -xzf "$archive" -C "${runtime_root}/${name}" --strip-components=1
+          done
+          printf 'JAVA_HOME=%s/java\nKEYCLOAK_HOME=%s/keycloak\n' "$runtime_root" "$runtime_root" >> "$GITHUB_ENV"
+      - name: Build native contracts and qualify the frozen fixture through strict and browser checks
+        id: native
+        env:
+          RR_R0_IDENTITY_PNPM: ${{ steps.producer-pnpm.outputs.bin_dest }}/pnpm
+          RR_R0_CONSUMER_PNPM: ${{ steps.consumer-pnpm.outputs.bin_dest }}/pnpm
+          PRODUCER_POSTGRES_CONTAINER: ${{ job.services.producer-postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, hashlib, json, os, re, selectors, signal, stat, subprocess, time
           from pathlib import Path
-          
-          SOURCE_REVISION = "8e4a993d6c054cd3eb0d7b27ca9d1932836a9531"
-          SOURCE_TREE = "2fad2b47226e471c613aa2630281479066590ab9"
-          SOURCE_COUNT = 5370
-          SOURCE_PARENTS_JSON = r'''["6734abbce46db00f11922bc976fddb5be7474264"]'''
-          CONFIG_BLOBS_JSON = r'''{"package.json":"f7b73e8313d0c01e934c25ef1fe57599cb4931ef","pnpm-workspace.yaml":"24c936b686278cb7b28f14b81c79e1d1297b636e","packages/platform/db/package.json":"60917361742baf76d129f85ef4f0152d3489f383","packages/platform/db/prisma.config.ts":"c14194c1a1b377e4ed36d8ffe3439902d2653105",".prettierrc.json":"193224fbd182f98ba39e8b8079519f46a5737c3c",".prettierignore":"f9b35e8e5708584c5bbc09476dbf103d56dbe81b","scripts/local-checks/lint-format-native-load-guard.ts":"69c0cf5f23c9d8b238b85f6eb2428dd497885be8","scripts/local-checks/lint-format-native.ts":"8cb92e4fefa82d80229bd1580b68baf994b67065","eslint.config.mjs":"58e696ac55945cf3475bb0a5ae9f537ffbda822d"}'''
-          LOCK_INPUTS_JSON = r'''{"pnpm-lock.yaml":{"path":"pnpm-lock.yaml","mode":"100644","bytes":463883,"gitBlobSha":"00f60e4b620b98a61abf20cc997871e091e00a01","sha256":"8439270009412c4b2e8f6077966cec23215b1b1548116dba14ce3c6aaa173ed1"},"scripts/accounts-reference-e2e/pnpm-lock.yaml":{"path":"scripts/accounts-reference-e2e/pnpm-lock.yaml","mode":"100644","gitBlobSha":"b61d26f90c31b466452aab5ab48d370a4d5c284e","sha256":"b22e4d4fc57061191ba487af2c780191d0ed6d65b3c7008dd21dd10ec59169ce","bytes":49101},"scripts/identity-r0-e2e/pnpm-lock.yaml":{"path":"scripts/identity-r0-e2e/pnpm-lock.yaml","mode":"100644","bytes":47798,"gitBlobSha":"80f9b79ca34e738b56cf6bfa10dfecc65f9edbcd","sha256":"934e20c5dbb372bc9dbf65f1006519bb610d54a02d36cf34d025ce04fe6e668e"},"scripts/local-checks/native/pnpm-lock.yaml":{"path":"scripts/local-checks/native/pnpm-lock.yaml","mode":"100644","gitBlobSha":"3b2f4766ba7b019a5e88f94d0fdf7a383028de0e","sha256":"cb1892cc3de13311ca5e3d26f775bb454b4f126f6d3d29ae57928826d42a136d","bytes":7578},"scripts/review-skills-tooling/pnpm-lock.yaml":{"path":"scripts/review-skills-tooling/pnpm-lock.yaml","mode":"100644","gitBlobSha":"9153779668b4a962b1b027de81b77f1f0390b10a","sha256":"b0316c5023e4fc350133ba3196f14fd75b0ed8921cf7060a80933a3d95029772","bytes":27629}}'''
-          SCHEMA_DECLARATIONS_JSON = r'''[["datasource","db"],["enum","ActionProviderHealth"],["enum","ConflictReviewAttemptStatus"],["enum","ConflictReviewPostingIntentStatus"],["enum","GitHubInstallationStatus"],["enum","GitLabInstallationStatus"],["enum","HostedCodexAccountState"],["enum","HostedCodexCommentTokenMintPurpose"],["enum","HostedCodexCommentTokenMintState"],["enum","HostedCodexDeviceLoginStatus"],["enum","HostedCodexGenerationReceiptKind"],["enum","HostedCodexInvocationGrantStatus"],["enum","HostedCodexPoolStatus"],["enum","HostedCodexRelayRequestStatus"],["enum","HostedCodexRepositoryBindingStatus"],["enum","HostedCodexRestoreItemState"],["enum","HostedCodexRestoreOperationState"],["enum","HostedCodexRuntimeClosureState"],["enum","HostedCodexRuntimeGateStatus"],["enum","HostedCodexUpstreamEffectState"],["enum","InvestigationShadowEvidenceAuthorityV1"],["enum","InvestigationShadowEvidenceSourceKindV1"],["enum","MemoryIndexState"],["enum","MemoryItemStatus"],["enum","MemoryItemVisibility"],["enum","MemoryRiskLevel"],["enum","MemoryScope"],["enum","MemorySuggestionStatus"],["enum","OrgRulesetEnforcement"],["enum","OrgRulesetProvisioningStatus"],["enum","OrgRulesetScope"],["enum","OutboxEventStatus"],["enum","ProducerDistributionKindV2"],["enum","ProducerReleaseStateV2"],["enum","ProviderAccountConnectionState"],["enum","ProviderCredentialKind"],["enum","ProviderExecutionProfileV2"],["enum","ProviderSecretState"],["enum","RepositorySetupStatus"],["enum","RepositoryVisibility"],["enum","ReviewCompletionProcessStateV2"],["enum","ReviewCompletionWakeupKindV2"],["enum","ReviewContextGatewaySessionStateV1"],["enum","ReviewContextLeaseAuthorityKindV1"],["enum","ReviewCoverageStateV2"],["enum","ReviewExecutionCheckpointState"],["enum","ReviewExecutionStateV2"],["enum","ReviewInvestigationConclusionV1"],["enum","ReviewInvestigationCriticDecisionV1"],["enum","ReviewInvestigationLeasePurposeV1"],["enum","ReviewInvestigationLeaseStateV1"],["enum","ReviewInvestigationObligationKindV1"],["enum","ReviewInvestigationObligationOriginV1"],["enum","ReviewInvestigationObligationStateV1"],["enum","ReviewInvestigationReceiptKindV1"],["enum","ReviewInvestigationRuntimeProfileV1"],["enum","ReviewInvestigationStateV1"],["enum","ReviewInvestigationTelemetrySourceV1"],["enum","ReviewInvestigationTurnPurposeV1"],["enum","ReviewInvestigationTurnStateV1"],["enum","ReviewInvocationLeasePurposeV2"],["enum","ReviewInvocationLeaseStateV2"],["enum","ReviewMutationLaneKindV2"],["enum","ReviewMutationModeV2"],["enum","ReviewObservationAttachmentKindV2"],["enum","ReviewProgressPhaseV1"],["enum","ReviewProgressTerminalOutcomeV1"],["enum","ReviewProviderKindV2"],["enum","ReviewPublicationAttemptStateV2"],["enum","ReviewPublicationClaimStateV2"],["enum","ReviewPublicationEffectStrategyV2"],["enum","ReviewPublicationExternalEffectKindV2"],["enum","ReviewPublicationKindV2"],["enum","ReviewPublicationOperationAttemptStateV2"],["enum","ReviewPublicationOperationRoleV2"],["enum","ReviewPublicationOperationStateV2"],["enum","ReviewPublicationTerminalOutcomeV2"],["enum","ReviewRequestAdmissionStateV2"],["enum","ReviewRequestedIntentStateV2"],["enum","ReviewRequestedIntentTerminalReasonV2"],["enum","ReviewRequestedTriggerKindV2"],["enum","ReviewRunAuthorizationStateV2"],["enum","ReviewSafetyCapabilityV2"],["enum","ReviewSafetyPolicyScopeV2"],["enum","ReviewSafetyRolloutModeV2"],["enum","ReviewSnapshotCommitOutcomeV2"],["enum","ReviewTaskKindV2"],["enum","ReviewTrustDomainV2"],["enum","ReviewWorkSlotStateV2"],["enum","ScmProvider"],["enum","WebhookDeliveryStatus"],["enum","WorkflowProvisioningStatus"],["enum","WorkspaceAccountBindingState"],["enum","WorkspaceDeletionFactKind"],["enum","WorkspaceDeletionStage"],["enum","WorkspaceDeletionState"],["enum","WorkspaceRole"],["generator","client"],["model","ActionOidcReplayNonce"],["model","ActionRunHealthReport"],["model","AuditEvent"],["model","AuthSession"],["model","CentralAccountBinding"],["model","CentralClosedAccountFence"],["model","CentralLifecycleFloor"],["model","CentralLifecycleInbox"],["model","CertifiedForkCheckpoint"],["model","CertifiedForkFamily"],["model","CertifiedForkProofFact"],["model","CertifiedForkReceipt"],["model","CertifiedForkVersion"],["model","CodexOAuthChildIdentityQuarantine"],["model","CodexOAuthDatabaseAuthorityKey"],["model","CodexOAuthDatabaseAuthorityReceipt"],["model","CodexOAuthLease"],["model","CodexOAuthProviderIdentityQuarantine"],["model","CodexOAuthProviderInstance"],["model","CodexOAuthSecretNamespace"],["model","CodexOAuthSetupDispatchAttempt"],["model","CodexOAuthSetupManifest"],["model","CodexOAuthSetupPayloadClaim"],["model","CodexOAuthSetupRecoveryRequest"],["model","CodexOAuthWorkflowCompatibility"],["model","CodexOAuthWritebackIntent"],["model","ConflictReviewAttempt"],["model","ConflictReviewPostingIntent"],["model","ConversationProcessing"],["model","DistributedLock"],["model","FinalizedReviewProjectionArtifactV2"],["model","GitHubConnectionIntent"],["model","GitHubConsentSessionFence"],["model","GitHubInstallation"],["model","GitHubUserAuthorization"],["model","GitHubWebhookDelivery"],["model","GitHubWebhookFence"],["model","GitHubWebhookRecoveryIntent"],["model","GitLabInstallation"],["model","GitLabUserAuthorization"],["model","HostedCodexAccount"],["model","HostedCodexCommentRefreshCapability"],["model","HostedCodexCommentRefreshUse"],["model","HostedCodexCommentTokenMint"],["model","HostedCodexCommentTokenRevocationProof"],["model","HostedCodexCredentialEnvelopeRevision"],["model","HostedCodexCredentialVersion"],["model","HostedCodexDeviceLogin"],["model","HostedCodexGenerationReceipt"],["model","HostedCodexInvocationGrant"],["model","HostedCodexMutationFence"],["model","HostedCodexPool"],["model","HostedCodexRelayRequest"],["model","HostedCodexRepositoryBinding"],["model","HostedCodexRestoreItem"],["model","HostedCodexRestoreOperation"],["model","HostedCodexRuntimeClosure"],["model","HostedCodexRuntimeGate"],["model","HostedCodexUpstreamEffectAttempt"],["model","HostedCodexV4RelayTurn"],["model","HostedHistoricalScopeAlias"],["model","HostedHistoricalScopeComplete"],["model","HostedHistoricalScopePolicy"],["model","HostedHistoricalUnknownScope"],["model","MemoryAutomaticEntry"],["model","MemoryAutomaticSource"],["model","MemoryItem"],["model","MemoryKnowledgeBundleReceipt"],["model","MemoryKnowledgeCommand"],["model","MemoryKnowledgeEntry"],["model","MemoryKnowledgeMaintenanceFence"],["model","MemoryKnowledgeScopeState"],["model","MemoryKnowledgeSourceCursor"],["model","MemoryProjectionReceipt"],["model","MemorySuggestion"],["model","MemoryUsageEvent"],["model","OrgRulesetProvisioning"],["model","OutboxEvent"],["model","OutboxFencingControl"],["model","PersonalAccountOperation"],["model","ProducerRelease"],["model","ProviderAccountConnection"],["model","ProviderApiKeyConnection"],["model","ProviderApiKeyRepositoryLink"],["model","ProviderApiKeyWorkspaceGrant"],["model","ProviderSetupState"],["model","ProviderUsageGrant"],["model","RateLimitBucket"],["model","RepositoryConnection"],["model","RepositoryPermissionCache"],["model","ReviewCompletionProcess"],["model","ReviewConfiguration"],["model","ReviewConfigurationVersion"],["model","ReviewContextConnection"],["model","ReviewContextDependencyAttestation"],["model","ReviewContextGatewaySession"],["model","ReviewContextReplayMaterial"],["model","ReviewContextTargetReplayProof"],["model","ReviewEvidenceObservation"],["model","ReviewExecutionBatchResult"],["model","ReviewExecutionCheckpoint"],["model","ReviewExecutionObservationRefV2"],["model","ReviewExecutionProgressV1"],["model","ReviewExecutionStreamV2"],["model","ReviewExecutionV2"],["model","ReviewExecutionWorkSlotV2"],["model","ReviewHistoryCoverage"],["model","ReviewHistoryPullRequest"],["model","ReviewHistoryRun"],["model","ReviewInvestigation"],["model","ReviewInvestigationCertificate"],["model","ReviewInvestigationCommandReceipt"],["model","ReviewInvestigationEvaluationAttestation"],["model","ReviewInvestigationLease"],["model","ReviewInvestigationMaintenanceCheckpoint"],["model","ReviewInvestigationObligation"],["model","ReviewInvestigationPrivateMaterial"],["model","ReviewInvestigationPromotionReport"],["model","ReviewInvestigationReceipt"],["model","ReviewInvestigationReplayEvidenceCheckpoint"],["model","ReviewInvestigationShadowEvidence"],["model","ReviewInvestigationTelemetrySample"],["model","ReviewInvestigationTurn"],["model","ReviewInvocationLeaseTombstoneV2"],["model","ReviewInvocationLeaseV2"],["model","ReviewMutationAuthority"],["model","ReviewOperationalSloProfileV2"],["model","ReviewProgressInstallationBudgetV1"],["model","ReviewProgressPublicationV1"],["model","ReviewProtocolLimitsV2"],["model","ReviewPublicationAttemptV2"],["model","ReviewPublicationAuditTombstoneV2"],["model","ReviewPublicationClaimTermV2"],["model","ReviewPublicationExternalEffectV2"],["model","ReviewPublicationOperationAttemptV2"],["model","ReviewPublicationOperationV2"],["model","ReviewPublicationOutcomeCorrectionV2"],["model","ReviewPublicationReceiptV2"],["model","ReviewPublicationRequestReceiptV2"],["model","ReviewRequestedIntent"],["model","ReviewRunAuthorization"],["model","ReviewRunAuthorizationRenewalReceipt"],["model","ReviewRunCompanionDispatchV1"],["model","ReviewRunGatewayAllocationExecution"],["model","ReviewSafetyEmergencyControl"],["model","ReviewSafetyPolicy"],["model","ReviewSafetyPolicySelector"],["model","ReviewSkill"],["model","ReviewSkillBinding"],["model","ReviewSkillGrant"],["model","ReviewSkillImportCandidate"],["model","ReviewSkillLink"],["model","ReviewSkillRepositorySource"],["model","ReviewSkillRevision"],["model","ReviewSkillScan"],["model","ReviewSnapshot"],["model","ReviewSnapshotCommitReceiptV2"],["model","ReviewStatisticsCoverage"],["model","ReviewStatisticsIssueFact"],["model","ReviewStatisticsReviewFact"],["model","ReviewThreadResolutionGuardV1"],["model","ReviewV2MigrationLedger"],["model","ReviewV2MigrationQuarantine"],["model","ScmRepositoryIdentity"],["model","SdkGrowthApprovalFact"],["model","SdkGrowthAuthorityCustody"],["model","SdkGrowthAuthorityRecord"],["model","SdkGrowthAuthorityScope"],["model","SdkGrowthBindingVersion"],["model","SdkGrowthCurrentAuthority"],["model","SdkGrowthFinalizedReportEvidence"],["model","SdkGrowthOperatorCredential"],["model","SdkGrowthOwnerVersion"],["model","SdkGrowthPublicationEffect"],["model","SdkGrowthV3ApprovedManifest"],["model","SdkGrowthV3ToolArtifact"],["model","SdkGrowthVerifierAssignment"],["model","SdkGrowthVerifierEvidence"],["model","UsageCall"],["model","UsageDedupeTombstone"],["model","UsageIngestionConflict"],["model","UsageSourceCheckpoint"],["model","UsageSourceFact"],["model","UsageUnattributedObservation"],["model","User"],["model","UserExternalIdentity"],["model","WorkflowProvisioning"],["model","Workspace"],["model","WorkspaceAccountBinding"],["model","WorkspaceDeletionFact"],["model","WorkspaceDeletionOperation"],["model","WorkspaceEntitlement"],["model","WorkspaceMember"],["model","WorkspaceProviderProfile"]]'''
-          GROUP_MANIFEST_JSON = r'''{"schema":"rr-gitlab-native-format-group-plan/v1","inputPaths":["ai-docs/deployments/2026-11-29-identity-actual-web-composition.md","scripts/identity-r0-e2e/README.md","scripts/identity-r0-e2e/actual-host-ci.ts"],"groups":[{"id":"prettier-01","kind":"prettier","paths":["ai-docs/deployments/2026-11-29-identity-actual-web-composition.md","scripts/identity-r0-e2e/README.md","scripts/identity-r0-e2e/actual-host-ci.ts"],"inputs":[{"path":"ai-docs/deployments/2026-11-29-identity-actual-web-composition.md","mode":"100644","gitBlobSha":"e2828d2a84bac8e4980edc09ae9c9e8baebae6ad","bytes":29009,"sha256":"3582879476c35ab061c256989462856ecf6f7506f243dc76b023d2d37e17cc14","kind":"prettier","outputBytesLimit":37201},{"path":"scripts/identity-r0-e2e/README.md","gitBlobSha":"aec8c808d4db51fc7627ddc7d5f4106e68767103","mode":"100644","bytes":48021,"sha256":"d3cb79a4c9af7054e4f3525c47ed3ae02bafab5fed832d53a4c3d23f17ad674a","kind":"prettier","outputBytesLimit":60027},{"path":"scripts/identity-r0-e2e/actual-host-ci.ts","gitBlobSha":"8b3f9ebab98bbee2971d67a10bd1f727e9aa484f","mode":"100644","bytes":37405,"sha256":"f5dab8a657243aba6dced723cfe168c7a5547ae6460f0e6fffc18007db5d5585","kind":"prettier","outputBytesLimit":46757}],"mutablePaths":["ai-docs/deployments/2026-11-29-identity-actual-web-composition.md","scripts/identity-r0-e2e/README.md","scripts/identity-r0-e2e/actual-host-ci.ts"],"limits":{"sourceOutputBytesLimit":143985,"contentBase64BytesLimit":191984,"metadataBytesLimit":65536,"payloadBytesLimit":257520,"encodedBytesLimit":343360,"chunksLimit":9,"carrierBytesBound":364352,"carrierBytesLimit":1500000,"decoderLogBytesExclusive":2000000}}],"status":"frozen-source-only-not-executed"}'''
-          GROUP_MANIFEST_SHA256 = "265c0b495f85788372f410fa83903a782ae68840c977ae0b59e3a95b2258031f"
-          LINT_PATHS_JSON = r'''["scripts/identity-r0-e2e/actual-host-ci.ts"]'''
-          SCHEMA_PATH = "packages/platform/db/prisma/schema.prisma"
-          PYTHON_PATH = "scripts/identity-r0-e2e/export-actual-host-evidence.py"
-          METADATA_LIMIT = 65536
-          CARRIER_LIMIT = 1500000
-          CHUNK_CHARACTERS = 40000
-          
+
           root = Path("review-router").resolve()
-          temporary = Path(os.environ["RUNNER_TEMP"]).resolve()
-          pnpm = os.environ.get("FORMAT_GROUP_PNPM", "")
-          group_id = os.environ.get("FORMAT_GROUP_ID", "")
-          audit = temporary / ("rr-native-format-" + group_id + ".jsonl")
-          stage = "source-preflight"
-          phases = []
-          audit_summaries = []
-          snapshots = []
-          
-          
-          def digest(data):
-              return hashlib.sha256(data).hexdigest()
-          
-          def blob(data):
-              return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
-          
-          def encoded(value):
-              return (json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
-          
-          def git(*args):
-              return subprocess.check_output(["git", *args], cwd=root, timeout=30)
-          
-          def need(value, code):
-              if not value:
-                  raise AssertionError(code)
-          
-          
-          def validate_record(path, row):
-              need(isinstance(path, str) and path and not path.startswith("/")
-                   and "\\" not in path and "\0" not in path
-                   and all(part not in {"", ".", "..", ".git"} for part in path.split("/")), "source-path")
-              need(isinstance(row, dict) and set(row) == {"path", "mode", "bytes", "gitBlobSha", "sha256"}
-                   and row["path"] == path and row["mode"] in {"100644", "100755"}
-                   and type(row["bytes"]) is int and row["bytes"] >= 0
-                   and isinstance(row["gitBlobSha"], str) and re.fullmatch(r"[0-9a-f]{40}", row["gitBlobSha"])
-                   and isinstance(row["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]),
-                   "source-record")
-          
-          
-          def source_tree(records, expected_count):
-              need(isinstance(records, dict) and len(records) == expected_count, "source-count")
-              nested = {}
-              for path, record in records.items():
-                  validate_record(path, record)
-                  parts = path.split("/")
-                  node = nested
-                  for part in parts[:-1]:
-                      node = node.setdefault(part, {})
-                      need(isinstance(node, dict) and "gitBlobSha" not in node, "source-path-collision")
-                  need(parts[-1] not in node, "source-path-collision")
-                  node[parts[-1]] = record
-              def seal(node):
-                  entries = []
-                  for name, value in node.items():
-                      leaf = "gitBlobSha" in value
-                      mode = value["mode"] if leaf else "40000"
-                      sha = value["gitBlobSha"] if leaf else seal(value)
-                      entries.append(((name + ("" if leaf else "/")).encode(), mode, name, sha))
-                  data = b"".join(mode.encode() + b" " + name.encode() + b"\0" + bytes.fromhex(sha)
-                                  for _, mode, name, sha in sorted(entries))
-                  return hashlib.sha1(b"tree " + str(len(data)).encode() + b"\0" + data).hexdigest()
-              return seal(nested)
-          
-          
+          fixture = root / "scripts/identity-r0-e2e"
+          producer = Path("identity").resolve()
+          temporary = Path(os.environ["RUNNER_TEMP"])
+          artifact = temporary / "rr-r0-native-artifact"
+          results = {"phases": [], "qualification": "pending", "ordinaryConsumerGates": "not-run"}
+          producer_pnpm = os.environ["RR_R0_IDENTITY_PNPM"]
+          consumer_pnpm = os.environ["RR_R0_CONSUMER_PNPM"]
+          producer_environment = dict(os.environ, PATH=str(Path(producer_pnpm).parent) + os.pathsep + os.environ["PATH"])
+          consumer_environment = dict(os.environ, PATH=str(Path(consumer_pnpm).parent) + os.pathsep + os.environ["PATH"])
+          expected_cases = ["nonce-rejected", "state-rejected", "pkce-downgrade-rejected", "atomic-callback-rollback", "missing-email-resolved", "existing-cookie-not-reauthenticated", "absolute-session-expiry", "failed-logout-not-acknowledged", "live-local-logout", "process-restart-lost-origin", "fresh-login-after-process-restart", "closure-lost-report-fenced", "closure-repair-reconciled", "closure-replay-stable", "closed-account-login-rejected"]
+          expected_postgres_cases = [
+              "concurrent explicit first logins commit one stable owner and personal workspace",
+              "keeps legacy native ownership separate and never provisions on missing existing binding",
+              "rolls back User binding workspace and session when an adapter error is swallowed",
+              "rolls back overlapping session issuance even when the caller catches the conflict",
+              "caps original session facts and rejects older account or attachment observations",
+              "rolls back a caught adapter error that arrives during final verification",
+              "rolls back a successful adapter operation completed during final verification",
+              "keeps first local revocation and refuses restoring an old session",
+              "checks the original deadline after a real account lock wait",
+              "checks expiry again after local framework response preparation before commit",
+              "serializes closure behind concurrent login and keeps the exact immutable fence",
+              "fences an unprovisioned account without creating a User or adopting another owner",
+              "expands a prior schema without changing legacy rows or compatible reads",
+          ]
+
+          def save():
+              data = (json.dumps(results, indent=2) + "\n").encode()
+              assert len(data) <= 4_194_304
+              (artifact / "native-results.json").write_bytes(data)
+
+          def phase(name, command, directory, budget=600, private=False, environment=None):
+              raw = temporary / ("rr-r0-" + name + ".log")
+              before = time.monotonic()
+              with raw.open("wb") as output:
+                  result = subprocess.run(["timeout", "--kill-after=60s", str(budget), *command], cwd=directory, env=environment, stdout=output, stderr=subprocess.STDOUT)
+              size = raw.stat().st_size
+              item = {"name": name, "exitCode": result.returncode, "durationMs": round((time.monotonic() - before) * 1000), "logBytes": size}
+              if private:
+                  # The native launcher prints only bounded status JSON. Its
+                  # private service logs may contain real protocol material.
+                  statuses = []
+                  with raw.open("r", errors="replace") as output:
+                      for line in output:
+                          if len(line) > 16_384 or len(statuses) >= 4:
+                              continue
+                          try:
+                              value = json.loads(line)
+                          except ValueError:
+                              continue
+                          if isinstance(value, dict) and value.get("identityR0") in {"passed", "failed"}:
+                              if value["identityR0"] == "failed":
+                                  allowed = {"configuration", "source-provenance", "native-prerequisites", "isolated-schema", "keycloak-start", "identity-start", "next-build", "next-start", "browser-cases", "live-proof-cases", "closure-cases", "native-cleanup", "source-custody"}
+                                  status = {"identityR0": "failed", "stage": value.get("stage") if value.get("stage") in allowed else "unknown"}
+                                  if value.get("primaryStage") in allowed:
+                                      status["primaryStage"] = value["primaryStage"]
+                                  location = value.get("primaryLocation")
+                                  if isinstance(location, str) and re.fullmatch(r"src/(?:adapter|admission|auth-options|browser|closure|closure-authority|closure-response-loss|config|live-proof|live-proof-restart|native|process|realm|source-custody|transaction)\.ts:[0-9]{1,5}:[0-9]{1,4}", location):
+                                      status["primaryLocation"] = location
+                                  shutdown = value.get("shutdown")
+                                  if isinstance(shutdown, list) and len(shutdown) <= 3:
+                                      status["shutdown"] = []
+                                      for child in shutdown:
+                                          if not isinstance(child, dict) or child.get("service") not in {"keycloak", "identity", "next"}:
+                                              continue
+                                          code, signal = child.get("exitCode"), child.get("signalCode")
+                                          if not (code is None or type(code) is int and 0 <= code <= 255):
+                                              continue
+                                          if signal not in {None, "SIGTERM", "SIGKILL", "SIGABRT", "SIGSEGV", "SIGILL", "SIGBUS", "SIGINT", "SIGHUP"}:
+                                              continue
+                                          if type(child.get("runningBeforeStop")) is not bool or child.get("result") not in {"passed", "failed"}:
+                                              continue
+                                          observed = {key: child[key] for key in ["service", "runningBeforeStop", "exitCode", "signalCode", "result"]}
+                                          location = child.get("location")
+                                          if isinstance(location, str) and re.fullmatch(r"src/(?:adapter|admission|auth-options|browser|closure|closure-authority|closure-response-loss|config|live-proof|live-proof-restart|native|process|realm|source-custody|transaction)\.ts:[0-9]{1,5}:[0-9]{1,4}", location):
+                                              observed["location"] = location
+                                          status["shutdown"].append(observed)
+                                  statuses.append(status)
+                              else:
+                                  statuses.append({"identityR0": "passed"})
+                  item["safeNativeStatuses"] = statuses
+              else:
+                  with raw.open("rb") as output:
+                      item["log"] = output.read(262_144).decode(errors="replace")
+                  item["logTruncated"] = size > 262_144
+              results["phases"].append(item)
+              save()
+              assert result.returncode == 0, "Native phase failed: " + name
+              if not private:
+                  assert size <= 262_144, "Native phase diagnostic exceeded its bound: " + name
+
+          def observe(command, directory, environment=None):
+              result = subprocess.run(["timeout", "30", *command], cwd=directory, env=environment, capture_output=True, text=True, check=True)
+              assert len(result.stdout) <= 8_192 and len(result.stderr) <= 8_192
+              return result.stdout.strip()
+
+          SELECTED_UNIT_FILES = [{"path":"packages/features/release-rollout/src/domain/release-migration-transition.test.ts","expectedCases":16,"mode":"100644","gitBlobSha":"c879c163300c1dd06fe0647c5aea3a4651d8ae65","bytes":37953},{"path":"scripts/codex-rotating-release-migration-workflow.test.ts","expectedCases":20,"mode":"100644","gitBlobSha":"80e495d17da629801a549e878a3e86a3044322c9","bytes":16469},{"path":"scripts/lib/provider-key-checkout-admission.test.ts","expectedCases":8,"mode":"100644","gitBlobSha":"ee20dbca4543396aaae3563abb9467da65efd652","bytes":7289},{"path":"scripts/lib/render-historical96-checkout.test.ts","expectedCases":149,"mode":"100644","gitBlobSha":"d4e45e72bcd61f6d3f4997277d2eb622d5421b4c","bytes":36007},{"path":"scripts/lib/render-schema-handoff-policy.test.ts","expectedCases":228,"mode":"100644","gitBlobSha":"501a4b6935d99e5152d4bebd12ab56b0c6bbabcd","bytes":185936},{"path":"scripts/lib/render-schema-handoff-transaction.test.ts","expectedCases":15,"mode":"100644","gitBlobSha":"3930c6ca66f06260e37f2409e189405e5d326a42","bytes":14649},{"path":"scripts/rehearse-private-pg17-rollout.test.ts","expectedCases":142,"mode":"100644","gitBlobSha":"0528af425629e338ad512d221ffed79193964eeb","bytes":114957},{"path":"scripts/review-resolution-lock-catalog.test.ts","expectedCases":2,"mode":"100644","gitBlobSha":"1dd9fa113ce15b96783a50abc078baf3cafd3213","bytes":3565},{"path":"apps/worker/src/worker-batch.test.ts","expectedCases":19,"mode":"100644","gitBlobSha":"ce6f4775a6db5904980af383a729a98b3d69a4bf","bytes":10804},{"path":"packages/features/auth/src/tests/prisma-user-repository.test.ts","expectedCases":7,"mode":"100644","gitBlobSha":"12fb62a428838a4407efabb9d6315e3253938641","bytes":7326},{"path":"packages/features/auth/src/tests/gitlab-connection-oauth.test.ts","expectedCases":11,"mode":"100644","gitBlobSha":"6748cbdcd52002ef3a0075a0dd3aea3e0d459a82","bytes":10753},{"path":"apps/web/app/api/dashboard/gitlab/discover/route.test.ts","expectedCases":4,"mode":"100644","gitBlobSha":"b86c6f4a38ee46fa0ad998c5ea406382ad52d353","bytes":3705},{"path":"apps/web/app/api/dashboard/gitlab/install/route.test.ts","expectedCases":11,"mode":"100644","gitBlobSha":"dd712052ff005bc26d1cff8a91a1fb0c80dc3e88","bytes":6595},{"path":"apps/web/app/setup/gitlab/gitlab-connect-wizard.test.tsx","expectedCases":6,"mode":"100644","gitBlobSha":"0a04ddaf817ef5f4531b95d69cdf685d665cd77d","bytes":11927},{"path":"apps/web/src/server/gitlab-connection-http.test.ts","expectedCases":5,"mode":"100644","gitBlobSha":"c0fa9093977d782a3fb18436f6a17f9e45fe2646","bytes":4017},{"path":"apps/web/src/server/gitlab-connection.test.ts","expectedCases":3,"mode":"100644","gitBlobSha":"38ecba96fa28409180148225d7909d1a1663ad9f","bytes":3040},{"path":"apps/web/src/server/gitlab-product-gateway.test.ts","expectedCases":3,"mode":"100644","gitBlobSha":"d08502c34d177a9fd25dde800cfbfc4557d73add","bytes":2803},{"path":"apps/web/src/server/gitlab-connect.test.ts","expectedCases":7,"mode":"100644","gitBlobSha":"68770681f250410b7dd6c708f8b999c1091ed5bb","bytes":9772},{"path":"scripts/identity-r0-e2e/actual-web-diagnostics.test.ts","expectedCases":4,"mode":"100644","gitBlobSha":"bc3ae80a0d1ea42d1c490409f65fb2e6e04177d1","bytes":2703}]
+          SELECTED_UNIT_COUNTS = {row["path"]: row["expectedCases"] for row in SELECTED_UNIT_FILES}
+          SELECTED_UNIT_NAMES = {"scripts/codex-rotating-release-migration-workflow.test.ts":["Codex rotating release migration workflow establishes current protected main before any repository checkout","Codex rotating release migration workflow checks out and verifies the requested immutable migration source","Codex rotating release migration workflow fails closed until every exact runtime service is suspended","Codex rotating release migration workflow converges live and partially suspended service sets before mutation","Codex rotating release migration workflow records observed revisions and image digests before resuming","Codex rotating release migration workflow keeps recovery and Action release identities separate","Codex rotating release migration workflow requires and verifies the exact registration source commit","Codex rotating release migration workflow fails closed unless all current live services run the release commit","Codex rotating release migration workflow pins every redeploy and verifies its observed live commit","Codex rotating release migration workflow reconciles an accepted deploy without blindly repeating the mutation","Codex rotating release migration workflow allows absent pending commit metadata but requires exact live metadata","Codex rotating release migration workflow rejects a concurrent newer deploy after pinned deploy convergence","Codex rotating release migration workflow provisions custody against the full checkout catalog without exposing credentials","Codex rotating release migration workflow fences and drains custody sessions before installing the new password","Codex rotating release migration workflow opens the global kill switch only after explicit confirmation","Codex rotating release migration workflow opens an explicitly confirmed repository kill switch after the global switch","Codex rotating release migration workflow opens an explicitly confirmed workspace kill switch before its repository","Codex rotating release migration workflow proves the exact investigation rollout target before deployment","Codex rotating release migration workflow persists and verifies an explicit investigation rollout profile","Codex rotating release migration workflow preserves registration evidence and emits redacted emergency diagnostics"],"scripts/review-resolution-lock-catalog.test.ts":["review resolution lock migration catalog accepts the exact extension and its predecessor but rejects altered bytes","review resolution lock migration catalog binds both installation helpers to the application's global scope fence"],"packages/features/release-rollout/src/domain/release-migration-transition.test.ts":["canonical release migration transition pins SQL96 and the exact canonical96 identities without changing the pre-manifest","canonical release migration transition is generated from the exact checked-in migration SQL bytes","canonical release migration transition keeps checkout160, merged checkout159 and published checkout158/157/156/155 admission separate from historical96 and managed92","canonical release migration transition accepts only the trusted pre-manifest and completed post-manifest replay","canonical release migration transition rejects any worker alteration of a server-trusted transition","canonical release migration transition derives the ordered-pending digest and rejects an independently supplied value","canonical release migration transition derives catalog trust from the production root with only the historical pending fallback","canonical release migration transition binds the live history projection to the canonical post-manifest identity","canonical release migration transition projects the complete V89 authority, custody, ACL, and replay catalog","canonical release migration transition binds the target observation to the source inventory and fixed cutoff","canonical release migration transition rejects reordered even when transport digests are recomputed","canonical release migration transition rejects checksum drift even when transport digests are recomputed","canonical release migration transition rejects SQL96 omitted even when transport digests are recomputed","canonical release migration transition rejects duplicate even when transport digests are recomputed","canonical release migration transition rejects unknown SQL even when transport digests are recomputed","canonical release migration transition rejects newer SQL even when transport digests are recomputed"],"scripts/lib/provider-key-checkout-admission.test.ts":["provider key checkout admission preserves historical authority admits the exact key addition without enlarging managed92 or historical96","provider key checkout admission preserves historical authority also validates the exact predecessor checkout with the key addition","provider key checkout admission preserves historical authority rejects wrong key checksum","provider key checkout admission preserves historical authority rejects missing predecessor","provider key checkout admission preserves historical authority rejects duplicate key","provider key checkout admission preserves historical authority rejects changed original checksum","provider key checkout admission preserves historical authority rejects missing original middle migration","provider key checkout admission preserves historical authority rejects unknown future migration"],"scripts/lib/render-schema-handoff-transaction.test.ts":["bounded managed89-to92 transaction construction keeps the reader-to-builder boundary at92 for checkout184 and excludes application-only migrations","bounded managed89-to92 transaction construction keeps all three fixed migration bodies and ledger changes inside one uncommitted transaction","bounded managed89-to92 transaction construction only transfers the schema and namespace; dependency grants use explicit columns and grantor","bounded managed89-to92 transaction construction binds the entire prior ledger and original grantor without using a fixture as approval","bounded managed89-to92 transaction construction rejects a 76-row request instead of replaying a partial or committed handoff","bounded managed89-to92 transaction construction rejects a 88-row request instead of replaying a partial or committed handoff","bounded managed89-to92 transaction construction rejects a 90-row request instead of replaying a partial or committed handoff","bounded managed89-to92 transaction construction rejects a 91-row request instead of replaying a partial or committed handoff","bounded managed89-to92 transaction construction rejects a 92-row request instead of replaying a partial or committed handoff","bounded managed89-to92 transaction construction keeps failed, logged and ambiguous history out of transaction construction 0","bounded managed89-to92 transaction construction keeps failed, logged and ambiguous history out of transaction construction 1","bounded managed89-to92 transaction construction keeps failed, logged and ambiguous history out of transaction construction 2","bounded managed89-to92 transaction construction keeps failed, logged and ambiguous history out of transaction construction 3","bounded managed89-to92 transaction construction keeps failed, logged and ambiguous history out of transaction construction 4","bounded managed89-to92 transaction construction keeps failed, logged and ambiguous history out of transaction construction 5"],"scripts/identity-r0-e2e/actual-web-diagnostics.test.ts":["actual host qualification scope keeps both exact profiles with Identity as the default","actual host qualification scope rejects unknown or empty scope instead of silently omitting cases","actual Web public failure evidence retains the primary owned location through cleanup aggregation without private error material","actual Web public failure evidence bounds cyclic and excessive causes without serializing unknown values"]}
+          MERGED_FORMAT_PATHS = ["scripts/lib/render-schema-handoff-policy.mjs","packages/features/release-rollout/src/domain/release-migration-transition.test.ts","scripts/lib/provider-key-checkout-admission.test.ts","scripts/rehearse-private-pg17-rollout.test.ts","scripts/lib/render-historical96-checkout.mjs","scripts/lib/render-schema-handoff-transaction.test.ts","scripts/rehearse-private-pg17-rollout.mjs","scripts/review-resolution-lock-catalog.test.ts","packages/features/review-config/src/tests/gateway-configuration.postgres.test.ts","scripts/codex-rotating-release-migration-workflow.test.ts","scripts/lib/render-schema-handoff-policy.test.ts","scripts/lib/render-historical96-checkout.test.ts","ai-docs/deployments/README.md","scripts/identity-r0-e2e/src/gitlab-bootstrap.ts","scripts/identity-r0-e2e/src/gitlab-consent.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-credentials.ts","apps/web/src/server/gitlab-connection.ts","apps/web/app/setup/gitlab/gitlab-connect-wizard.tsx","packages/features/auth/src/infrastructure/prisma/gitlab-connection-records.ts","packages/features/auth/src/infrastructure/prisma/prisma-gitlab-connection-consent.ts","scripts/identity-r0-e2e/src/gitlab-browser-context.ts","scripts/identity-r0-e2e/src/gitlab-callback.ts","scripts/identity-r0-e2e/src/gitlab-fixture.ts","scripts/identity-r0-e2e/src/gitlab-process.ts","scripts/identity-r0-e2e/src/gitlab-product-browser.ts","scripts/identity-r0-e2e/src/gitlab-provider-protocol.ts","scripts/statistics-e2e/README.md","scripts/statistics-e2e/reliability-scenario.ts","ai-docs/deployments/2026-11-29-identity-actual-web-composition.md","scripts/identity-r0-e2e/README.md","scripts/identity-r0-e2e/actual-host-ci.ts","scripts/identity-r0-e2e/src/actual-web-evidence.ts","scripts/identity-r0-e2e/src/joint-ci.ts","scripts/identity-r0-e2e/src/joint-native.ts","scripts/identity-r0-e2e/src/joint-state.ts",".github/workflows/identity-r0-e2e.yml","scripts/identity-r0-e2e/actual-web-diagnostics.test.ts","scripts/identity-r0-e2e/src/actual-web-native.ts","scripts/identity-r0-e2e/src/config.ts"]
+          NATIVE_PHASE_NAMES = ["producer-install","producer-build-and-pack","native-compiler-install","auth-workspace-install","accounts-reference-frozen-install","subscription-runtime-prepare","protocol-bootstrap","prisma-native-engines","prisma-offline-generation","shared-native-build","platform-db-native-build","features-auth-native-build","public-dist-esm-imports","auth-native-typecheck","auth-layer-boundaries","merged-source-format-check","selected-unit-files","auth-postgres","auth-closure-unit","fixture-frozen-install","strict-before-runtime","chromium-install","keycloak-database","native-browser-e2e","strict-after-next-generated-types"]
+          SELECTED_SOURCE_COMMIT = "930684f250ae055c2c3e18578e2714ca0c096eaa"
+          SELECTED_SOURCE_TREE = "ef31bb9decf860251f4eb78c625172ff956e0711"
+          SELECTED_SOURCE_LEAVES = 5370
+          SELECTED_UNIT_TOTAL = 660
           
           def capture_command(command, directory, budget, environment=None):
               """Capture complete bounded output while joining the command's owned group.
@@ -267,425 +488,868 @@ jobs:
               }
               return bytes(captured), facts
           
-          def current_files():
-              current = {}
-              for path, item in original.items():
-                  target = root / path
-                  metadata = target.lstat()
-                  assert target.resolve() == target and stat.S_ISREG(metadata.st_mode)
-                  mode = "100755" if metadata.st_mode & stat.S_IXUSR else "100644"
-                  assert mode == item["mode"]
-                  value = target.read_bytes()
-                  current[path] = {"path": path, "mode": mode, "bytes": len(value),
-                                   "gitBlobSha": blob(value), "sha256": digest(value)}
-              return current
+          def qualify_changed_source(file_counts, named_cases, format_paths, expected_total, expected_tree, expected_files):
+              """Qualify only the reviewed merged files and selected complete unit files.
           
+              The existing native owner supplies every literal selection and source pin.
+              Private reports stay in one owned directory; no test output or provider
+              material is copied into the public artifact. Every tracked byte and mode
+              must still match the immutable input before and after both commands.
+              """
+              assert isinstance(file_counts, dict) and len(file_counts) == 19
+              assert all(isinstance(path, str) and type(count) is int and 0 < count < 1000
+                         for path, count in file_counts.items())
+              assert type(expected_total) is int and sum(file_counts.values()) == expected_total
+              assert isinstance(named_cases, dict) and set(named_cases) <= set(file_counts)
+              assert all(isinstance(names, list) and len(names) == file_counts[path]
+                         and len(set(names)) == len(names)
+                         and all(isinstance(name, str) and name for name in names)
+                         for path, names in named_cases.items())
+              assert isinstance(format_paths, list) and len(format_paths) == len(set(format_paths)) == 39
+              assert type(expected_files) is int and expected_files > len(file_counts)
+              assert isinstance(expected_tree, str) and re.fullmatch(r"[0-9a-f]{40}", expected_tree)
+              source_bytes = (artifact / "source-inputs.json").read_bytes()
+              assert 0 < len(source_bytes) <= 4_194_304
+              assert hashlib.sha256(source_bytes).hexdigest() == os.environ["RR_R0_SOURCE_INPUTS_SHA256"]
+              source = json.loads(source_bytes)["consumer"]
+              assert source["commit"] == os.environ["SOURCE_REVISION"]
+              assert source["tree"] == expected_tree and len(source["files"]) == expected_files
+              current = source["files"]
+              assert set(file_counts) <= set(current) and set(format_paths) <= set(current)
+              assert all(path.endswith((".ts", ".mts", ".tsx")) for path in file_counts)
+              assert all(path.endswith((".ts", ".mts", ".tsx", ".mjs", ".md")) or path == ".github/workflows/identity-r0-e2e.yml" for path in format_paths)
+              assert all(current[path]["mode"] == "100644" for path in set(file_counts) | set(format_paths))
+              for path, identity in {
+                  ".prettierrc.json": "193224fbd182f98ba39e8b8079519f46a5737c3c",
+                  ".prettierignore": "f9b35e8e5708584c5bbc09476dbf103d56dbe81b",
+                  "scripts/local-checks/lint-format-native-load-guard.ts": "69c0cf5f23c9d8b238b85f6eb2428dd497885be8",
+                  "scripts/local-checks/lint-format-native.ts": "8cb92e4fefa82d80229bd1580b68baf994b67065",
+              }.items():
+                  assert current[path]["gitBlobSha"] == identity, "Owning formatter input changed"
+              inputs = {"unitFileCounts": file_counts, "unitNamedCases": named_cases}
+              private = temporary / "rr-r0-changed-source-private"
+              assert not private.exists() and not private.is_symlink()
+              private.mkdir(mode=0o700)
+              audit = private / "native-format-audit.jsonl"
+              audit_summaries = []
           
+              def digest(data):
+                  return hashlib.sha256(data).hexdigest()
           
-          def audit_tail(name, offset):
-              data = audit.read_bytes()
-              assert len(data) <= 131072 and offset <= len(data)
-              tail = data[offset:]
-              events = [json.loads(line) for line in tail.decode("utf-8").splitlines()]
-              assert events and all(isinstance(row, dict) for row in events)
-              assert all(row.get("event") in {"guard-installed", "formatter-module", "native-typescript-module"}
-                         for row in events)
-              guards = [row for row in events if row["event"] == "guard-installed"]
-              assert guards and all(row.get("nodeVersion") == "v26.11.1" for row in guards)
-              native = [row for row in events if row["event"] == "formatter-module"
-                        and "/node_modules/@prettier/plugin-oxc/" in row.get("url", "")]
-              assert native
-              audit_summaries.append({"phase": name, "bytes": len(tail), "sha256": digest(tail),
-                                      "events": len(events), "guardInstalled": len(guards),
-                                      "nativeOxcModuleEvents": len(native), "legacyBlocked": 0})
+              def verify_current():
+                  assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip() == source["commit"]
+                  assert subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=root, text=True).strip() == expected_tree
+                  observed = {}
+                  for entry in subprocess.check_output(["git", "ls-tree", "-rz", "HEAD"], cwd=root).split(b"\0"):
+                      if not entry:
+                          continue
+                      metadata, encoded_path = entry.split(b"\t", 1)
+                      mode, kind, identity = metadata.decode().split()
+                      path = encoded_path.decode()
+                      assert path not in observed and kind == "blob"
+                      assert path in current and current[path]["mode"] == mode and current[path]["gitBlobSha"] == identity
+                      target = root / path
+                      assert target.is_file() and not any(item.is_symlink() for item in [target, *target.parents])
+                      data = target.read_bytes()
+                      assert stat.S_IMODE(target.stat().st_mode) == int(mode[-3:], 8)
+                      assert len(data) == current[path]["bytes"] and digest(data) == current[path]["sha256"]
+                      observed[path] = identity
+                  assert set(observed) == set(current) and len(observed) == expected_files
+                  assert not subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=root)
+                  allowed = {"scripts/identity-r0-e2e/next-env.d.ts", "scripts/identity-r0-e2e/tsconfig.tsbuildinfo"}
+                  extra = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=root).decode().split("\0")
+                  assert not {path for path in extra if path} - allowed
           
-          
-          
-          
-          def lint_audit_tail(offset):
-              data = audit.read_bytes()
-              need(len(data) <= 131072 and offset <= len(data), "lint-audit-bound")
-              tail = data[offset:]
-              events = [parsed(line) for line in tail.decode("utf-8").splitlines()]
-              need(events and all(isinstance(row, dict) and row.get("event") in {
-                  "guard-installed", "formatter-module", "native-typescript-module",
-              } for row in events), "lint-audit-closed-events")
-              guards = [row for row in events if row["event"] == "guard-installed"]
-              need(guards and all(row.get("nodeVersion") == "v26.11.1" for row in guards),
-                   "lint-native-guard-installed")
-              native = [row for row in events if row["event"] == "formatter-module"
-                        and "/node_modules/oxc-parser/" in row.get("url", "")]
-              need(native, "lint-native-oxc-parser")
-              return {"phase": "targeted-eslint", "bytes": len(tail), "sha256": digest(tail),
-                      "events": len(events), "guardInstalled": len(guards),
-                      "nativeOxcModuleEvents": len(native), "legacyBlocked": 0}
-
-          def parsed(text):
-              def pairs(items):
-                  value = {}
-                  for key, item in items:
-                      need(key not in value, "duplicate-json-key")
-                      value[key] = item
+              def unit_environment(guarded=False):
+                  permitted = {"PATH", "HOME", "TMPDIR", "TMP", "TEMP", "LANG", "LC_ALL", "PNPM_HOME",
+                               "RUNNER_TEMP", "GITHUB_WORKSPACE", "XDG_CACHE_HOME", "GOMAXPROCS", "GOMEMLIMIT"}
+                  value = {key: val for key, val in os.environ.items() if key in permitted}
+                  value.update({"CI": "true", "NODE_ENV": "test", "REVIEW_ROUTER_REQUIRE_OFFLINE_PRISMA": "1",
+                                "TURBO_ENV_MODE": "loose", "TURBO_CONCURRENCY": "1"})
+                  value["PATH"] = str(Path(consumer_pnpm).parent) + os.pathsep + value.get("PATH", "")
+                  if guarded:
+                      value["NODE_OPTIONS"] = "--import=" + str(root / "scripts/local-checks/lint-format-native-load-guard.ts")
+                      value["REVIEWROUTER_NATIVE_FORMAT_AUDIT"] = str(audit)
+                  assert "REVIEW_ROUTER_REQUIRE_PG17_ADVERSARIAL" not in value
+                  assert "REVIEW_ROUTER_PG17_ADVERSARIAL_IMAGE" not in value
+                  assert "AUTH_TEST_POSTGRES_ADMIN_URL" not in value
+                  assert "RELIABILITY_TEST_POSTGRES_ADMIN_URL" not in value
                   return value
-              def reject(_value):
-                  raise AssertionError("nonfinite-json")
-              return json.loads(text, object_pairs_hook=pairs, parse_constant=reject)
+          
+              def selected_phase(name, command, budget, guarded=False):
+                  results["activeStage"] = name
+                  save()
+                  started = time.monotonic()
+                  data, facts = capture_command(command, root, budget, unit_environment(guarded))
+                  target = private / (name + ".log")
+                  with target.open("xb") as output:
+                      output.write(data)
+                  target.chmod(0o600)
+                  item = {"name": name, "command": command, "durationMs": round((time.monotonic() - started) * 1000),
+                          "exitCode": facts["exitCode"], "logBytes": len(data),
+                          "capture": facts, "capturedOutputSha256": digest(data)}
+                  if facts["exitCode"] != 0 and name == "merged-source-format-check":
+                      item["publicSourceDiagnostic"] = data[:16384].decode("utf-8", errors="replace")
+                  results["phases"].append(item)
+                  save()
+                  assert facts["exitCode"] == 0 and facts["outputComplete"], "Changed-source phase failed: " + name
+                  if guarded:
+                      audit_tail(name, 0)
+          
+              def audit_tail(name, offset):
+                  data = audit.read_bytes()
+                  assert len(data) <= 131072 and offset <= len(data)
+                  tail = data[offset:]
+                  events = [json.loads(line) for line in tail.decode("utf-8").splitlines()]
+                  assert events and all(isinstance(row, dict) for row in events)
+                  assert all(row.get("event") in {"guard-installed", "formatter-module", "native-typescript-module"}
+                             for row in events)
+                  guards = [row for row in events if row["event"] == "guard-installed"]
+                  assert guards and all(row.get("nodeVersion") == "v26.11.1" for row in guards)
+                  native = [row for row in events if row["event"] == "formatter-module"
+                            and "/node_modules/@prettier/plugin-oxc/" in row.get("url", "")]
+                  assert native
+                  audit_summaries.append({"phase": name, "bytes": len(tail), "sha256": digest(tail),
+                                          "events": len(events), "guardInstalled": len(guards),
+                                          "nativeOxcModuleEvents": len(native), "legacyBlocked": 0})
+          
+              def project_tests(kind, target):
+                  adversarial = kind == "adversarial"
+                  expected = ({inputs["adversarialPath"]: 3} if adversarial else inputs["unitFileCounts"])
+                  ignored = 28 if adversarial else 0
+                  selected_total = sum(expected.values())
+                  summary = {"schemaVersion": 1, "scope": kind, "qualification": "not-run",
+                             "expectedFiles": len(expected), "expectedSelectedCases": selected_total,
+                             "unselectedPostgreSQLCases": ignored, "postgreSQLQualification": "not-run",
+                             "rawReport": None, "reportCounts": None, "failureCodes": [], "files": []}
+                  for path, count in expected.items():
+                      summary["files"].append({"path": path, "sourceBlobSha": current[path]["gitBlobSha"],
+                                               "expectedSelectedCases": count, "reportedCases": 0,
+                                               "selectedPassed": 0, "selectedFailed": 0, "selectedSkipped": 0,
+                                               "unselectedSkipped": 0, "status": "not-run",
+                                               "nonPassedCases": [], "nonPassedCasesOmitted": 0})
+                  if not target.exists():
+                      return summary
+                  errors = []
+                  try:
+                      assert target.is_file() and not target.is_symlink()
+                      with target.open("rb") as stream:
+                          data = stream.read(4194305)
+                      assert 0 < len(data) <= 4194304
+                      summary["rawReport"] = {"bytes": len(data), "sha256": digest(data)}
+                      raw = json.loads(data)
+                      assert isinstance(raw, dict) and isinstance(raw.get("testResults"), list)
+                      counts = {"total": raw.get("numTotalTests"), "passed": raw.get("numPassedTests"),
+                                "failed": raw.get("numFailedTests"), "pending": raw.get("numPendingTests"),
+                                "todo": raw.get("numTodoTests", 0)}
+                      assert all(type(value) is int and 0 <= value <= 9_999_999 for value in counts.values())
+                      summary["reportCounts"] = counts
+                      by_path = {item["path"]: item for item in summary["files"]}
+                      seen = set()
+                      for suite in raw["testResults"]:
+                          assert isinstance(suite, dict) and isinstance(suite.get("name"), str)
+                          path = Path(suite["name"]).resolve().relative_to(root).as_posix()
+                          assert path in expected and path not in seen
+                          seen.add(path)
+                          row = by_path[path]
+                          cases = suite.get("assertionResults")
+                          assert isinstance(cases, list)
+                          row["reportedCases"] = len(cases)
+                          assert len(cases) == expected[path] + ignored
+                          actual = []
+                          for case in cases:
+                              assert isinstance(case, dict) and isinstance(case.get("fullName"), str)
+                              assert case["fullName"]
+                              assert case.get("status") in {"passed", "failed", "skipped", "pending", "todo"}
+                              actual.append((case["fullName"], case["status"]))
+                          if adversarial:
+                              named = dict(actual)
+                              assert len(named) == len(actual)
+                              selected = [named[name] for name in inputs["adversarialNames"]]
+                              unselected = [status for name, status in actual if name not in inputs["adversarialNames"]]
+                          else:
+                              selected = [status for _, status in actual]
+                              unselected = []
+                              expected_names = inputs["unitNamedCases"].get(path)
+                              if expected_names is not None:
+                                  assert sorted(name for name, _ in actual) == sorted(expected_names)
+                                  row["selectedCases"] = [{"name": name, "status": status} for name, status in actual]
+                          assert len(selected) == expected[path]
+                          row["reportedCases"] = len(cases)
+                          row["selectedPassed"] = sum(value == "passed" for value in selected)
+                          row["selectedFailed"] = sum(value == "failed" for value in selected)
+                          row["selectedSkipped"] = sum(value in {"skipped", "pending", "todo"} for value in selected)
+                          row["unselectedSkipped"] = sum(value in {"skipped", "pending"} for value in unselected)
+                          if adversarial:
+                              row["selectedCases"] = [{"name": name, "status": named[name]} for name in inputs["adversarialNames"]]
+                              assert len(unselected) == 28 and all(value == "skipped" for value in unselected)
+                          non_passed = [
+                              (name, status) for name, status in actual
+                              if status != "passed"
+                              and (not adversarial or name in inputs["adversarialNames"])
+                          ]
+                          for name, status in non_passed:
+                              if len(row["nonPassedCases"]) >= 16 or len(name) > 512 or not name.isprintable():
+                                  row["nonPassedCasesOmitted"] += 1
+                              else:
+                                  row["nonPassedCases"].append({"name": name, "status": status})
+                          row["status"] = (
+                              "passed" if suite.get("status") == "passed"
+                              and all(value == "passed" for value in selected) else "not-qualified"
+                          )
+                      assert seen == set(expected) and raw.get("success") is True
+                      assert all(row["status"] == "passed" for row in summary["files"])
+                      assert counts == {"total": selected_total + ignored, "passed": selected_total,
+                                        "failed": 0, "pending": ignored, "todo": 0}
+                      phase_name = "selected-adversarial-units" if adversarial else "selected-unit-files"
+                      evidence = next(item for item in results["phases"] if item["name"] == phase_name)["capture"]
+                      assert type(evidence["exitCode"]) is int and evidence["exitCode"] == 0
+                      assert type(evidence["commandReturnCode"]) is int and evidence["commandReturnCode"] == 0
+                      assert evidence["outputComplete"] is True and evidence["outputOverflow"] is False
+                      assert evidence["ownedGroupDrained"] is True and evidence["forcedKill"] is False and evidence["timedOut"] is False
+                      assert type(evidence["capturedBytes"]) is int and 0 <= evidence["capturedBytes"] <= 262144
+                      assert type(evidence["observedBytes"]) is int and evidence["observedBytes"] == evidence["capturedBytes"]
+                      summary["qualification"] = "passed"
+                  except (AssertionError, OSError, ValueError, KeyError, TypeError, StopIteration):
+                      errors.append("invalid-incomplete-or-failed-selected-tests")
+                      summary["qualification"] = "not-qualified"
+                  summary["failureCodes"] = errors
+                  return summary
           
           
-          def compact(value):
-              return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+              results["ordinaryUnitQualification"] = "not-run"
+              results["mergedSourceFormatQualification"] = "not-run"
+              save()
+              verify_current()
+              try:
+                  selected_phase("merged-source-format-check", [consumer_pnpm, "exec", "prettier", "--check", *format_paths], 300, True)
+              finally:
+                  verify_current()
+              assert len(audit_summaries) == 1
+              results["mergedSourceFormatQualification"] = "passed"
+              results["mergedSourceFormat"] = {"qualification": "passed", "paths": format_paths,
+                                               "sourceCommit": source["commit"], "sourceTree": expected_tree,
+                                               "formatAudit": audit_summaries}
+              save()
+              report = private / "selected-unit-files.json"
+              assert not report.exists() and not report.is_symlink()
+              error = None
+              try:
+                  selected_phase("selected-unit-files",
+                                 [consumer_pnpm, "exec", "vitest", "run", "--config", "vitest.config.ts",
+                                  "--no-file-parallelism", "--maxWorkers=1", *file_counts,
+                                  "--reporter=json", "--outputFile=" + str(report)], 900)
+              except BaseException as caught:
+                  error = caught
+              summary = project_tests("ordinary", report)
+              summary["sourceCommit"] = source["commit"]
+              summary["sourceTree"] = expected_tree
+              summary["fullSourceLeaves"] = expected_files
+              summary["sourceInputsSha256"] = digest(source_bytes)
+              results["ordinaryUnits"] = summary
+              results["ordinaryUnitQualification"] = summary["qualification"]
+              save()
+              verify_current()
+              if error is not None:
+                  raise RuntimeError("Selected unit command did not complete successfully") from error
+              assert summary["qualification"] == "passed", "Selected unit evidence incomplete"
           
+          def emit_native_public():
+              """Expose one bounded, sealed terminal record from the existing native owner.
           
-          def base64_size(size):
-              return 4 * ((size + 2) // 3)
-          
-          
-          def group_limits(rows):
-              source_limit = sum(row["outputBytesLimit"] for row in rows)
-              content_limit = sum(base64_size(row["outputBytesLimit"]) for row in rows)
-              payload_limit = METADATA_LIMIT + content_limit
-              encoded_limit = base64_size(payload_limit)
-              chunk_limit = (encoded_limit + CHUNK_CHARACTERS - 1) // CHUNK_CHARACTERS
-              return {
-                  "sourceOutputBytesLimit": source_limit,
-                  "contentBase64BytesLimit": content_limit,
-                  "metadataBytesLimit": METADATA_LIMIT,
-                  "payloadBytesLimit": payload_limit,
-                  "encodedBytesLimit": encoded_limit,
-                  "chunksLimit": chunk_limit,
-                  "carrierBytesBound": encoded_limit + chunk_limit * 512 + 16384,
-                  "carrierBytesLimit": CARRIER_LIMIT,
-                  "decoderLogBytesExclusive": 2000000,
+              Read only already-public source diagnostics and the closed unit projection.
+              A private phase contributes its approved status projection, never its log.
+              This records the native step; the following source seal and job still gate
+              qualification. Missing later phases remain missing rather than being passed.
+              """
+              caller = {
+                  "repository": os.environ["GITHUB_REPOSITORY"],
+                  "commit": os.environ["GITHUB_SHA"],
+                  "runId": os.environ["GITHUB_RUN_ID"],
+                  "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
               }
-          
-          
-          def validate_group_plan():
-              need(digest(GROUP_MANIFEST_JSON.encode()) == GROUP_MANIFEST_SHA256, "group-manifest-hash")
-              plan = parsed(GROUP_MANIFEST_JSON)
-              need(isinstance(plan, dict)
-                   and set(plan) == {"schema", "inputPaths", "groups", "status"}
-                   and plan["schema"] == "rr-gitlab-native-format-group-plan/v1"
-                   and plan["status"] in {"parameterized-source-plan-not-executed", "frozen-source-only-not-executed"},
-                   "group-manifest-shape")
-              groups = plan["groups"]
-              need(isinstance(groups, list) and 1 <= len(groups) <= 16, "group-count")
-              seen_paths = set()
-              seen_ids = set()
-              selected = None
-              for group in groups:
-                  need(isinstance(group, dict)
-                       and set(group) == {"id", "kind", "paths", "inputs", "mutablePaths", "limits"},
-                       "group-shape")
-                  identifier = group["id"]
-                  kind = group["kind"]
-                  need(kind in {"prettier", "prisma", "python-syntax"}
-                       and isinstance(identifier, str)
-                       and re.fullmatch(re.escape(kind) + r"-[0-9]{2}", identifier)
-                       and identifier not in seen_ids, "group-identity")
-                  seen_ids.add(identifier)
-                  rows = group["inputs"]
-                  need(isinstance(rows, list) and 1 <= len(rows) <= 24, "group-input-count")
-                  paths = []
-                  for row in rows:
-                      need(isinstance(row, dict)
-                           and set(row) == {"path", "mode", "bytes", "gitBlobSha", "sha256", "kind", "outputBytesLimit"}
-                           and row["kind"] == kind, "group-input-shape")
-                      path = row["path"]
-                      record = {key: row[key] for key in ("path", "mode", "bytes", "gitBlobSha", "sha256")}
-                      validate_record(path, record)
-                      need(path in original and original[path] == record and path not in seen_paths,
-                           "group-input-source")
-                      need(not path.endswith("pnpm-lock.yaml")
-                           and not path.startswith("packages/platform/db/prisma/migrations/"),
-                           "immutable-file-not-formatted")
-                      size = row["bytes"]
-                      need(size > 0 and type(row["outputBytesLimit"]) is int, "group-byte-input")
-                      expected = size if kind == "python-syntax" else size + max(8192, (size + 3) // 4)
-                      need(row["outputBytesLimit"] == expected, "derived-per-file-bound")
-                      seen_paths.add(path)
-                      paths.append(path)
-                  need(paths == sorted(paths) and group["paths"] == paths, "group-path-order")
-                  need(group["mutablePaths"] == ([] if kind == "python-syntax" else paths),
-                       "group-mutable-paths")
-                  if kind == "prisma":
-                      need(paths == [SCHEMA_PATH], "sole-prisma-source")
-                  elif kind == "python-syntax":
-                      need(paths == [PYTHON_PATH], "sole-python-source")
-                  else:
-                      need(all(not path.endswith((".prisma", ".py", ".sql")) for path in paths),
-                           "prettier-supported-source")
-                  limits = group_limits(rows)
-                  need(group["limits"] == limits and limits["carrierBytesBound"] <= CARRIER_LIMIT,
-                       "derived-group-limits")
-                  if identifier == group_id:
-                      selected = group
-              need(plan["inputPaths"] == sorted(seen_paths), "closed-disjoint-path-partition")
-              need(selected is not None, "selected-group")
-              return plan, selected
-          
-          
-          def verify_source(allowed=()):
-              need(set(allowed) <= set(group["mutablePaths"]), "group-only-source-mutations")
-              need(git("rev-parse", "HEAD").decode().strip() == SOURCE_REVISION, "same-source-commit")
-              need(git("ls-tree", "-rz", "HEAD") == original_git_tree, "same-index-tree")
-              need(not git("diff", "--cached", "--name-only", "-z"), "no-staged-source")
-              need(not git("ls-files", "--others", "--exclude-standard", "-z"), "no-untracked-source")
-              current = current_files()
-              changed = [path for path in sorted(current) if current[path] != original[path]]
-              need(set(changed) <= set(allowed), "no-outside-group-change")
-              need(all(current[path]["mode"] == original[path]["mode"] for path in current),
-                   "all-source-modes-unchanged")
-              need(all(current[path] == row for path, row in lock_inputs.items()), "all-locks-unchanged")
-              need(all(current[path] == original[path] for path in migration_paths), "all-sql-unchanged")
-              snapshots.append({"after": stage, "files": len(current),
-                                "tree": source_tree(current, SOURCE_COUNT),
-                                "changedPaths": changed,
-                                "immutablePathsVerified": SOURCE_COUNT - len(allowed)})
-              return current
-          
-          
-          def schema_inventory():
-              declarations = re.findall(
-                  r"^(model|enum|generator|datasource)\s+([A-Za-z][A-Za-z0-9_]*)\s*\{",
-                  (root / SCHEMA_PATH).read_text(encoding="utf-8"), re.M)
-              rows = sorted([list(row) for row in declarations])
-              need(rows == expected_schema and len({row[1] for row in rows}) == len(rows),
-                   "schema-exact-kind-name-inventory")
-              return {"definitions": len(rows),
-                      "counts": {kind: sum(row[0] == kind for row in rows)
-                                 for kind in ("model", "enum", "generator", "datasource")},
-                      "kindNameSha256": digest(compact(rows))}
-          
-          
-          def environment(guarded=False, schema=False):
-              permitted = {"PATH", "HOME", "TMPDIR", "TMP", "TEMP", "LANG", "LC_ALL", "PNPM_HOME",
-                           "RUNNER_TEMP", "GITHUB_WORKSPACE", "XDG_CACHE_HOME", "GOMAXPROCS", "GOMEMLIMIT"}
-              value = {key: val for key, val in os.environ.items() if key in permitted}
-              value.update({"CI": "true", "NODE_ENV": "test"})
-              if group["kind"] != "python-syntax":
-                  need(bool(pnpm), "pinned-pnpm-path")
-                  value["PATH"] = str(Path(pnpm).parent) + ":" + value.get("PATH", "")
-              if guarded:
-                  value["NODE_OPTIONS"] = "--import=" + str(root / "scripts/local-checks/lint-format-native-load-guard.ts")
-                  value["REVIEWROUTER_NATIVE_FORMAT_AUDIT"] = str(audit)
-              if schema:
-                  value["DATABASE_URL"] = "postgresql://postgres:postgres@127.0.0.1:5432/postgres?schema=public"
-                  value["REVIEW_ROUTER_REQUIRE_OFFLINE_PRISMA"] = "1"
-              return value
-          
-          
-          
-          def phase(name, command, budget, guarded=False, schema=False):
-              global stage
-              stage = name
-              offset = audit.stat().st_size if audit.exists() else 0
-              started = time.monotonic()
-              data, facts = capture_command(command, root, budget,
-                                            environment(guarded or name == "targeted-eslint", schema))
-              item = {"name": name, "command": command,
-                      "durationMs": round((time.monotonic() - started) * 1000),
-                      "capture": facts, "capturedOutputSha256": digest(data)}
-              phases.append(item)
-              print("RR_FORMAT_GROUP_PHASE=" + json.dumps(
-                  {"group": group_id, "name": name, **facts}, separators=(",", ":")), flush=True)
-              # Successful installer/engine output is never copied into public metadata.
-              if facts["exitCode"] != 0 and name in {
-                  "authored-format-write", "authored-format-check",
-                  "prisma-schema-format", "prisma-schema-validate", "python-exporter-syntax",
-                  "targeted-eslint",
-              }:
-                  item["publicSourceDiagnostic"] = data[:16384].decode(
-                      "utf-8", errors="ignore" if name == "targeted-eslint" else "replace")
-              if name == "targeted-eslint":
-                  lint_current = verify_source(group["mutablePaths"])
-                  need(lint_current == written, "targeted-eslint-source-stable")
-              need(facts["exitCode"] == 0 and facts["outputComplete"], "native-format-phase-failed")
-              if guarded:
-                  audit_tail(name, offset)
-              if name == "targeted-eslint":
-                  item["nativeLintAudit"] = lint_audit_tail(offset)
-              return data.decode("utf-8").strip()
-          
-          
-          def emit(payload):
-              output_rows = payload.get("files", [])
-              metadata = {**payload, "files": [{**row, "contentBase64": ""} for row in output_rows]}
-              need(len(encoded(metadata)) <= METADATA_LIMIT, "format-metadata-bound")
-              value = encoded(payload)
-              limits = group["limits"] if "group" in globals() else {
-                  "payloadBytesLimit": METADATA_LIMIT, "carrierBytesBound": 110000,
+              assert caller["repository"] == "agent-teams-ai/identity"
+              assert re.fullmatch(r"[0-9a-f]{40}", caller["commit"])
+              assert re.fullmatch(r"[1-9][0-9]*", caller["runId"]) and re.fullmatch(r"[1-9][0-9]*", caller["attempt"])
+              source = {
+                  "commit": SELECTED_SOURCE_COMMIT, "tree": SELECTED_SOURCE_TREE,
+                  "files": SELECTED_SOURCE_LEAVES,
+                  "sourceInputsSha256": os.environ["RR_R0_SOURCE_INPUTS_SHA256"],
+                  "reviewedInputsSha256": os.environ["RR_R0_REVIEWED_INPUTS_SHA256"],
               }
-              need(0 < len(value) <= limits["payloadBytesLimit"], "format-payload-bound")
-              text = base64.b64encode(value).decode("ascii")
-              pieces = [text[i:i + CHUNK_CHARACTERS] for i in range(0, len(text), CHUNK_CHARACTERS)]
-              header = {
-                  "schema": "rr-native-format-group/v1", "repository": "agent-teams-ai/identity",
-                  "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "sourceCount": SOURCE_COUNT,
-                  "groupId": group_id, "groupManifestSha256": GROUP_MANIFEST_SHA256,
-                  "helperCommit": os.environ["GITHUB_SHA"], "runId": int(os.environ["GITHUB_RUN_ID"]),
-                  "runAttempt": int(os.environ["GITHUB_RUN_ATTEMPT"]), "bytes": len(value),
-                  "sha256": digest(value), "gitBlobSha": blob(value),
-                  "chunks": len(pieces), "chunkCharacters": CHUNK_CHARACTERS,
+              assert os.environ["SOURCE_REVISION"] == source["commit"]
+              assert all(re.fullmatch(r"[0-9a-f]{64}", source[key]) for key in ["sourceInputsSha256", "reviewedInputsSha256"])
+              unit_default = {
+                  "schemaVersion": 1, "scope": "ordinary", "qualification": "not-run",
+                  "expectedFiles": 19, "expectedSelectedCases": SELECTED_UNIT_TOTAL,
+                  "unselectedPostgreSQLCases": 0, "postgreSQLQualification": "not-run",
+                  "rawReport": None, "reportCounts": None, "failureCodes": [], "files": [],
+                  "sourceCommit": source["commit"], "sourceTree": source["tree"],
+                  "fullSourceLeaves": source["files"], "sourceInputsSha256": source["sourceInputsSha256"],
               }
-              first = "RR_FORMAT_GROUP_HEADER=" + json.dumps(header, separators=(",", ":"))
-              rows = ["RR_FORMAT_GROUP_CHUNK=" + json.dumps(
-                  {"groupId": group_id, "index": i, "count": len(pieces), "data": part},
-                  separators=(",", ":")) for i, part in enumerate(pieces)]
-              last = "RR_FORMAT_GROUP_END=" + json.dumps({
-                  "groupId": group_id, "headerSha256": digest(first.encode()),
-                  "payloadSha256": digest(value), "chunks": len(pieces), "status": "complete",
-              }, separators=(",", ":"))
-              total = sum(len(row) + 1 for row in [first, *rows, last]) + 256
-              need(total <= limits["carrierBytesBound"] <= CARRIER_LIMIT, "format-carrier-derived-bound")
-              token = secrets.token_hex(16)
-              need(all(token not in row for row in [first, *rows, last]), "command-token")
-              print("::stop-commands::" + token, flush=True)
-              for row in [first, *rows, last]:
-                  print(row, flush=True)
-              print("::" + token + "::", flush=True)
+              for item in SELECTED_UNIT_FILES:
+                  unit_default["files"].append({
+                      "path": item["path"], "sourceBlobSha": item["gitBlobSha"],
+                      "expectedSelectedCases": item["expectedCases"], "reportedCases": 0,
+                      "selectedPassed": 0, "selectedFailed": 0, "selectedSkipped": 0,
+                      "unselectedSkipped": 0, "status": "not-run",
+                      "nonPassedCases": [], "nonPassedCasesOmitted": 0,
+                  })
+              units = results.get("ordinaryUnits", unit_default)
+              assert set(units) == set(unit_default)
+              assert units["expectedFiles"] == 19 and units["expectedSelectedCases"] == SELECTED_UNIT_TOTAL
+              assert units["scope"] == "ordinary" and units["unselectedPostgreSQLCases"] == 0
+              assert len(units["files"]) == 19
+              for row, expected in zip(units["files"], SELECTED_UNIT_FILES):
+                  assert row["path"] == expected["path"] and row["sourceBlobSha"] == expected["gitBlobSha"]
+                  assert row["expectedSelectedCases"] == expected["expectedCases"]
+                  assert set(row) <= set(unit_default["files"][0]) | {"selectedCases"}
+                  assert len(row["nonPassedCases"]) <= 16
+                  for case in row["nonPassedCases"]:
+                      assert set(case) == {"name", "status"}
+                      assert isinstance(case["name"], str) and 0 < len(case["name"]) <= 512 and case["name"].isprintable()
+                      assert case["status"] in {"failed", "skipped", "pending", "todo"}
+                  if "selectedCases" in row:
+                      assert row["path"] in SELECTED_UNIT_NAMES
+                      assert sorted(case["name"] for case in row["selectedCases"]) == sorted(SELECTED_UNIT_NAMES[row["path"]])
+                      assert all(set(case) == {"name", "status"} and case["status"] in {"passed", "failed", "skipped", "pending", "todo"}
+                                 for case in row["selectedCases"])
+              projected_phases = []
+              phases = results["phases"]
+              assert [phase["name"] for phase in phases] == NATIVE_PHASE_NAMES[:len(phases)]
+              for phase in phases:
+                  item = {key: phase[key] for key in ["name", "exitCode", "durationMs", "logBytes"]}
+                  item["capture"] = phase.get("capture")
+                  item["capturedOutputSha256"] = phase.get("capturedOutputSha256")
+                  item["safeNativeStatuses"] = phase.get("safeNativeStatuses", [])
+                  item["publicDiagnostic"] = None
+                  # Only the original public source/compile diagnostic may be bounded
+                  # further for this transport; the complete raw capture stays retained.
+                  if phase["exitCode"] != 0 and phase["name"] != "selected-unit-files" and "safeNativeStatuses" not in phase:
+                      public = phase.get("publicSourceDiagnostic", phase.get("log"))
+                      if isinstance(public, str):
+                          original = public.encode("utf-8")
+                          visible = original[:16384].decode("utf-8", errors="ignore")
+                          item["publicDiagnostic"] = {
+                              "text": visible, "originalBytes": len(original),
+                              "sha256": hashlib.sha256(original).hexdigest(),
+                              "truncated": len(visible.encode("utf-8")) != len(original) or phase.get("logTruncated") is True,
+                          }
+                  projected_phases.append(item)
+              format_default = {
+                  "qualification": "not-run", "paths": MERGED_FORMAT_PATHS,
+                  "sourceCommit": source["commit"], "sourceTree": source["tree"], "formatAudit": [],
+              }
+              payload = {
+                  "schemaVersion": 1, "kind": "rr-r0-native-public",
+                  "caller": caller, "source": source, "scope": "terminal-native-step",
+                  "finalSourceSeal": "pending",
+                  "qualification": results["qualification"],
+                  "mergedSourceFormatQualification": results.get("mergedSourceFormatQualification", "not-run"),
+                  "ordinaryUnitQualification": results.get("ordinaryUnitQualification", "not-run"),
+                  "expected": {"formatPaths": 39, "unitFiles": 19, "unitCases": SELECTED_UNIT_TOTAL, "phaseNames": NATIVE_PHASE_NAMES},
+                  "toolVersions": results.get("toolVersions"),
+                  "phases": projected_phases, "ordinaryUnits": units,
+                  "mergedSourceFormat": results.get("mergedSourceFormat", format_default),
+                  "authPostgres": results.get("authPostgres"),
+                  "authClosureUnit": results.get("authClosureUnit"),
+              }
+              data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+              assert 0 < len(data) <= 1_048_576
+              encoded = base64.b64encode(data).decode("ascii")
+              chunks = [encoded[offset:offset + 8192] for offset in range(0, len(encoded), 8192)]
+              seal = {"payloadBytes": len(data), "payloadSha256": hashlib.sha256(data).hexdigest(), "chunks": len(chunks)}
+              records = [{"kind": "header", "schemaVersion": 1, "caller": caller, "source": source, **seal}]
+              records.extend({"kind": "chunk", "index": index, "data": chunk} for index, chunk in enumerate(chunks))
+              records.append({"kind": "end", **seal})
+              # Validate the complete transport before printing its first record.
+              lines = ["RR_R0_NATIVE_PUBLIC=" + json.dumps(record, ensure_ascii=False, separators=(",", ":")) for record in records]
+              assert all(len(line.encode("utf-8")) <= 40000 for line in lines)
+              assert sum(len(line.encode("utf-8")) + 1 for line in lines) <= 1_500_000
+              for line in lines:
+                  print(line, flush=True)
           
           
           try:
-              need(os.environ.get("GITHUB_REPOSITORY") == "agent-teams-ai/identity", "helper-repository")
-              need(os.environ.get("GITHUB_EVENT_NAME") == "push", "ordinary-push-only")
-              need(os.environ.get("GITHUB_REF") == "refs/heads/qualification/rr-r0-20261128", "existing-helper-branch")
-              need(re.fullmatch(r"[a-f0-9]{40}", SOURCE_REVISION)
-                   and re.fullmatch(r"[a-f0-9]{40}", SOURCE_TREE)
-                   and type(SOURCE_COUNT) is int and 0 < SOURCE_COUNT <= 8192, "bound-source-input")
-              need(re.fullmatch(r"(prettier|prisma|python-syntax)-[0-9]{2}", group_id), "group-environment")
-              need(git("rev-parse", "HEAD").decode().strip() == SOURCE_REVISION
-                   and git("rev-parse", "HEAD^{tree}").decode().strip() == SOURCE_TREE, "exact-source-checkout")
-              parents = parsed(SOURCE_PARENTS_JSON)
-              need(isinstance(parents, list) and 1 <= len(parents) <= 2
-                   and all(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{40}", value) for value in parents)
-                   and len(set(parents)) == len(parents), "source-parent-input")
-              headers = git("cat-file", "-p", "HEAD").split(b"\n\n", 1)[0].splitlines()
-              need([line.decode().removeprefix("parent ") for line in headers if line.startswith(b"parent ")] == parents,
-                   "ordered-raw-source-parents")
-              need(not git("status", "--porcelain"), "clean-source-checkout")
-              original_git_tree = git("ls-tree", "-rz", "HEAD")
-              original = {}
-              for entry in original_git_tree.split(b"\0"):
-                  if not entry:
+              versions = {
+                  "node": observe(["node", "--version"], root),
+                  "producerPnpm": observe([producer_pnpm, "--version"], producer, producer_environment),
+                  "consumerPnpm": observe([consumer_pnpm, "--version"], fixture),
+              }
+              assert versions == {"node": "v26.11.1", "producerPnpm": "11.20.0", "consumerPnpm": "11.28.7"}
+              results["toolVersions"] = versions
+              phase("producer-install", [producer_pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], producer, environment=producer_environment)
+              phase("producer-build-and-pack", ["node", "scripts/identity-r0-e2e/prepare-contracts.ts"], root, 900, environment=producer_environment)
+              phase("native-compiler-install", [consumer_pnpm, "install", "--ignore-workspace", "--frozen-lockfile", "--ignore-scripts"], root / "scripts/local-checks/native")
+              assert not any(os.environ.get(name) for name in ["SUBSCRIPTION_RUNTIME_DEPLOY_KEY_B64", "GIT_SSH_COMMAND", "GIT_SSH_VARIANT"])
+              # The same strict fixture now includes actual Web/worker callers.
+              # Resolve their declared workspace graph without weakening strict.
+              phase("auth-workspace-install", [consumer_pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], root, 900, environment=consumer_environment)
+              phase("accounts-reference-frozen-install", [consumer_pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], root / "scripts/accounts-reference-e2e", 600, environment=consumer_environment)
+              phase("subscription-runtime-prepare", [consumer_pnpm, "subscription-runtime:prepare"], root, 600, environment=consumer_environment)
+              phase("protocol-bootstrap", [consumer_pnpm, "protocol:bootstrap"], root, 180, environment=consumer_environment)
+              phase("prisma-native-engines", [consumer_pnpm, "rebuild", "@prisma/engines", "prisma", "esbuild"], root, environment=consumer_environment)
+              phase("prisma-offline-generation", [consumer_pnpm, "run", "db:generate:offline"], root, 180, environment=consumer_environment)
+              for project in ["packages/shared", "packages/platform/db", "packages/features/auth"]:
+                  phase(project.replace("packages/", "").replace("/", "-") + "-native-build", ["node", "scripts/local-checks/compiler-cli.ts", "--native", "-p", project + "/tsconfig.build.json"], root, 180, environment=consumer_environment)
+              phase("public-dist-esm-imports", ["node", "scripts/rewrite-dist-esm-imports.mjs"], root, 60, environment=consumer_environment)
+              phase("auth-native-typecheck", [consumer_pnpm, "--filter", "@reviewrouter/features-auth", "typecheck"], root, 180, environment=consumer_environment)
+              phase("auth-layer-boundaries", ["node", "scripts/check-architecture-boundaries.mjs"], root, 60, environment=consumer_environment)
+              qualify_changed_source(
+                  SELECTED_UNIT_COUNTS, SELECTED_UNIT_NAMES, MERGED_FORMAT_PATHS,
+                  SELECTED_UNIT_TOTAL, SELECTED_SOURCE_TREE, SELECTED_SOURCE_LEAVES,
+              )
+              postgres_report = temporary / "rr-r0-auth-postgres.json"
+              postgres_environment = dict(consumer_environment, AUTH_TEST_POSTGRES_ADMIN_URL="postgres://postgres:postgres@127.0.0.1:5433/postgres")
+              phase("auth-postgres", [consumer_pnpm, "exec", "vitest", "run", "packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts", "packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts", "packages/features/auth/src/tests/prisma-workspace-membership-repository.test.ts", "--reporter=json", "--outputFile=" + str(postgres_report)], root, 180, environment=postgres_environment)
+              assert 0 < postgres_report.stat().st_size <= 1_048_576
+              postgres = json.loads(postgres_report.read_bytes())
+              assertions = [case for suite in postgres["testResults"] for case in suite["assertionResults"]]
+              assert postgres["success"] is True and assertions
+              assert postgres["numPendingTests"] == 0 and postgres["numTodoTests"] == 0
+              assert postgres["numPassedTests"] == postgres["numTotalTests"] == len(assertions)
+              assert all(case["status"] == "passed" for case in assertions)
+              required_files = {
+                  "packages/features/auth/src/tests/prisma-central-session-store.postgres.test.ts": 13,
+                  "packages/features/auth/src/tests/prisma-user-repository.postgres.test.ts": 17,
+                  "packages/features/auth/src/tests/prisma-workspace-membership-repository.test.ts": 3,
+              }
+              observed_files = {}
+              for suite in postgres["testResults"]:
+                  path = str(Path(suite["name"]).relative_to(root))
+                  assert path in required_files and path not in observed_files and suite["status"] == "passed"
+                  observed_files[path] = len(suite["assertionResults"])
+              assert observed_files == required_files and len(assertions) == 33
+              central = [case["title"] for case in assertions if case["fullName"].startswith("central auth persistence on PostgreSQL ")]
+              assert sorted(central) == sorted(expected_postgres_cases)
+              (artifact / "auth-postgres.json").write_bytes(postgres_report.read_bytes())
+              results["authPostgres"] = {"centralCases": len(central), "passedTests": len(assertions), "pendingTests": 0}
+              closure_report = temporary / "rr-r0-auth-closure-unit.json"
+              phase("auth-closure-unit", [consumer_pnpm, "exec", "vitest", "run", "packages/features/auth/src/tests/consume-central-closures.test.ts", "--reporter=json", "--outputFile=" + str(closure_report)], root, 60, environment=consumer_environment)
+              assert 0 < closure_report.stat().st_size <= 1_048_576
+              closure = json.loads(closure_report.read_bytes())
+              closure_cases = [case for suite in closure["testResults"] for case in suite["assertionResults"]]
+              assert closure["success"] is True and closure["numPassedTests"] == closure["numTotalTests"] == len(closure_cases) == 8
+              assert closure["numPendingTests"] == closure["numTodoTests"] == 0
+              assert len(closure["testResults"]) == 1 and Path(closure["testResults"][0]["name"]).relative_to(root).as_posix() == "packages/features/auth/src/tests/consume-central-closures.test.ts"
+              assert all(case["status"] == "passed" for case in closure_cases)
+              results["authClosureUnit"] = {"passedTests": len(closure_cases), "pendingTests": 0}
+              lock_digest = hashlib.sha256((fixture / "pnpm-lock.yaml").read_bytes()).hexdigest()
+              phase("fixture-frozen-install", [consumer_pnpm, "install", "--ignore-workspace", "--ignore-scripts", "--frozen-lockfile"], fixture)
+              assert hashlib.sha256((fixture / "pnpm-lock.yaml").read_bytes()).hexdigest() == lock_digest
+              results["nativeLockSha256"] = lock_digest
+              package = json.loads((fixture / "package.json").read_bytes())
+              workspace_links = {
+                  "@reviewrouter/features-auth": "packages/features/auth",
+                  "@reviewrouter/platform-db": "packages/platform/db",
+              }
+              for name, expected in {**package["dependencies"], **package["devDependencies"]}.items():
+                  if name in workspace_links:
+                      assert expected == "link:../../" + workspace_links[name]
+                      target = fixture / "node_modules" / name
+                      assert target.resolve() == root / workspace_links[name]
+                      actual = json.loads((target / "package.json").read_bytes())
+                      assert actual["name"] == name and actual["version"] == "0.0.0"
+                      versions[name] = {"version": actual["version"], "checkedInPath": workspace_links[name]}
                       continue
-                  metadata, path_bytes = entry.split(b"\t", 1)
-                  mode, kind, identity = metadata.decode("ascii").split(" ")
-                  path = path_bytes.decode("utf-8")
-                  need(kind == "blob" and mode in {"100644", "100755"} and path not in original,
-                       "source-git-leaf")
-                  need(path and not path.startswith("/") and "\\" not in path
-                       and all(part not in {"", ".", "..", ".git"} for part in path.split("/")), "source-git-path")
-                  original[path] = {"path": path, "mode": mode, "gitBlobSha": identity}
-              need(len(original) == SOURCE_COUNT, "source-census")
-              observed = current_files()
-              need(all(observed[path]["gitBlobSha"] == original[path]["gitBlobSha"] for path in original),
-                   "full-source-content-census")
-              original = observed
-              need(source_tree(original, SOURCE_COUNT) == SOURCE_TREE, "full-source-Merkle")
-              configs = parsed(CONFIG_BLOBS_JSON)
-              need(isinstance(configs, dict) and configs
-                   and all(path in original and original[path]["gitBlobSha"] == identity
-                           for path, identity in configs.items()), "owning-config-pins")
-              lock_inputs = parsed(LOCK_INPUTS_JSON)
-              need(isinstance(lock_inputs, dict)
-                   and set(lock_inputs) == {path for path in original if path.endswith("pnpm-lock.yaml")}
-                   and all(original[path] == row for path, row in lock_inputs.items()), "full-lock-inputs")
-              migration_paths = {path for path in original
-                                 if path.startswith("packages/platform/db/prisma/migrations/") and path.endswith("/migration.sql")}
-              need(migration_paths, "migration-inventory-presence")
-              expected_schema = parsed(SCHEMA_DECLARATIONS_JSON)
-              need(isinstance(expected_schema, list) and expected_schema
-                   and all(isinstance(row, list) and len(row) == 2
-                           and row[0] in {"model", "enum", "generator", "datasource"}
-                           and isinstance(row[1], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", row[1])
-                           for row in expected_schema), "schema-inventory-input")
-              before_schema = schema_inventory()
-              plan, group = validate_group_plan()
-              lint_paths = parsed(LINT_PATHS_JSON)
-              need(group["kind"] == "prettier" and isinstance(lint_paths, list)
-                   and len(lint_paths) == len(set(lint_paths)) == 1
-                   and set(lint_paths) <= set(group["mutablePaths"])
-                   and all(path.endswith((".ts", ".tsx")) for path in lint_paths),
-                   "exact-one-owning-lint-inputs")
-              need(not audit.exists(), "new-owning-parser-audit")
-              verify_source()
-              if group["kind"] == "python-syntax":
-                  command = ["python3", "-I", "-c",
-                             "import ast; from pathlib import Path; p=Path(" + repr(PYTHON_PATH)
-                             + "); ast.parse(p.read_bytes(), filename=str(p))"]
-                  phase("python-exporter-syntax", command, 30)
-                  current = verify_source()
-                  expected_phases = ["python-exporter-syntax"]
-                  need(not audit_summaries, "no-formatter-claim-for-python")
-              else:
-                  need(phase("node-version", ["node", "--version"], 30) == "v26.11.1", "owning-node-version")
-                  need(phase("pnpm-version", [pnpm, "--version"], 30) == "11.28.7", "owning-pnpm-version")
-                  phase("frozen-install", [pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], 1200)
-                  verify_source()
-                  if group["kind"] == "prettier":
-                      phase("authored-format-write", [pnpm, "exec", "prettier", "--write", *group["paths"]], 300, True)
-                      written = verify_source(group["mutablePaths"])
-                      phase("authored-format-check", [pnpm, "exec", "prettier", "--check", *group["paths"]], 300, True)
-                      current = verify_source(group["mutablePaths"])
-                      need(current == written and len(audit_summaries) == 2, "native-format-check-stable")
-                      phase("targeted-eslint", [pnpm, "exec", "eslint", *lint_paths], 300)
-                      expected_phases = ["node-version", "pnpm-version", "frozen-install",
-                                         "authored-format-write", "authored-format-check",
-                                         "targeted-eslint"]
-                  else:
-                      phase("prisma-esbuild-native", [pnpm, "rebuild", "@prisma/engines", "prisma", "esbuild"], 300)
-                      verify_source()
-                      phase("prisma-schema-format", [pnpm, "--filter", "@reviewrouter/platform-db",
-                            "exec", "prisma", "format", "--config", "prisma.config.ts"], 300, schema=True)
-                      written = verify_source(group["mutablePaths"])
-                      need(schema_inventory() == before_schema, "schema-declarations-preserved")
-                      phase("prisma-schema-validate", [pnpm, "--filter", "@reviewrouter/platform-db",
-                            "exec", "prisma", "validate", "--config", "prisma.config.ts"], 120, schema=True)
-                      current = verify_source(group["mutablePaths"])
-                      need(current == written and not audit_summaries, "schema-validate-source-stable")
-                      expected_phases = ["node-version", "pnpm-version", "frozen-install",
-                                         "prisma-esbuild-native", "prisma-schema-format", "prisma-schema-validate"]
-              need([item["name"] for item in phases] == expected_phases, "exact-native-group-phases")
-              need(schema_inventory() == before_schema, "final-schema-inventory")
-              current = verify_source(group["mutablePaths"])
-              files = []
-              for row in group["inputs"]:
-                  path = row["path"]
-                  data = (root / path).read_bytes()
-                  need(len(data) <= row["outputBytesLimit"] and blob(data) == current[path]["gitBlobSha"],
-                       "group-output-bytes")
-                  data.decode("utf-8")
-                  files.append({**current[path], "oldBlobSha": original[path]["gitBlobSha"],
-                                "contentBase64": base64.b64encode(data).decode("ascii")})
-              need(sum(row["bytes"] for row in files) <= group["limits"]["sourceOutputBytesLimit"],
-                   "selected-output-sum")
-              payload = {
-                  "schemaVersion": 1, "qualification": "passed", "operation": "owning-native-format-and-syntax-group",
-                  "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "sourceCount": SOURCE_COUNT,
-                  "sourceParents": parents, "groupId": group_id, "groupKind": group["kind"],
-                  "groupManifestSha256": GROUP_MANIFEST_SHA256, "observedTree": source_tree(current, SOURCE_COUNT),
-                  "declaredPaths": group["paths"], "mutablePaths": group["mutablePaths"],
-                  "immutableFilesAndModes": SOURCE_COUNT - len(group["mutablePaths"]),
-                  "before": [original[path] for path in group["paths"]], "files": files,
-                  "phases": phases, "sourceSnapshots": snapshots, "formatAudit": audit_summaries,
-                  "formatAuditSha256": digest(audit.read_bytes()) if audit.exists() else None,
-                  "schemaInventory": before_schema, "locksUnchanged": sorted(lock_inputs),
-                  "migrationFilesUnchanged": len(migration_paths),
-                  "serviceRuntimeExecuted": False, "unitsPostgresBrowserR3": "not-run",
-                  "generatorAndBundleExecution": "not-run", "otherSourceAndLocks": "unchanged",
-                  "targetedEslint": {"config": "eslint.config.mjs", "paths": lint_paths,
-                                     "timeoutSeconds": 300, "fix": False, "sourceUnchanged": True},
-              }
-              emit(payload)
-          except Exception as error:
-              failure = {
-                  "schemaVersion": 1, "qualification": "failed", "operation": "owning-native-format-and-syntax-group",
-                  "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "groupId": group_id,
-                  "groupManifestSha256": GROUP_MANIFEST_SHA256, "failedStage": stage,
-                  "errorClass": type(error).__name__, "phases": phases,
-                  "serviceRuntimeExecuted": False, "noFormattedOutputsPublished": True,
-              }
-              emit(failure)
-              raise SystemExit(1) from None
-          
+                  if expected.startswith("file:"):
+                      assert name == "@agent-teams/identity-contracts" and expected == "file:../../tmp/identity-r0/identity-contracts.tgz"
+                      continue
+                  actual = json.loads((fixture / "node_modules" / name / "package.json").read_bytes())
+                  assert actual["version"] == expected
+                  versions[name] = actual["version"]
+              phase("strict-before-runtime", [consumer_pnpm, "run", "check"], fixture, 180)
+              phase("chromium-install", ["node", "node_modules/playwright-core/cli.js", "install", "--with-deps", "chromium"], fixture)
+              executable = observe(["node", "--input-type=module", "-e", "import { chromium } from 'playwright-core'; process.stdout.write(chromium.executablePath())"], fixture)
+              assert Path(executable).is_absolute() and Path(executable).is_file()
+              os.environ["RR_R0_BROWSER_EXECUTABLE"] = executable
+              phase("keycloak-database", ["docker", "exec", os.environ["PRODUCER_POSTGRES_CONTAINER"], "psql", "--no-psqlrc", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c", "CREATE DATABASE keycloak_identity_r0_test"], root, 30)
+              phase("native-browser-e2e", [consumer_pnpm, "run", "e2e"], fixture, 900, private=True)
+              native = json.loads((root / "tmp/identity-r0/native-result.json").read_bytes())
+              assert native["identityR0"] == "passed" and native["cases"] == expected_cases
+              assert native["localPersistence"] == "reviewrouter-auth-prisma"
+              assert native["identityCommit"] == os.environ["PRODUCER_REVISION"]
+              assert native["reviewedManifestSha256"] == os.environ["RR_R0_REVIEWED_INPUTS_SHA256"]
+              assert native["upstreamBrokers"] == "not-qualified" and native["productionPolicy"] == "not-selected"
+              phase("strict-after-next-generated-types", [consumer_pnpm, "run", "check"], fixture, 180)
+              assert hashlib.sha256((fixture / "pnpm-lock.yaml").read_bytes()).hexdigest() == lock_digest
+              results["qualification"] = "passed"
+          except BaseException:
+              results["qualification"] = "failed"
+              raise
+          finally:
+              save()
+              emit_native_public()
           PY
+      - name: Seal source custody and only bounded nonsecret native outputs
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
+        env:
+          NATIVE_OUTCOME: ${{ steps.native.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, stat, subprocess
+          from pathlib import Path
+
+          artifact = Path(os.environ["RUNNER_TEMP"]) / "rr-r0-native-artifact"
+          root = Path("review-router").resolve()
+          producer = Path("identity").resolve()
+          input_bytes = (artifact / "source-inputs.json").read_bytes()
+          assert hashlib.sha256(input_bytes).hexdigest() == os.environ["RR_R0_SOURCE_INPUTS_SHA256"]
+          inputs = json.loads(input_bytes)
+          failures = []
+          try:
+              for name, directory in [("consumer", root), ("producer", producer)]:
+                  baseline = inputs[name]
+                  assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=directory, text=True).strip() == baseline["commit"]
+                  assert not subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=directory)
+                  for path, expected in baseline["files"].items():
+                      target = directory / path
+                      assert not any(parent.is_symlink() for parent in [target, *target.parents])
+                      assert stat.S_IMODE(target.stat().st_mode) == int(expected["mode"][-3:], 8)
+                      assert hashlib.sha256(target.read_bytes()).hexdigest() == expected["sha256"], "Tracked source changed: " + path
+              # Authored fixture files and the committed lock already belong to
+              # the complete consumer snapshot; only these untracked native
+              # compiler outputs are admitted alongside ignored build products.
+              allowed = {"scripts/identity-r0-e2e/next-env.d.ts", "scripts/identity-r0-e2e/tsconfig.tsbuildinfo"}
+              reviewed = (artifact / "reviewed-inputs.json").read_bytes()
+              assert hashlib.sha256(reviewed).hexdigest() == inputs["fixtureSourceManifestSha256"] == os.environ["RR_R0_REVIEWED_INPUTS_SHA256"]
+              assert hashlib.sha256((root / "scripts/identity-r0-e2e/pnpm-lock.yaml").read_bytes()).hexdigest() == inputs["fixtureLockSha256"]
+              untracked = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=root).decode().split("\0")
+              assert not {path for path in untracked if path} - allowed
+              assert not subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=producer)
+          except (AssertionError, OSError, subprocess.CalledProcessError):
+              failures.append("source-custody")
+
+          outputs = {
+              "tmp/identity-r0/identity-contracts.tgz": ("identity-contracts.tgz", 5_242_880),
+              "tmp/identity-r0/contracts-provenance.json": ("contracts-provenance.json", 65_536),
+              "scripts/identity-r0-e2e/pnpm-lock.yaml": ("pnpm-lock.yaml", 1_048_576),
+              "scripts/identity-r0-e2e/next-env.d.ts": ("next-env.d.ts", 8_192),
+              "tmp/identity-r0/native-result.json": ("native-result.json", 16_384),
+          }
+          for path, (name, limit) in outputs.items():
+              target = root / path
+              if not target.exists():
+                  continue
+              if target.is_symlink() or target.stat().st_size > limit:
+                  failures.append("output-bound:" + name)
+                  continue
+              (artifact / name).write_bytes(target.read_bytes())
+          # Build and pack logs are compile-time diagnostics. Real auth/service
+          # logs under run-* are never copied or uploaded.
+          for directory in (root / "tmp/identity-r0").glob("package-*"):
+              for name in ["build.log", "pack.log"]:
+                  target = directory / name
+                  if target.is_file() and not target.is_symlink():
+                      with target.open("rb") as log:
+                          (artifact / ("producer-" + name)).write_bytes(log.read(262_144))
+          result_path = artifact / "native-results.json"
+          results = json.loads(result_path.read_bytes()) if result_path.exists() else {"qualification": "not-run", "phases": []}
+          qualified = (not failures and os.environ["NATIVE_OUTCOME"] == "success" and results["qualification"] == "passed"
+                       and results.get("ordinaryUnitQualification") == "passed"
+                       and results.get("mergedSourceFormatQualification") == "passed")
+          if qualified:
+              assert all((artifact / name).is_file() for name, _limit in outputs.values())
+          manifest = {
+              "runRepository": os.environ["GITHUB_REPOSITORY"],
+              "runCommit": os.environ["GITHUB_SHA"],
+              "runId": os.environ["GITHUB_RUN_ID"],
+              "consumerCommit": os.environ["SOURCE_REVISION"],
+              "producerCommit": os.environ["PRODUCER_REVISION"],
+              "reviewedManifestSha256": os.environ["RR_R0_REVIEWED_INPUTS_SHA256"],
+              "sourceInputsSha256": os.environ["RR_R0_SOURCE_INPUTS_SHA256"],
+              "sourceCustody": "passed" if not failures else "failed",
+              "qualification": "passed" if qualified else "failed",
+              "failures": failures,
+              "ordinaryConsumerGates": "not-run",
+              "outputs": [],
+          }
+          for target in sorted(artifact.iterdir()):
+              assert target.is_file() and not target.is_symlink()
+              data = target.read_bytes()
+              manifest["outputs"].append({"path": target.name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+          assert sum(item["bytes"] for item in manifest["outputs"]) <= 16_777_216
+          (artifact / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          assert qualified, "R0 native qualification failed; bounded evidence is retained"
+          PY
+      - name: Retain the exact native qualification evidence
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rr-r0-native-${{ env.SOURCE_REVISION }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rr-r0-native-artifact/
+          if-no-files-found: error
+          retention-days: 7
+
+  actual-host:
+    needs: native
+    outputs:
+      artifact-id: ${{ steps.actual-artifact.outputs.artifact-id }}
+      artifact-digest: ${{ steps.actual-artifact.outputs.artifact-digest }}
+      source-revision: 930684f250ae055c2c3e18578e2714ca0c096eaa
+      actual-outcome: ${{ steps.actual.outcome }}
+    if: github.repository == '777genius/review-router-ai' || github.repository == 'agent-teams-ai/identity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 101
+    services:
+      consumer-postgres:
+        image: postgres:17.5-bookworm@sha256:fbcea1bd13b6a882cd6caa6b58db3ae5c102efe50ec625b3e2a5cbc50db5bfe4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: review_router_identity_r0_test
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d review_router_identity_r0_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      producer-postgres:
+        image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: identity_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d identity_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      SOURCE_REVISION: 930684f250ae055c2c3e18578e2714ca0c096eaa
+      PRODUCER_REVISION: 5b51856e8936d2f345ff1219cfde548162c8208d
+      GETTOK_NATIVE_REVISION: f0930bf8508ad0319681c4c02337ca5f45f5e7da
+      RR_R0_ACTUAL_HOST_SCOPE: identity
+      NEXT_TELEMETRY_DISABLED: "1"
+      RR_R0_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5433/review_router_identity_r0_test
+      RR_R0_IDENTITY_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/identity_test
+      RR_R0_KEYCLOAK_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/keycloak_identity_r0_test
+      FIXTURE_PATHS: |
+        scripts/identity-r0-e2e/README.md
+        scripts/identity-r0-e2e/actual-host-ci.ts
+        scripts/identity-r0-e2e/actual-web-diagnostics.test.ts
+        scripts/identity-r0-e2e/app/api/auth/[...nextauth]/route.ts
+        scripts/identity-r0-e2e/app/layout.tsx
+        scripts/identity-r0-e2e/app/page.tsx
+        scripts/identity-r0-e2e/export-actual-host-evidence.py
+        scripts/identity-r0-e2e/next.config.ts
+        scripts/identity-r0-e2e/package.json
+        scripts/identity-r0-e2e/prepare-contracts.ts
+        scripts/identity-r0-e2e/src/actual-host-ci-process.ts
+        scripts/identity-r0-e2e/src/actual-web-browser.ts
+        scripts/identity-r0-e2e/src/actual-web-consent.ts
+        scripts/identity-r0-e2e/src/actual-web-context.ts
+        scripts/identity-r0-e2e/src/actual-web-custody.ts
+        scripts/identity-r0-e2e/src/actual-web-database.ts
+        scripts/identity-r0-e2e/src/actual-web-environment.ts
+        scripts/identity-r0-e2e/src/actual-web-evidence.ts
+        scripts/identity-r0-e2e/src/actual-web-faults.ts
+        scripts/identity-r0-e2e/src/actual-web-native.ts
+        scripts/identity-r0-e2e/src/actual-web-prerequisites.ts
+        scripts/identity-r0-e2e/src/actual-web-protocol.ts
+        scripts/identity-r0-e2e/src/actual-web-source.ts
+        scripts/identity-r0-e2e/src/actual-web-test-auth.ts
+        scripts/identity-r0-e2e/src/adapter.ts
+        scripts/identity-r0-e2e/src/admission.ts
+        scripts/identity-r0-e2e/src/auth-options.ts
+        scripts/identity-r0-e2e/src/browser.ts
+        scripts/identity-r0-e2e/src/closure-authority.ts
+        scripts/identity-r0-e2e/src/closure-response-loss.ts
+        scripts/identity-r0-e2e/src/closure.ts
+        scripts/identity-r0-e2e/src/config.ts
+        scripts/identity-r0-e2e/src/gitlab-bootstrap.ts
+        scripts/identity-r0-e2e/src/gitlab-browser-context.ts
+        scripts/identity-r0-e2e/src/gitlab-callback.ts
+        scripts/identity-r0-e2e/src/gitlab-consent.ts
+        scripts/identity-r0-e2e/src/gitlab-fixture.ts
+        scripts/identity-r0-e2e/src/gitlab-http.ts
+        scripts/identity-r0-e2e/src/gitlab-native.ts
+        scripts/identity-r0-e2e/src/gitlab-process.ts
+        scripts/identity-r0-e2e/src/gitlab-product-browser.ts
+        scripts/identity-r0-e2e/src/gitlab-product-postgres.ts
+        scripts/identity-r0-e2e/src/gitlab-product-state.ts
+        scripts/identity-r0-e2e/src/gitlab-profile.ts
+        scripts/identity-r0-e2e/src/gitlab-provider-protocol.ts
+        scripts/identity-r0-e2e/src/joint-browser.ts
+        scripts/identity-r0-e2e/src/joint-ci.ts
+        scripts/identity-r0-e2e/src/joint-consumer-fixture.ts
+        scripts/identity-r0-e2e/src/joint-native.ts
+        scripts/identity-r0-e2e/src/joint-state.ts
+        scripts/identity-r0-e2e/src/lifecycle-authority.ts
+        scripts/identity-r0-e2e/src/lifecycle-delivery.ts
+        scripts/identity-r0-e2e/src/lifecycle-exercise.ts
+        scripts/identity-r0-e2e/src/lifecycle-fixture.ts
+        scripts/identity-r0-e2e/src/lifecycle-markers.ts
+        scripts/identity-r0-e2e/src/lifecycle-nats-process.ts
+        scripts/identity-r0-e2e/src/lifecycle-nats.ts
+        scripts/identity-r0-e2e/src/lifecycle-wire.ts
+        scripts/identity-r0-e2e/src/lifecycle-worker-construction.ts
+        scripts/identity-r0-e2e/src/live-proof-restart.ts
+        scripts/identity-r0-e2e/src/live-proof.ts
+        scripts/identity-r0-e2e/src/native.ts
+        scripts/identity-r0-e2e/src/process.ts
+        scripts/identity-r0-e2e/src/realm.ts
+        scripts/identity-r0-e2e/src/schema.sql
+        scripts/identity-r0-e2e/src/source-custody.ts
+        scripts/identity-r0-e2e/src/transaction.ts
+        scripts/identity-r0-e2e/tsconfig.json
+    steps:
+      - name: Require an immutable consumer source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GETTOK_NATIVE_REVISION" =~ ^[0-9a-f]{40}$ ]]
+      - name: Check out the exact consumer source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 777genius/review-router-ai
+          ref: ${{ env.SOURCE_REVISION }}
+          path: review-router
+          persist-credentials: false
+      - name: Check out the qualified Identity producer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: agent-teams-ai/identity
+          ref: 5b51856e8936d2f345ff1219cfde548162c8208d
+          path: identity
+          persist-credentials: false
+      - name: Check out the exact canonical GetTok joint TEST source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: get-tok/get-tok
+          ref: ${{ env.GETTOK_NATIVE_REVISION }}
+          path: gettok
+          persist-credentials: false
+      - name: Install GetTok's exact Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.4
+          check-latest: false
+          cache-dependency-path: gettok/backend/go.sum
+      - name: Install GetTok's exact Node runtime
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26.12.1
+          check-latest: false
+      - name: Retain GetTok's explicit native executable paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'GETTOK_NATIVE_NODE=%s\nGETTOK_NATIVE_GO=%s\n' "$(command -v node)" "$(command -v go)" >> "$GITHUB_ENV"
+      - name: Install GetTok's exact package manager
+        id: gettok-pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.9.1
+          package_json_file: gettok/frontend/package.json
+          dest: ~/rr-joint-gettok-pnpm
+          run_install: false
+      - name: Install the exact Node runtime
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26.11.1
+          check-latest: false
+      - name: Install the exact producer package manager
+        id: producer-pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.20.0
+          package_json_file: identity/package.json
+          dest: ~/rr-r0-producer-pnpm
+          run_install: false
+      - name: Install the exact consumer package manager
+        id: consumer-pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.28.7
+          package_json_file: review-router/package.json
+          dest: ~/rr-r0-consumer-pnpm
+          run_install: false
+      - name: Install the qualified Keycloak and Java archives
+        working-directory: identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          runtime_root="$(mktemp -d "${RUNNER_TEMP}/rr-r0-native.XXXXXX")"
+          for name in java keycloak; do
+            url="$(jq -er --arg name "$name" '.[$name].archiveUrl' deploy/keycloak/runtime.json)"
+            digest="$(jq -er --arg name "$name" '.[$name].archiveSha256' deploy/keycloak/runtime.json)"
+            archive="${runtime_root}/${name}.tar.gz"
+            curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$archive" -- "$url"
+            printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --strict
+            mkdir "${runtime_root}/${name}"
+            tar -xzf "$archive" -C "${runtime_root}/${name}" --strip-components=1
+          done
+          printf 'JAVA_HOME=%s/java\nKEYCLOAK_HOME=%s/keycloak\n' "$runtime_root" "$runtime_root" >> "$GITHUB_ENV"
+      - name: Qualify the actual Web and worker with full source custody
+        id: actual
+        working-directory: review-router
+        env:
+          RR_R0_IDENTITY_ROOT: ${{ github.workspace }}/identity
+          GETTOK_NATIVE_REPOSITORY: ${{ github.workspace }}/gettok
+          GETTOK_NATIVE_PNPM: ${{ steps.gettok-pnpm.outputs.bin_dest }}/pnpm
+          RR_R0_IDENTITY_PNPM: ${{ steps.producer-pnpm.outputs.bin_dest }}/pnpm
+          RR_R0_CONSUMER_PNPM: ${{ steps.consumer-pnpm.outputs.bin_dest }}/pnpm
+          CONSUMER_POSTGRES_CONTAINER: ${{ job.services.consumer-postgres.id }}
+          PRODUCER_POSTGRES_CONTAINER: ${{ job.services.producer-postgres.id }}
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/rr-actual-host-browsers
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/identity-r0-e2e/actual-host-ci.ts
+      - name: Retain closed actual-host source, runtime, and cleanup evidence
+        id: actual-artifact
+        if: ${{ !cancelled() && steps.actual.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rr-identity-actual-host-${{ env.SOURCE_REVISION }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rr-actual-host-artifact/
+          if-no-files-found: error
+          retention-days: 7
+
+  evidence-export:
+    name: Actual-host public evidence shard ${{ matrix.shard }}
+    needs: actual-host
+    if: >-
+      ${{ !cancelled() &&
+          (github.repository == '777genius/review-router-ai' || github.repository == 'agent-teams-ai/identity') &&
+          (needs.actual-host.result == 'success' || needs.actual-host.result == 'failure') &&
+          needs.actual-host.outputs.artifact-id != '' && needs.actual-host.outputs.artifact-digest != '' }}
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RR_EXPORT_SHARD: ${{ matrix.shard }}
+      RR_EXPORT_ACTUAL_HOST_SCOPE: identity
+      RR_EXPORT_SOURCE_REVISION: ${{ needs.actual-host.outputs.source-revision }}
+      RR_EXPORT_ARTIFACT_ID: ${{ needs.actual-host.outputs.artifact-id }}
+      RR_EXPORT_ARTIFACT_DIGEST: ${{ needs.actual-host.outputs.artifact-digest }}
+      RR_EXPORT_OWNER_OUTCOME: ${{ needs.actual-host.outputs.actual-outcome }}
+      RR_EXPORT_JOB_OUTCOME: ${{ needs.actual-host.result }}
+      RR_EXPORT_RUN_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      RR_EXPORT_RUN_BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - name: Read the exact fixture-owned evidence exporter
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 777genius/review-router-ai
+          ref: ${{ needs.actual-host.outputs.source-revision }}
+          path: review-router
+          persist-credentials: false
+          show-progress: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/identity-r0-e2e/export-actual-host-evidence.py
+      - name: Verify and export one bounded public evidence shard
+        working-directory: review-router
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I scripts/identity-r0-e2e/export-actual-host-evidence.py
