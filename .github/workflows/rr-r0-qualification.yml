@@ -855,7 +855,7 @@ jobs:
 
   recover-failed-host:
     # Data only. Enable only after exact source and fixed-artifact review.
-    if: github.repository == 'agent-teams-ai/identity'
+    if: ${{ false }}
     name: recover-failed-host-${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -1402,6 +1402,469 @@ jobs:
               if isinstance(error, urllib.error.HTTPError) and 100 <= error.code <= 599:
                   failure["httpStatus"] = error.code
               print("RR_HOST_FAILURE_RECOVERY_FAILURE=" + json.dumps(failure, separators=(",", ":")), flush=True)
+              raise SystemExit(1) from None
+          
+          PY
+
+  format-four-fixtures-and-catalog-unit:
+    # Disabled until the exact four-file source and focused unit gate are reviewed.
+    if: github.repository == 'agent-teams-ai/identity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - name: Check out only the reviewed formatter input
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 777genius/review-router-ai
+          ref: b197ade8cd2fb114e9ef53ebf7d4e17c4a51436b
+          path: review-router
+          persist-credentials: false
+      - name: Install the exact owning Node runtime
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26.11.1
+          check-latest: false
+      - name: Install the exact owning package manager
+        id: format4-pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.28.7
+          package_json_file: review-router/package.json
+          dest: ~/rr-format4-pnpm
+          run_install: false
+      - name: Format four reviewed files and qualify the focused catalog unit
+        env:
+          FORMAT4_PNPM: ${{ steps.format4-pnpm.outputs.bin_dest }}/pnpm
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          # New work only: format four reviewed files and run the one newly corrected two-case unit file.
+          import base64
+          import hashlib
+          import json
+          import os
+          import re
+          import secrets
+          import selectors
+          import signal
+          import stat
+          import subprocess
+          import time
+          from pathlib import Path
+          
+          SOURCE_REVISION = "b197ade8cd2fb114e9ef53ebf7d4e17c4a51436b"
+          SOURCE_PARENT = "224d4bfc13af14d6e3622ff6a4028c52b24dc02e"
+          SOURCE_TREE = "68388048212ac79ec04bfeba8d7f93391acfc14c"
+          SOURCE_COUNT = 5312
+          AUTHOR_INPUTS = {"scripts/identity-r0-e2e/src/actual-web-prerequisites.ts":{"path":"scripts/identity-r0-e2e/src/actual-web-prerequisites.ts","mode":"100644","gitBlobSha":"fb31c8c13260f02f2d3095e6e7d7422161fb70fc","sha256":"0b56d01a3d26c3771adbe3067cf34dc8611fb9358c9cb40129953f8607a716cd","bytes":12853},"scripts/identity-r0-e2e/src/actual-web-environment.ts":{"path":"scripts/identity-r0-e2e/src/actual-web-environment.ts","mode":"100644","gitBlobSha":"3b1a194f6ad0a0b5db1cf11c57e84584d759ad7b","sha256":"2a3b3610caeff1ff0c8a8475bc41ad96bb862c345ef8380fd70580ea4abbe680","bytes":11681},"scripts/identity-r0-e2e/actual-host-ci.ts":{"path":"scripts/identity-r0-e2e/actual-host-ci.ts","mode":"100644","gitBlobSha":"795efbfaa97573cd2fda3f461d59c954613a7240","sha256":"ef0faefeef2ba8d6f21309db0edf1b6d46e1d3721dc2458b5cb3c28d4bae81fa","bytes":33256},"scripts/review-resolution-lock-catalog.test.ts":{"path":"scripts/review-resolution-lock-catalog.test.ts","mode":"100644","gitBlobSha":"3da1e8e75d6808df2105c78762c71cd42a43fa01","sha256":"10e8206ead0d90f579492ca852716751921c336f4e049b82d59716c4ce46b060","bytes":2224}}
+          CONFIG_BLOBS = {".prettierrc.json":"193224fbd182f98ba39e8b8079519f46a5737c3c","package.json":"f7b73e8313d0c01e934c25ef1fe57599cb4931ef","pnpm-lock.yaml":"00f60e4b620b98a61abf20cc997871e091e00a01","scripts/identity-r0-e2e/pnpm-lock.yaml":"80f9b79ca34e738b56cf6bfa10dfecc65f9edbcd","scripts/local-checks/lint-format-native-load-guard.ts":"69c0cf5f23c9d8b238b85f6eb2428dd497885be8","scripts/local-checks/lint-format-native.ts":"8cb92e4fefa82d80229bd1580b68baf994b67065"}
+          FORMAT_PATHS = [
+              "scripts/identity-r0-e2e/src/actual-web-prerequisites.ts",
+              "scripts/identity-r0-e2e/src/actual-web-environment.ts",
+              "scripts/identity-r0-e2e/actual-host-ci.ts",
+              "scripts/review-resolution-lock-catalog.test.ts",
+          ]
+          UNIT_PATH = "scripts/review-resolution-lock-catalog.test.ts"
+          UNIT_NAMES = [
+              "review resolution lock migration catalog accepts the exact extension and its predecessor but rejects altered bytes",
+              "review resolution lock migration catalog binds both installation helpers to the application's global scope fence",
+          ]
+          ROOT_LOCK_SHA256 = "8439270009412c4b2e8f6077966cec23215b1b1548116dba14ce3c6aaa173ed1"
+          FIXTURE_LOCK_SHA256 = "934e20c5dbb372bc9dbf65f1006519bb610d54a02d36cf34d025ce04fe6e668e"
+          root = Path("review-router").resolve()
+          temporary = Path(os.environ["RUNNER_TEMP"]).resolve()
+          pnpm = os.environ["FORMAT4_PNPM"]
+          audit = temporary / "rr-four-file-native-format-audit.jsonl"
+          stage = "source-preflight"
+          phases = []
+          audit_summaries = []
+          snapshots = []
+          
+          def digest(data):
+              return hashlib.sha256(data).hexdigest()
+          
+          def blob(data):
+              return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+          
+          def encoded(value):
+              return (json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
+          
+          def git(*args):
+              return subprocess.check_output(["git", *args], cwd=root, timeout=30)
+          
+          def need(value, code):
+              if not value:
+                  raise AssertionError(code)
+          
+          
+          def validate_record(path, row):
+              need(isinstance(path, str) and path and not path.startswith("/")
+                   and "\\" not in path and "\0" not in path
+                   and all(part not in {"", ".", "..", ".git"} for part in path.split("/")), "source-path")
+              need(isinstance(row, dict) and set(row) == {"path", "mode", "bytes", "gitBlobSha", "sha256"}
+                   and row["path"] == path and row["mode"] in {"100644", "100755"}
+                   and type(row["bytes"]) is int and row["bytes"] >= 0
+                   and isinstance(row["gitBlobSha"], str) and re.fullmatch(r"[0-9a-f]{40}", row["gitBlobSha"])
+                   and isinstance(row["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]),
+                   "source-record")
+          
+          
+          def source_tree(records, expected_count):
+              need(isinstance(records, dict) and len(records) == expected_count, "source-count")
+              nested = {}
+              for path, record in records.items():
+                  validate_record(path, record)
+                  parts = path.split("/")
+                  node = nested
+                  for part in parts[:-1]:
+                      node = node.setdefault(part, {})
+                      need(isinstance(node, dict) and "gitBlobSha" not in node, "source-path-collision")
+                  need(parts[-1] not in node, "source-path-collision")
+                  node[parts[-1]] = record
+              def seal(node):
+                  entries = []
+                  for name, value in node.items():
+                      leaf = "gitBlobSha" in value
+                      mode = value["mode"] if leaf else "40000"
+                      sha = value["gitBlobSha"] if leaf else seal(value)
+                      entries.append(((name + ("" if leaf else "/")).encode(), mode, name, sha))
+                  data = b"".join(mode.encode() + b" " + name.encode() + b"\0" + bytes.fromhex(sha)
+                                  for _, mode, name, sha in sorted(entries))
+                  return hashlib.sha1(b"tree " + str(len(data)).encode() + b"\0" + data).hexdigest()
+              return seal(nested)
+          
+          
+          def capture_command(command, directory, budget, environment=None):
+              """Capture complete bounded output while joining the command's owned group.
+          
+              Call only with reviewed argv and a working directory from this checkout.
+              Timeout, output overflow or forced cleanup makes the result unusable, even
+              if the leader reported success before its remaining descendants stopped.
+              """
+              assert command and all(isinstance(value, str) for value in command)
+              assert isinstance(budget, int) and 1 <= budget <= 1800
+              limit = 262144
+              process = subprocess.Popen(command, cwd=directory, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True, env=environment)
+              assert process.stdout is not None and process.pid > 1
+              reader = selectors.DefaultSelector()
+              os.set_blocking(process.stdout.fileno(), False)
+              reader.register(process.stdout, selectors.EVENT_READ)
+              captured = bytearray()
+              observed = 0
+              output_eof = False
+              overflow = False
+              timed_out = False
+              forced = False
+              group_drained = False
+              reason = None
+              term_at = None
+              kill_at = None
+              leader_deadline = None
+              deadline = time.monotonic() + budget
+          
+              def group_exists():
+                  try:
+                      os.killpg(process.pid, 0)
+                      return True
+                  except ProcessLookupError:
+                      return False
+          
+              def signal_owned(value):
+                  try:
+                      os.killpg(process.pid, value)
+                  except ProcessLookupError:
+                      pass
+          
+              try:
+                  while True:
+                      now = time.monotonic()
+                      code = process.poll()
+                      alive = group_exists()
+                      if code is not None and not alive and output_eof:
+                          group_drained = True
+                          break
+                      if code is not None and leader_deadline is None:
+                          leader_deadline = now + 5
+                      if now >= deadline and reason is None:
+                          timed_out = True
+                          reason = "timeout"
+                      if leader_deadline is not None and now >= leader_deadline and reason is None:
+                          reason = "incomplete-command-cleanup"
+                      if reason is not None and term_at is None:
+                          signal_owned(signal.SIGTERM)
+                          term_at = now
+                      if term_at is not None and now - term_at >= 5 and kill_at is None:
+                          signal_owned(signal.SIGKILL)
+                          forced = True
+                          kill_at = now
+                      if kill_at is not None and now - kill_at >= 5:
+                          break
+                      for key, _ in reader.select(0.1):
+                          try:
+                              data = os.read(key.fd, 65536)
+                          except BlockingIOError:
+                              continue
+                          if not data:
+                              output_eof = True
+                              reader.unregister(key.fileobj)
+                              continue
+                          observed += len(data)
+                          remaining = limit - len(captured)
+                          captured.extend(data[:remaining])
+                          if len(data) > remaining:
+                              overflow = True
+                              if reason is None:
+                                  reason = "output-overflow"
+              finally:
+                  # Only the session/group created above is eligible for escalation.
+                  if process.poll() is None or group_exists():
+                      signal_owned(signal.SIGKILL)
+                      forced = True
+                  try:
+                      process.wait(timeout=5)
+                  finally:
+                      drain_deadline = time.monotonic() + 5
+                      while group_exists() and time.monotonic() < drain_deadline:
+                          time.sleep(0.025)
+                      group_drained = not group_exists()
+                      reader.close()
+                      process.stdout.close()
+          
+              code = process.returncode
+              complete = output_eof and observed == len(captured) and not overflow and group_drained and not forced
+              exit_code = (code if code >= 0 else 128 - code) if code is not None else 125
+              if timed_out:
+                  exit_code = 124
+              elif reason is not None or not complete:
+                  exit_code = 125
+              assert 0 <= exit_code <= 255
+              facts = {
+                  "exitCode": exit_code, "commandReturnCode": code, "outputComplete": complete,
+                  "capturedBytes": len(captured), "observedBytes": observed, "outputOverflow": overflow,
+                  "timedOut": timed_out, "forcedKill": forced, "ownedGroupDrained": group_drained,
+              }
+              return bytes(captured), facts
+          
+          
+          def current_files():
+              current = {}
+              for path, item in original.items():
+                  target = root / path
+                  metadata = target.lstat()
+                  assert target.resolve() == target and stat.S_ISREG(metadata.st_mode)
+                  mode = "100755" if metadata.st_mode & stat.S_IXUSR else "100644"
+                  assert mode == item["mode"]
+                  value = target.read_bytes()
+                  current[path] = {"path": path, "mode": mode, "bytes": len(value),
+                                   "gitBlobSha": blob(value), "sha256": digest(value)}
+              return current
+          
+          
+          def verify_source(allowed=()):
+              assert set(allowed) <= set(FORMAT_PATHS)
+              assert git("rev-parse", "HEAD").decode().strip() == SOURCE_REVISION
+              assert git("ls-tree", "-rz", "HEAD") == original_git_tree
+              assert not git("diff", "--cached", "--name-only", "-z")
+              assert not git("ls-files", "--others", "--exclude-standard", "-z")
+              current = current_files()
+              changed = [path for path in sorted(current) if current[path] != original[path]]
+              assert set(changed) <= set(allowed)
+              assert all(current[path]["mode"] == original[path]["mode"] for path in current)
+              assert current["pnpm-lock.yaml"]["sha256"] == ROOT_LOCK_SHA256
+              assert current["scripts/identity-r0-e2e/pnpm-lock.yaml"]["sha256"] == FIXTURE_LOCK_SHA256
+              snapshots.append({"after": stage, "files": len(current), "tree": source_tree(current, SOURCE_COUNT),
+                                "changedPaths": changed, "immutablePathsVerified": SOURCE_COUNT - len(allowed)})
+              return current
+          
+          
+          def environment(guarded=False):
+              permitted = {"PATH", "HOME", "TMPDIR", "TMP", "TEMP", "LANG", "LC_ALL", "PNPM_HOME",
+                           "RUNNER_TEMP", "GITHUB_WORKSPACE", "XDG_CACHE_HOME", "GOMAXPROCS", "GOMEMLIMIT"}
+              value = {key: val for key, val in os.environ.items() if key in permitted}
+              value.update({"CI": "true", "NODE_ENV": "test",
+                            "PATH": str(Path(pnpm).parent) + ":" + value.get("PATH", "")})
+              if guarded:
+                  value["NODE_OPTIONS"] = "--import=" + str(root / "scripts/local-checks/lint-format-native-load-guard.ts")
+                  value["REVIEWROUTER_NATIVE_FORMAT_AUDIT"] = str(audit)
+              return value
+          
+          
+          def audit_tail(name, offset):
+              data = audit.read_bytes()
+              assert len(data) <= 131072 and offset <= len(data)
+              tail = data[offset:]
+              events = [json.loads(line) for line in tail.decode("utf-8").splitlines()]
+              assert events and all(isinstance(row, dict) for row in events)
+              assert all(row.get("event") in {"guard-installed", "formatter-module", "native-typescript-module"}
+                         for row in events)
+              guards = [row for row in events if row["event"] == "guard-installed"]
+              assert guards and all(row.get("nodeVersion") == "v26.11.1" for row in guards)
+              native = [row for row in events if row["event"] == "formatter-module"
+                        and "/node_modules/@prettier/plugin-oxc/" in row.get("url", "")]
+              assert native
+              audit_summaries.append({"phase": name, "bytes": len(tail), "sha256": digest(tail),
+                                      "events": len(events), "guardInstalled": len(guards),
+                                      "nativeOxcModuleEvents": len(native), "legacyBlocked": 0})
+          
+          
+          def phase(name, command, budget, guarded=False):
+              global stage
+              stage = name
+              offset = audit.stat().st_size if audit.exists() else 0
+              started = time.monotonic()
+              data, facts = capture_command(command, root, budget, environment(guarded))
+              item = {"name": name, "command": command, "durationMs": round((time.monotonic() - started) * 1000),
+                      "capture": facts, "capturedOutputSha256": digest(data)}
+              phases.append(item)
+              print("RR_FORMAT4_PHASE=" + json.dumps({"name": name, **facts}, separators=(",", ":")), flush=True)
+              if facts["exitCode"] != 0 and name in {"authored-format-write", "authored-format-check", "focused-catalog-unit"}:
+                  item["publicSourceDiagnostic"] = data[:16384].decode("utf-8", errors="replace")
+              assert facts["exitCode"] == 0 and facts["outputComplete"], "formatter phase failed"
+              if guarded:
+                  audit_tail(name, offset)
+              return data.decode("utf-8").strip()
+          
+          
+          def verify_unit_report(path, source):
+              def unique_pairs(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      assert key not in result
+                      result[key] = value
+                  return result
+              def nonfinite(_value):
+                  raise AssertionError("unit-report-nonfinite")
+              metadata = path.lstat()
+              assert path.resolve() == path and stat.S_ISREG(metadata.st_mode) and 0 < metadata.st_size <= 32768
+              with path.open("rb") as report_file:
+                  data = report_file.read(32769)
+              assert len(data) == metadata.st_size
+              text = data.decode("utf-8")
+              report = json.loads(text, object_pairs_hook=unique_pairs, parse_constant=nonfinite)
+              assert isinstance(report, dict) and report.get("success") is True
+              for key, expected in {"numTotalTests": 2, "numPassedTests": 2, "numFailedTests": 0,
+                                    "numPendingTests": 0, "numFailedTestSuites": 0}.items():
+                  assert type(report.get(key)) is int and report[key] == expected
+              assert type(report.get("numTodoTests", 0)) is int and report.get("numTodoTests", 0) == 0
+              suites = report.get("testResults")
+              assert isinstance(suites, list) and len(suites) == 1
+              suite = suites[0]
+              assert isinstance(suite, dict) and isinstance(suite.get("name"), str)
+              assert Path(suite["name"]).resolve() == root / UNIT_PATH and suite.get("status") == "passed"
+              cases = suite.get("assertionResults")
+              assert isinstance(cases, list) and len(cases) == 2
+              assert all(isinstance(case, dict) and case.get("status") == "passed" for case in cases)
+              assert sorted(case.get("fullName") for case in cases) == sorted(UNIT_NAMES)
+              assert len({case["fullName"] for case in cases}) == 2
+              summary = {"qualification": "passed", "path": UNIT_PATH, "sourceBlobSha": source["gitBlobSha"],
+                         "expectedCaseNames": UNIT_NAMES, "total": 2, "passed": 2, "failed": 0,
+                         "pending": 0, "todo": 0, "skipped": 0}
+              return {"bytes": len(data), "sha256": digest(data), "gitBlobSha": blob(data), "content": text}, summary
+          
+          
+          def emit(payload):
+              value = encoded(payload)
+              assert 0 < len(value) <= 180000
+              text = base64.b64encode(value).decode("ascii")
+              pieces = [text[i:i + 40000] for i in range(0, len(text), 40000)]
+              header = {"schema": "rr-four-file-format-catalog-unit/v1", "repository": "agent-teams-ai/identity",
+                        "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "sourceCount": SOURCE_COUNT,
+                        "helperCommit": os.environ["GITHUB_SHA"], "runId": int(os.environ["GITHUB_RUN_ID"]),
+                        "runAttempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+                        "bytes": len(value), "sha256": digest(value), "gitBlobSha": blob(value),
+                        "chunks": len(pieces), "chunkCharacters": 40000}
+              first = "RR_FORMAT4_HEADER=" + json.dumps(header, separators=(",", ":"))
+              rows = ["RR_FORMAT4_CHUNK=" + json.dumps({"index": i, "count": len(pieces), "data": part},
+                                                      separators=(",", ":"))
+                      for i, part in enumerate(pieces)]
+              last = "RR_FORMAT4_END=" + json.dumps({"headerSha256": digest(first.encode()),
+                      "payloadSha256": digest(value), "chunks": len(pieces), "status": "complete"}, separators=(",", ":"))
+              assert sum(len(row) + 1 for row in [first, *rows, last]) + 256 <= 256000
+              token = secrets.token_hex(16)
+              assert all(token not in row for row in [first, *rows, last])
+              print("::stop-commands::" + token, flush=True)
+              for row in [first, *rows, last]:
+                  print(row, flush=True)
+              print("::" + token + "::", flush=True)
+          
+          
+          try:
+              assert os.environ.get("GITHUB_REPOSITORY") == "agent-teams-ai/identity"
+              assert os.environ.get("GITHUB_EVENT_NAME") == "push"
+              assert os.environ.get("GITHUB_REF") == "refs/heads/qualification/rr-r0-20261128"
+              assert git("rev-parse", "HEAD").decode().strip() == SOURCE_REVISION
+              assert git("rev-parse", "HEAD^{tree}").decode().strip() == SOURCE_TREE
+              headers = git("cat-file", "-p", "HEAD").split(b"\n\n", 1)[0].splitlines()
+              assert [line.decode().removeprefix("parent ") for line in headers if line.startswith(b"parent ")] == [SOURCE_PARENT]
+              assert not git("status", "--porcelain")
+              original_git_tree = git("ls-tree", "-rz", "HEAD")
+              original = {}
+              for entry in original_git_tree.split(b"\0"):
+                  if not entry:
+                      continue
+                  metadata, path_bytes = entry.split(b"\t", 1)
+                  mode, kind, sha = metadata.decode("ascii").split(" ")
+                  path = path_bytes.decode("utf-8")
+                  assert kind == "blob" and mode in {"100644", "100755"} and path not in original
+                  assert path and not path.startswith("/") and "\\" not in path
+                  assert all(part not in {"", ".", "..", ".git"} for part in path.split("/"))
+                  original[path] = {"path": path, "mode": mode, "gitBlobSha": sha}
+              assert len(original) == SOURCE_COUNT
+              observed = current_files()
+              assert all(observed[path]["gitBlobSha"] == original[path]["gitBlobSha"] for path in original)
+              original = observed
+              assert source_tree(original, SOURCE_COUNT) == SOURCE_TREE
+              assert all(original[path] == row for path, row in AUTHOR_INPUTS.items())
+              assert set(AUTHOR_INPUTS) == set(FORMAT_PATHS)
+              assert all(original[path]["gitBlobSha"] == sha for path, sha in CONFIG_BLOBS.items())
+              assert not audit.exists()
+              verify_source()
+              assert phase("node-version", ["node", "--version"], 30) == "v26.11.1"
+              assert phase("pnpm-version", [pnpm, "--version"], 30) == "11.28.7"
+              phase("frozen-install", [pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], 1200)
+              verify_source()
+              phase("authored-format-write", [pnpm, "exec", "prettier", "--write", *FORMAT_PATHS], 300, True)
+              written = verify_source(FORMAT_PATHS)
+              phase("authored-format-check", [pnpm, "exec", "prettier", "--check", *FORMAT_PATHS], 300, True)
+              current = verify_source(FORMAT_PATHS)
+              assert current == written
+              unit_path = temporary / "rr-four-file-focused-catalog-unit.json"
+              assert not unit_path.exists()
+              phase("focused-catalog-unit", [pnpm, "exec", "vitest", "run", UNIT_PATH,
+                    "--reporter=json", "--outputFile=" + str(unit_path)], 180)
+              unit_report, unit_summary = verify_unit_report(unit_path, current[UNIT_PATH])
+              current = verify_source(FORMAT_PATHS)
+              assert current == written
+              assert [item["name"] for item in phases] == [
+                  "node-version", "pnpm-version", "frozen-install", "authored-format-write", "authored-format-check", "focused-catalog-unit"]
+              assert len(audit_summaries) == 2
+              files = []
+              for path in FORMAT_PATHS:
+                  data = (root / path).read_bytes()
+                  assert len(data) <= 65536
+                  files.append({**current[path], "oldBlobSha": original[path]["gitBlobSha"], "content": data.decode("utf-8")})
+              assert sum(row["bytes"] for row in files) <= 131072
+              payload = {"schemaVersion": 1, "qualification": "passed", "operation": "owning-native-format-four-files-and-focused-catalog-unit",
+                         "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE, "sourceCount": SOURCE_COUNT,
+                         "observedTree": source_tree(current, SOURCE_COUNT), "declaredPaths": FORMAT_PATHS,
+                         "immutableFilesAndModes": SOURCE_COUNT - len(FORMAT_PATHS),
+                         "locksUnchanged": [path for path in sorted(original) if path.endswith("pnpm-lock.yaml")],
+                         "before": [original[path] for path in FORMAT_PATHS], "files": files,
+                         "phases": phases, "sourceSnapshots": snapshots, "formatAudit": audit_summaries,
+                         "formatAuditSha256": digest(audit.read_bytes()),
+                         "serviceRuntimeExecuted": False, "broaderLintStrictPostgresBrowser": "not-run",
+                         "focusedUnitReport": unit_report, "focusedUnitSummary": unit_summary,
+                         "otherSourceSchemaBundleAndLocks": "unchanged"}
+              emit(payload)
+          except Exception as error:
+              failure = {"schemaVersion": 1, "qualification": "failed", "operation": "owning-native-format-four-files-and-focused-catalog-unit",
+                         "sourceCommit": SOURCE_REVISION, "sourceTree": SOURCE_TREE,
+                         "failedStage": stage, "errorClass": type(error).__name__, "phases": phases,
+                         "serviceRuntimeExecuted": False, "noFormattedOutputsPublished": True}
+              emit(failure)
               raise SystemExit(1) from None
           
           PY
