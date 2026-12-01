@@ -170,6 +170,8 @@ export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<
       enabled: true,
       config: {
         ...stored.config,
+        clientId: fixture.clientId,
+        clientSecret: fixture.clientSecret,
         ...(provider === "github" ? { baseUrl: fixture.origin, apiUrl: fixture.origin } : {}),
       },
     };
@@ -225,7 +227,14 @@ export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<
         cancellation: true,
       };
     } finally {
-      await admin("/identity-provider/instances/" + provider, "PUT", stored);
+      await admin("/identity-provider/instances/" + provider, "PUT", {
+        ...stored,
+        config: {
+          ...stored.config,
+          clientId: fixture.clientId,
+          clientSecret: fixture.clientSecret,
+        },
+      });
     }
   }
   process.stdout.write(
