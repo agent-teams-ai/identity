@@ -55,6 +55,66 @@ not current acceptance requirements.
   fabricated, and required repository checks and existing branch protection
   remain authoritative. Use normal merge rules.
 
+### Deferred direct social login — 2026-12-01
+
+The next social-login increment is planned separately from the current
+Identity/GetTok/Review Router E2E delivery. Do not reopen or expand that
+delivery merely to implement this follow-up. The requested product matrix is:
+
+| Central login entry | Review Router | GetTok |
+| ------------------- | ------------- | ------ |
+| GitHub              | Required      | Required |
+| GitLab              | Required      | Not required |
+
+Google is not required for the central social-login increment. Preserve
+existing native login methods and account access until their own migration
+and rollout requirements are satisfied.
+
+Recommended first implementation:
+
+- Identity owns one Keycloak realm and the existing built-in broker adapters.
+  Reuse the create-only provisioning tool and supported first-broker flow.
+  Qualify GitHub and GitLab.com separately; initially leave the providers
+  disabled outside disposable qualification until their admission and rollout
+  gates pass. Customer-controlled GitLab instances are not global login roots
+  in this increment.
+- Review Router exposes both admitted provider entries through its existing
+  central auth configuration, server-owned allowlist and sign-in component.
+  Reuse the existing central session, lifecycle and local-principal boundaries.
+- GetTok needs only GitHub in its advertised central provider configuration.
+  Reuse the existing configurable provider list and dynamic Vue component;
+  no Go or frontend-stack change is assumed. This product entry-point matrix
+  does not by itself prohibit an already admitted shared Identity session
+  established through another realm broker.
+- Login and repository access remain separate. Preserve existing GitHub App
+  consent, GitLab login and SCM behavior. New GitLab repository OAuth,
+  installations, multi-instance SCM support and expanded permissions belong
+  to their own scoped follow-up, not this login-only increment.
+- Preserve local user IDs, balances, memberships, installations and retained
+  ownership. No linking by matching email or username, automatic account merge
+  or silent reassignment. Explicit legacy migration, if needed to retain
+  existing accounts when switching login modes, is a separate owned gate
+  before replacing their native login path. Reuse the supported linking and
+  migration policy in sections 6–7 rather than creating another identity ledger.
+
+Acceptance: exercise the actual supported Keycloak configuration with controlled
+OAuth fixtures and real browser/consumer sessions; verify each product's
+advertised choices, provider cancellation, account ownership and linking
+boundaries, existing SSO and lifecycle behavior, and current-source CI/E2E.
+Qualify the real GitHub and GitLab.com provider callbacks with authorized
+disposable applications/accounts before asserting provider-native readiness.
+No production credentials in source or evidence, and no mock result counted as
+provider-native qualification. Production activation remains separate.
+
+Planning estimate for the narrow login increment, not a fixed implementation
+budget: Identity configuration/adapter glue 150–400 changed lines; Review
+Router 70–180; GetTok configuration 0–60; integration/browser tests 500–1,300.
+Approximately 720–1,940 lines including tests. Existing-account migration,
+new GitLab SCM features, and any newly justified provider extension are
+excluded and require their own measured estimate. Reassess after inspecting the
+actual deployed broker flow and consumer configuration; avoid a custom
+authenticator unless supported Keycloak mechanisms prove insufficient.
+
 ### Scope of the expanded first product
 
 | Included in the implementation sequence                                         | Boundary                                                                       |
