@@ -101,6 +101,6 @@ Resolve central checker and managed Docs prerequisites through their owning
 reviewed routes. Never rewrite accepted upstream evidence, alter remote
 protection or invent an exemption to turn a consumer check green.
 
-Publish authorized work using canonical author and committer identity, preserve
+Publish authorized work using the actual contributor's author and committer identity, preserve
 contributor attribution, and verify remote bytes and PR state. A request for a
 Draft PR alone does not request merge or deployment.
