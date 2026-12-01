@@ -182,6 +182,10 @@ export async function provisionKeycloakBrokers(
     }
     throw new Error("Keycloak broker " + method + " could not be qualified");
   };
+  const realm = await call(root, "GET");
+  if (!record(realm) || realm.duplicateEmailsAllowed !== false) {
+    throw new Error("Broker realm must reject duplicate email addresses");
+  }
   const existing = await call(route, "GET");
   if (
     !Array.isArray(existing) ||

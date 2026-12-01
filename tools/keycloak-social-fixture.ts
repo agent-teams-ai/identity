@@ -309,17 +309,23 @@ export async function startGitlabBrokerFixture(input: { readonly callback: strin
     await rm(directory, { recursive: true, force: true });
     throw error;
   }
-  const fixture = await startBrokerFixture(input, "gitlab");
-  const tls = createHttpsServer(
-    { key: await readFile(privateKey), cert: await readFile(certificate) },
-    fixture.handler,
-  );
-  const proxy = createServer((_request, response) => {
-    response.writeHead(403);
-    response.end();
-  });
+  let acquiredPeer: Awaited<ReturnType<typeof startBrokerFixture>> | undefined;
+  let acquiredTls: ReturnType<typeof createHttpsServer> | undefined;
+  let acquiredProxy: Server | undefined;
   const sockets = new Set<Duplex>();
   try {
+    const fixture = await startBrokerFixture(input, "gitlab");
+    acquiredPeer = fixture;
+    const tls = createHttpsServer(
+      { key: await readFile(privateKey), cert: await readFile(certificate) },
+      fixture.handler,
+    );
+    acquiredTls = tls;
+    const proxy = createServer((_request, response) => {
+      response.writeHead(403);
+      response.end();
+    });
+    acquiredProxy = proxy;
     const tlsPort = await listen(tls);
     proxy.on("connect", (request, socket, head) => {
       if (request.url !== "gitlab.com:443" || head.length !== 0) {
@@ -358,16 +364,19 @@ export async function startGitlabBrokerFixture(input: { readonly callback: strin
       },
       async close(): Promise<void> {
         for (const socket of sockets) socket.destroy();
-        await Promise.all([closeServer(proxy), closeServer(tls), fixture.close()]);
-        await rm(directory, { recursive: true, force: true });
+        try {
+          await Promise.all([closeServer(proxy), closeServer(tls), fixture.close()]);
+        } finally {
+          await rm(directory, { recursive: true, force: true });
+        }
       },
     };
   } catch (error) {
     for (const socket of sockets) socket.destroy();
     await Promise.allSettled([
-      proxy.listening ? closeServer(proxy) : Promise.resolve(),
-      tls.listening ? closeServer(tls) : Promise.resolve(),
-      fixture.close(),
+      acquiredProxy?.listening ? closeServer(acquiredProxy) : Promise.resolve(),
+      acquiredTls?.listening ? closeServer(acquiredTls) : Promise.resolve(),
+      acquiredPeer?.close() ?? Promise.resolve(),
     ]);
     await rm(directory, { recursive: true, force: true });
     throw error;

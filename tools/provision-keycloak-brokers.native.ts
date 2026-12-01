@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { BROKER_LOGIN_FLOW, provisionKeycloakBrokers } from "./provision-keycloak-brokers.ts";
-import type { startGithubBrokerFixture } from "./keycloak-social-fixture.ts";
+import { BROKER_LOGIN_FLOW, provisionKeycloakBrokers } from "./provision-keycloak-brokers.js";
+import type { startGithubBrokerFixture } from "./keycloak-social-fixture.js";
 
 type Fixture = Awaited<ReturnType<typeof startGithubBrokerFixture>>;
 type Provider = "github" | "gitlab";

@@ -212,7 +212,9 @@ is absent: required `idp-review-profile`, then required
 fields can be completed; a matching existing email or username produces a
 conflict instead of linking accounts. `brokerLoginFlow()` exports the same
 representation for disposable realm imports. There is no existing-account-link
-branch, custom authenticator or new identity ledger.
+branch, custom authenticator or new identity ledger. The realm must have
+`duplicateEmailsAllowed=false`; provisioning verifies that setting before any
+mutation, because the built-in uniqueness check obeys the realm's email policy.
 
 An existing flow must have exactly these two required, unconfigured executions
 at the top level, in this order. Empty, alternative, nested or custom-configured

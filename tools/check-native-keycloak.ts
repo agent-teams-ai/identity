@@ -15,10 +15,10 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve as pathResolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { readKeycloakRuntime } from "./keycloak-runtime.ts";
 import { startGithubBrokerFixture, startGitlabBrokerFixture } from "./keycloak-social-fixture.ts";
-import { qualifyKeycloakBrokers } from "./provision-keycloak-brokers.native.ts";
 import { prepareTestRuntime } from "./test-runtime.ts";
 
 const execute = promisify(execFile);
@@ -378,7 +378,18 @@ try {
   try {
     await awaitReady(provider);
     if (socialFixtures !== undefined) {
-      await qualifyKeycloakBrokers({
+      const qualification: unknown = await import(
+        pathToFileURL(pathResolve(".test-build/tools/provision-keycloak-brokers.native.js")).href
+      );
+      const isNativeQualification = (
+        value: unknown,
+      ): value is typeof import("./provision-keycloak-brokers.native.js") =>
+        typeof value === "object" &&
+        value !== null &&
+        "qualifyKeycloakBrokers" in value &&
+        typeof value.qualifyKeycloakBrokers === "function";
+      assert.ok(isNativeQualification(qualification), "Owned compiled broker qualification exists");
+      await qualification.qualifyKeycloakBrokers({
         issuer: issuer.href,
         adminClientId: environment.KC_BOOTSTRAP_ADMIN_CLIENT_ID,
         adminClientSecret: environment.KC_BOOTSTRAP_ADMIN_CLIENT_SECRET,

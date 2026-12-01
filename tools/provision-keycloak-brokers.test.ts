@@ -26,7 +26,9 @@ interface BrokerRecord {
   readonly config: Readonly<Record<string, string>>;
 }
 
-async function fixture(unsafeFlow?: "empty" | "link" | "optional" | "configured") {
+async function fixture(
+  unsafeFlow?: "empty" | "link" | "optional" | "configured" | "duplicate-email",
+) {
   const created: BrokerRecord[] = [];
   const expected = brokerLoginFlow("reviewed-no-email-link");
   let flow: object | undefined;
@@ -61,6 +63,11 @@ async function fixture(unsafeFlow?: "empty" | "link" | "optional" | "configured"
         chunks.push(value);
       }
       assert.equal(request.headers.authorization, "Bearer disposable-admin-token");
+      if (request.url === "/admin/realms/test-realm") {
+        response.setHeader("content-type", "application/json");
+        response.end(JSON.stringify({ duplicateEmailsAllowed: unsafeFlow === "duplicate-email" }));
+        return;
+      }
       if (request.url === "/admin/realms/test-realm/authentication/flows") {
         if (request.method === "POST") {
           assert.equal(flow, undefined, "An existing flow is never overwritten");
@@ -188,13 +195,13 @@ void test("Keycloak broker provisioning is disabled, explicit and rejects replay
 });
 
 void test("unsafe or incomplete existing first-login flows cannot receive brokers", async (t) => {
-  for (const state of ["empty", "link", "optional", "configured"] as const) {
+  for (const state of ["empty", "link", "optional", "configured", "duplicate-email"] as const) {
     await t.test(state, async (subtest) => {
       const server = await fixture(state);
       subtest.after(server.close);
       await assert.rejects(
         provisionKeycloakBrokers(options(server.base)),
-        /supported no-link flow/,
+        /supported no-link flow|reject duplicate email/,
       );
       assert.equal(server.created.length, 0, "No provider is created for an unsafe flow");
     });
