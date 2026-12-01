@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { BROKER_LOGIN_FLOW, provisionKeycloakBrokers } from "./provision-keycloak-brokers.js";
+import type { BROKER_LOGIN_FLOW, provisionKeycloakBrokers } from "./provision-keycloak-brokers.js";
 import type { startGithubBrokerFixture } from "./keycloak-social-fixture.js";
 
 type Fixture = Awaited<ReturnType<typeof startGithubBrokerFixture>>;
@@ -14,6 +14,8 @@ interface NativeBrokerInput {
   readonly adminClientSecret: string;
   readonly humanClientSecret: string;
   readonly fixtures: Readonly<Record<Provider, Fixture>>;
+  readonly provisionBrokers: typeof provisionKeycloakBrokers;
+  readonly firstBrokerLoginFlow: typeof BROKER_LOGIN_FLOW;
 }
 
 const callback = "http://127.0.0.1:18181/callback";
@@ -173,7 +175,7 @@ export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<
     adminBaseUrl: issuer.origin,
     realm: "identity-test",
     adminToken: accessToken,
-    firstBrokerLoginFlow: BROKER_LOGIN_FLOW,
+    firstBrokerLoginFlow: input.firstBrokerLoginFlow,
     allowTestLoopback: true,
     credentials: {
       github: {
@@ -186,8 +188,8 @@ export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<
       },
     },
   };
-  assert.deepEqual(await provisionKeycloakBrokers(provision), ["github", "gitlab"]);
-  await assert.rejects(provisionKeycloakBrokers(provision), /Existing broker aliases/);
+  assert.deepEqual(await input.provisionBrokers(provision), ["github", "gitlab"]);
+  await assert.rejects(input.provisionBrokers(provision), /Existing broker aliases/);
   const witnesses: Record<string, unknown> = {};
   for (const provider of ["github", "gitlab"] as const) {
     const fixture = input.fixtures[provider];
@@ -280,7 +282,7 @@ export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<
   process.stdout.write(
     JSON.stringify({
       nativeKeycloakBrokerAdmin: "passed",
-      supportedFlow: BROKER_LOGIN_FLOW,
+      supportedFlow: input.firstBrokerLoginFlow,
       brokers: witnesses,
       peer: "controlled-oauth-fixtures",
       externalOAuth: "not-qualified",
