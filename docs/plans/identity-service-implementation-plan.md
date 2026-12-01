@@ -25,8 +25,9 @@ The [bootstrap record](../../BOOTSTRAP.md) and local ADRs identify the actual
 first slice and its qualification limits. Review Router retains its separate
 integration plan and owning future implementation.
 
-The intended user experience is **Continue with GitHub** or **Continue with
-GitLab**, directly, without a Google account or intermediate Google login.
+The intended user experience is **Continue with GitHub**, **Continue with GitLab**
+or the subsequently authorized **Continue with Google**. Google is an optional
+choice and is never an intermediate requirement for another provider.
 Keycloak brokers the selected provider. Review Router can then continue into its
 own repository connection consent. These are separate grants inside one coherent
 journey; a provider may still require consent, account selection, MFA or application
@@ -54,6 +55,154 @@ not current acceptance requirements.
   implementing agent may perform the review and corrections. No approval is
   fabricated, and required repository checks and existing branch protection
   remain authoritative. Use normal merge rules.
+
+### Authorized direct social login — 2026-12-01
+
+The owner authorized implementation of this narrow follow-up after the original
+Identity/GetTok/Review Router E2E delivery. This decision supersedes only the
+earlier deferral of direct social login; it does not reopen the broader product,
+migration or production-activation scope. Review the plan before implementation,
+push each coherent commit immediately, and continue independent work while CI
+runs. Required checks still govern completion and merge.
+
+| Central login entry | Review Router | GetTok                    |
+| ------------------- | ------------- | ------------------------- |
+| GitHub              | Required      | Required                  |
+| GitLab.com          | Required      | Not advertised by default |
+
+An already admitted shared Identity session remains usable across both products
+regardless of which admitted realm broker established it. Preserve existing
+native login methods and account access. Google was excluded from this first
+increment; the later authorization below supersedes that exclusion. Customer-
+controlled GitLab instances and other new brokers remain outside this scope.
+
+Before this follow-up, source review found that broker provisioning verified only
+an existing flow alias and its native test used an empty flow. That was
+configuration evidence, not successful social-login evidence. The authorized
+implementation sequence was:
+
+1. **Identity:** reuse the built-in Keycloak brokers and create-only provisioning.
+   Install and validate one fixed first-broker flow using required
+   `idp-review-profile` and `idp-create-user-if-unique` executions, without an
+   existing-account-link branch. Preserve disabled creation, no upstream token
+   storage and no email trust. Use the GitHub App JSON response setting. No new
+   Java provider, generic flow reconciler, identity ledger or database change.
+2. **GitHub application:** reuse the existing Review Router GitHub App's OAuth
+   client ID and client secret. Keep its current callback and register the exact
+   Keycloak broker callback for the authorized test environment. Do not create
+   a new GitHub App or expand repository permissions. GitLab.com retains its
+   separate authorized OAuth application and callback prerequisites.
+3. **Review Router:** add the optional GitLab broker hint and a conditional
+   GitLab.com button through the existing central configuration, server-owned
+   allowlist and sign-in component. Provider shortcuts retain existing-bound
+   admission; creating a separate account remains an explicit choice. Keep the
+   current production composition and activation gate.
+4. **GetTok:** change the existing default advertised provider list to GitHub
+   only and update its configuration documentation/test. Reuse the configurable
+   allowlist and dynamic Vue component. No new auth handler, frontend-stack
+   upgrade or Go feature implementation is needed.
+5. **Qualification:** extend existing native and actual-host browser suites.
+   Exercise real Keycloak built-in broker code with bounded local provider
+   fixtures, then the actual product callbacks and shared Identity session.
+   Reuse current CI/workflow orchestration rather than create another harness.
+
+Two review passes checked ownership/implementation and test/rollout boundaries.
+The changes above address the missing usable flow, GitHub App configuration and
+GetTok default mismatch. Keep login separate from SCM consent, installations
+and repository authorization. No automatic linking by email/username, account
+merge, owner reassignment, legacy migration or new GitLab SCM capability is
+included. Preserve local IDs, balances, memberships and retained ownership.
+
+| Acceptance boundary         | Required evidence                                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Broker provisioning         | Actual flow shape, disabled creation, fixed provider settings and create-only replay behavior                                                 |
+| Controlled native login     | First login, stable subject on repeat login, provider cancellation and existing-account conflict handled without implicit linking             |
+| Consumer behavior           | RR GitHub/GitLab choices; GetTok GitHub default; explicit admission; same retained local owner on repeat login; no SCM grant created by login |
+| Shared session              | Existing actual-browser SSO, logout and lifecycle qualification on the selected source revisions                                              |
+| External provider readiness | Authorized real GitHub App and GitLab.com callbacks with disposable test accounts; fixture success is not this evidence                       |
+| Production activation       | Separate existing admission, migration and rollout gates; not authorized by this increment                                                    |
+
+The built-in GitHub adapter supports local endpoint overrides; the pinned
+GitLab adapter uses fixed GitLab.com endpoints. Qualify that adapter only with
+its actual code through an isolated TEST transport fixture or an authorized
+real provider callback. Do not substitute a generic OIDC fixture or add a custom
+provider to make the test pass. Record unavailable external prerequisites
+explicitly; source, controlled-fixture qualification, external-provider readiness
+and production activation are separate completion claims.
+
+Keep the implementation bounded to the paths above and existing test seams.
+The earlier 720–1,940 changed-line estimate was provisional and assumed a usable
+flow; it is not a target or permission to add abstractions. Reassess any work
+outside this scope before implementing it.
+
+### Authorized Google extension — 2026-12-01
+
+The owner subsequently authorized Google login, review and correction of the
+existing increment, Google OAuth branding as **Agent Teams AI** through Chrome,
+and a handoff for a later deployment agent. This extends the provider choice and
+supersedes the earlier Google exclusion and GetTok GitHub-only default. It does
+not authorize production activation or writing OAuth client secrets now.
+
+| Surface            | Bounded change                                                                                                                                                    |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity           | Optional built-in `google` broker through the maintained no-link flow; create disabled and preserve existing broker configuration                                 |
+| Review Router      | Optional configured Google hint/button and actual-host first/repeat browser qualification; retain GitHub and GitLab.com cases                                     |
+| GetTok             | Advertise `github,google` by default; preserve the explicit provider override and supported GitLab behavior                                                       |
+| Google Cloud       | Prepare the authorized Agent Teams AI brand in the owner's browser session only as permitted; record actual completion or blockers separately                     |
+| Deployment handoff | Describe callback, credential custody, selective provisioning and activation checks for the later deployment agent; no secrets in source, chat, logs or documents |
+
+Two critical review passes precede the Google implementation:
+
+| Pass                        | Concrete finding and correction                                                                                                                                                                                                                                                                                                                                                                                                                             | U/N/C |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Ownership and compatibility | Appending Google to mandatory GitHub/GitLab provisioning would require unrelated credentials and reject an already configured realm. Select only explicitly supplied aliases from the fixed three-provider allowlist, reject an empty/unknown selection before network access, and preserve the CLI default `github,gitlab`. `KEYCLOAK_BROKERS=google` adds only a disabled Google instance; existing selected aliases still require manual reconciliation. | 9/8/3 |
+| Protocol and qualification  | The pinned Google provider fixes its endpoints and does not implicitly enable signature validation. Use its actual built-in implementation with explicit issuer/JWKS verification; retain TLS hostname checks and prove invalid-signature rejection. Combine the two exact TEST trust/proxy lists so Google's fixture cannot replace GitLab's settings.                                                                                                     | 9/8/4 |
+
+U is fit, N is expected reliability within this scope, and C is complexity on the
+existing 1–10 ordinal convention. These are design judgments, not runtime passes;
+confidence is 6/10 until current-head native qualification.
+
+The implementation is limited to the existing broker provisioner, its focused
+unit/native tests, shared local fixture, native launcher, deployment README and
+this plan. Consumer edits remain in their own repositories. The deployment
+handoff is separately owned; no new authentication service, Java provider,
+generic OAuth framework, CI profile, database change or stack update is needed.
+
+1. Preserve the fixed required `idp-review-profile` and
+   `idp-create-user-if-unique` flow, unique-email requirement, `trustEmail=false`
+   and `storeToken=false`. A Google-verified email is contact data and cannot
+   acquire another existing account or its product ownership.
+2. Set Google's scope to exactly `openid email profile`, issuer to
+   `https://accounts.google.com`, signature validation and JWKS URL usage to
+   true, and offline access to false. The pinned built-in Google source fixes
+   authorization, token, userinfo and JWKS endpoints [S13]. No Drive, Gmail,
+   Calendar, Workspace administration, offline grant or SCM permissions belong
+   to this change.
+3. Extend the current controlled peer with Google responses and an ephemeral
+   signing key. Reuse the existing bounded TLS transport only for
+   `oauth2.googleapis.com`, `openidconnect.googleapis.com` and
+   `www.googleapis.com` on port 443; it forwards only to its own loopback server.
+   Intercept only the exact browser GET authorization URL. Do not disable TLS or
+   replace the built-in Google provider with generic OIDC.
+4. Exercise first login, stable issuer/subject after contact/name changes,
+   existing-email refusal, cancellation, actual JWKS retrieval and rejection of
+   a bad ID-token signature. Retain GitHub/GitLab native cases, existing product
+   callback/SSO/lifecycle qualification and normal current-head required checks.
+   Avoid duplicating the entire baseline suite for each provider.
+5. Keep Cloud branding, OAuth client creation, authorized real-provider login
+   and production activation as distinct evidence. Browser progress alone does
+   not certify a registered callback. The later deployment agent creates and
+   stores any required client secret directly through the approved secret
+   channel and qualifies the real callback before enabling the broker.
+
+Historical head `d6c86bc3c3c58cb27578463c8723ac5f604ad700` passed the
+[complete Identity CI](https://github.com/agent-teams-ai/identity/actions/runs/46733829999),
+including actual built-in GitHub/GitLab flows against controlled peers. That
+evidence does not include Google and does not qualify external OAuth delivery.
+Google source checks, controlled native execution, consumer browser results,
+Cloud configuration, external callbacks and production readiness must each be
+reported for their actual subject. No Google runtime or external setup pass is
+claimed by this planning checkpoint.
 
 ### Scope of the expanded first product
 
@@ -913,16 +1062,16 @@ Commits are published promptly to the owning Draft PR; protect accepted data,
 actual required checks and other agents' branches. No runtime feature flags are
 introduced solely to defer architecture.
 
-| Phase                                                | Concrete steps                                                                                                                                                                                                                                                                                                                               | Exit evidence and dependencies                                                                                                                                                                                                                                                                               |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| P0 — authority and bootstrap decisions               | Record account/product/Keycloak owners, login-root and freshness policy, API exposure, retention/restore targets. Resolve the central Stack/coverage/admission deltas through their owners. Select exact compatible tooling and FMS/CMS cohort.                                                                                              | Accepted scoped decisions, current artifacts, real admission route. Planning can finish before these production gates; no empty source to fake coverage.                                                                                                                                                     |
-| P1 — candidate contracts and first account slice     | Scaffold an eligible package boundary through the real Foundation recipe; author the account feature/composition/FMS facts explicitly. Implement ID/binding invariants and atomic receipt/audit/outbox. Define the versioned self/status, attachment-generation and closure-receipt schema plus a packed TEST candidate for consumer spikes. | Real PostgreSQL concurrency/replay produces one owner; application rejects unauthorized caller-selected identities. Contract/vector and source/strict TS/CMS checks execute. Actual Keycloak-issued token and broker-flow qualification belongs to P2; no published SDK or runtime admission is claimed yet. |
-| P2 — Keycloak and direct social login                | Pin Keycloak/container/config/theme; configure exact human/workload clients, callbacks, scopes and bounded signup. Qualify issued-token validation, actual flow/factor provenance, supported root-changing channels and the BFF transaction boundary; resolve the provider enforcement gate before dependent lifecycle capability ships.     | Real Keycloak/browser flow without Google; wrong issuer/audience/client/token kind, state/nonce/PKCE downgrade and replay fail. Ordinary broker control is distinguished from proven factor freshness. Native-provider and fixture evidence remain separate.                                                 |
-| P3 — linking, factors and lifecycle                  | Implement the admitted proof profiles, link/migrate and last-root policy, separate account/attachment revocation generations, suspend/enable/close, bounded closure manifest/receipts and provider reconciliation.                                                                                                                           | Competing changes, insufficient proof, unknown effects and detach/reattach cannot restore old authority. Closed owners do not enter ordinary legacy migration. Own cleanup and participant-reported outcomes remain distinct; actual consumer erasure is not yet qualified.                                  |
-| P4 — durable consumers and sessions                  | Deliver recipient-scoped outbox/feed, bounded status evidence, terminal-purpose cleanup delivery/reporting and idempotent receipt handling; qualify BFF two-replica refresh/logout and repair.                                                                                                                                               | Lost/reordered delivery across both account and attachment generations cannot revive old sessions. Source/request-start expiry bounds stale admission; an event or late response does not mint a new window.                                                                                                 |
-| P5 — consumer qualification and contract publication | Integrate consumers against the exact reviewed packed candidate, exercise TS/Go bindings, then publish the compatible contract/SDK artifact for production adoption. Implement GetTok and RR adapters in their own repositories; reuse accepted RR custody.                                                                                  | Local IDs/assets remain owned locally. Real consumer sessions, binding conflicts, detach/reattach and closure fences/receipts work. Publish only the candidate actually exercised; a TEST candidate is not an undeclared runtime dependency.                                                                 |
-| P6 — operations and release qualification            | Complete runbooks, backup/restore drill, key rotation, incomplete HTTP shutdown, bounded load and outage probes; inspect artifacts and required CI on actual release candidate.                                                                                                                                                              | Defined deployment profile with observed limits and recoverability; no secrets in evidence; exact production/tooling pins and no outstanding critical review findings.                                                                                                                                       |
-| P7 — qualified extensions/update adoption            | After real public release and profile evidence, implement one useful audit/notification adapter using actual EF/LMU public contracts, not private references.                                                                                                                                                                                | Denied effects, unsupported contract, held work, late disposer and failed/unknown update cases observed through the real mechanisms. Separate support claim from P6.                                                                                                                                         |
+| Phase                                                | Concrete steps                                                                                                                                                                                                                                                                                                                               | Exit evidence and dependencies                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P0 — authority and bootstrap decisions               | Record account/product/Keycloak owners, login-root and freshness policy, API exposure, retention/restore targets. Resolve the central Stack/coverage/admission deltas through their owners. Select exact compatible tooling and FMS/CMS cohort.                                                                                              | Accepted scoped decisions, current artifacts, real admission route. Planning can finish before these production gates; no empty source to fake coverage.                                                                                                                                                                             |
+| P1 — candidate contracts and first account slice     | Scaffold an eligible package boundary through the real Foundation recipe; author the account feature/composition/FMS facts explicitly. Implement ID/binding invariants and atomic receipt/audit/outbox. Define the versioned self/status, attachment-generation and closure-receipt schema plus a packed TEST candidate for consumer spikes. | Real PostgreSQL concurrency/replay produces one owner; application rejects unauthorized caller-selected identities. Contract/vector and source/strict TS/CMS checks execute. Actual Keycloak-issued token and broker-flow qualification belongs to P2; no published SDK or runtime admission is claimed yet.                         |
+| P2 — Keycloak and direct social login                | Pin Keycloak/container/config/theme; configure exact human/workload clients, callbacks, scopes and bounded signup. Qualify issued-token validation, actual flow/factor provenance, supported root-changing channels and the BFF transaction boundary; resolve the provider enforcement gate before dependent lifecycle capability ships.     | Real Keycloak/browser flow for the selected GitHub/GitLab/Google brokers; wrong issuer/audience/client/token kind, state/nonce/PKCE downgrade and replay fail. Ordinary broker control is distinguished from proven factor freshness. Controlled built-in broker evidence remains separate from external Google callback acceptance. |
+| P3 — linking, factors and lifecycle                  | Implement the admitted proof profiles, link/migrate and last-root policy, separate account/attachment revocation generations, suspend/enable/close, bounded closure manifest/receipts and provider reconciliation.                                                                                                                           | Competing changes, insufficient proof, unknown effects and detach/reattach cannot restore old authority. Closed owners do not enter ordinary legacy migration. Own cleanup and participant-reported outcomes remain distinct; actual consumer erasure is not yet qualified.                                                          |
+| P4 — durable consumers and sessions                  | Deliver recipient-scoped outbox/feed, bounded status evidence, terminal-purpose cleanup delivery/reporting and idempotent receipt handling; qualify BFF two-replica refresh/logout and repair.                                                                                                                                               | Lost/reordered delivery across both account and attachment generations cannot revive old sessions. Source/request-start expiry bounds stale admission; an event or late response does not mint a new window.                                                                                                                         |
+| P5 — consumer qualification and contract publication | Integrate consumers against the exact reviewed packed candidate, exercise TS/Go bindings, then publish the compatible contract/SDK artifact for production adoption. Implement GetTok and RR adapters in their own repositories; reuse accepted RR custody.                                                                                  | Local IDs/assets remain owned locally. Real consumer sessions, binding conflicts, detach/reattach and closure fences/receipts work. Publish only the candidate actually exercised; a TEST candidate is not an undeclared runtime dependency.                                                                                         |
+| P6 — operations and release qualification            | Complete runbooks, backup/restore drill, key rotation, incomplete HTTP shutdown, bounded load and outage probes; inspect artifacts and required CI on actual release candidate.                                                                                                                                                              | Defined deployment profile with observed limits and recoverability; no secrets in evidence; exact production/tooling pins and no outstanding critical review findings.                                                                                                                                                               |
+| P7 — qualified extensions/update adoption            | After real public release and profile evidence, implement one useful audit/notification adapter using actual EF/LMU public contracts, not private references.                                                                                                                                                                                | Denied effects, unsupported contract, held work, late disposer and failed/unknown update cases observed through the real mechanisms. Separate support claim from P6.                                                                                                                                                                 |
 
 P0/P1 do not require all future P7 mechanisms. P2 fixtures and contract review
 can proceed independently where unresolved production admission does not apply.
@@ -1297,3 +1446,5 @@ not certify this unimplemented service.
 - **S11:** [Keycloak 26.8.2 authentication time handling](https://github.com/keycloak/keycloak/blob/26.8.2/services/src/main/java/org/keycloak/services/managers/AuthenticationManager.java), [OIDC broker age forwarding](https://github.com/keycloak/keycloak/blob/26.8.2/services/src/main/java/org/keycloak/broker/oidc/OIDCIdentityProvider.java), and [GitHub social identity lookup](https://github.com/keycloak/keycloak/blob/26.8.2/services/src/main/java/org/keycloak/social/github/GitHubIdentityProvider.java); source inspection distinguishes broker-flow time from upstream factor age. S3 documents GitHub's account-selection parameter; neither is runtime qualification of our profile.
 
 - **S12:** [GitLab enterprise users](https://docs.gitlab.com/user/enterprise_user/) and [enterprise-user API](https://docs.gitlab.com/api/group_enterprise_users/), retrieved 2026-11-26: eligible existing accounts can be claimed after domain verification; enterprise administration includes primary-email and 2FA changes. These source facts motivate the ongoing-custody test, not a claim that our proposed integration was exploited.
+
+- **S13:** [Pinned Keycloak Google provider](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/social/google/GoogleIdentityProvider.java), [Google configuration](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/social/google/GoogleIdentityProviderConfig.java) and [OIDC configuration](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/broker/oidc/OIDCIdentityProviderConfig.java), inspected 2026-12-01: fixed Google issuer/endpoints, optional offline access and explicit signature-validation setting. [Outgoing proxy configuration](https://www.keycloak.org/server/outgoinghttp) and [truststore configuration](https://www.keycloak.org/server/keycloak-truststore) describe the separate comma-delimited TEST transport lists; neither document is a production qualification witness.

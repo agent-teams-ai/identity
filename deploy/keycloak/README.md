@@ -196,38 +196,89 @@ theme cannot substitute for this enforcement. See the
 [qualification decision record](../../docs/reviews/keycloak-profile-qualification-2026-11-26.md)
 for the bounded implementation options and required falsifying scenarios.
 
-## Direct GitHub/GitLab broker setup — operator-only, initially disabled
+## Direct social broker setup — operator-only, initially disabled
 
-GetTok already distinguishes the allowlisted `github` and `gitlab`
+Consumers distinguish the allowlisted `github`, `gitlab` and `google`
 `identity_provider_hint` values. Keycloak's actual identity providers are
 separate resources: a list of aliases in a consumer does not configure them.
-The optional create-only command below prepares **disabled** Keycloak GitHub
-and GitLab provider instances, using the built-in `github` and `gitlab`
-provider IDs. It stores no external provider tokens and does not trust matching
+The optional create-only command below prepares selected **disabled** Keycloak
+provider instances, using those three built-in provider IDs. Its existing
+default remains GitHub and GitLab. It stores no external provider tokens and does not trust matching
 email as a shared-account ownership claim.
 
-The exact realm must already contain an operator-reviewed custom first-broker
-login flow. The provisioning program requires its exact alias and refuses to
-use an implicit stock flow. It also rejects preexisting aliases rather than
-overwriting another provider's secrets or changing its policy. It validates
-the entire proposed pair before any mutation, reads back the bounded provider
+The command installs one supported first-broker flow when the supplied alias
+is absent: required `idp-review-profile`, then required
+`idp-create-user-if-unique`, with their pinned built-in defaults. Missing profile
+fields can be completed; a matching existing email or username produces a
+conflict instead of linking accounts. `brokerLoginFlow()` exports the same
+representation for disposable realm imports. There is no existing-account-link
+branch, custom authenticator or new identity ledger. The realm must have
+`duplicateEmailsAllowed=false`; provisioning verifies that setting before any
+mutation, because the built-in uniqueness check obeys the realm's email policy.
+
+An existing flow must have exactly these two required, unconfigured executions
+at the top level, in this order. Empty, alternative, nested or custom-configured
+flows require manual reconciliation; the tool never repairs them in place.
+It also rejects preexisting selected broker aliases rather than overwriting another
+provider's secrets or changing its policy. It validates
+the entire proposed selection before any mutation, reads back the bounded provider
 list after creation and fails explicitly on a partial outcome. Partial
-creation leaves providers disabled for secure operator reconciliation.
+creation leaves providers disabled for secure operator reconciliation. A
+partially created flow is also left for reconciliation before another attempt.
 No mutation runs when mandatory inputs are missing or invalid.
 
 Supply these values as secret environment settings from the owning deployment
 environment, **not** committed files, shell arguments or CI TEST fixtures:
 `KEYCLOAK_ADMIN_BASE_URL`, `KEYCLOAK_REALM`,
-`KEYCLOAK_ADMIN_ACCESS_TOKEN`, `KEYCLOAK_FIRST_BROKER_FLOW`,
-`GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`,
-`GITLAB_OAUTH_CLIENT_ID` and `GITLAB_OAUTH_CLIENT_SECRET`.
+`KEYCLOAK_ADMIN_ACCESS_TOKEN` and `KEYCLOAK_FIRST_BROKER_FLOW`, plus each
+selected provider's `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET`,
+`GITLAB_OAUTH_CLIENT_ID` / `GITLAB_OAUTH_CLIENT_SECRET`, or
+`GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` pair.
 Use `pnpm broker:provision` with the pinned Node runtime. The admin URL
 requires HTTPS. Test-only loopback HTTP is available to the imported module's
 explicit test configuration, never to the operator CLI.
 
+`KEYCLOAK_BROKERS` is an optional comma-separated selection from exactly
+`github,gitlab,google`. Omission retains `github,gitlab`; empty, duplicate or
+unknown selectors are rejected. For an existing realm, set
+`KEYCLOAK_BROKERS=google` to add only Google with its own credential pair. Existing
+GitHub/GitLab instances are retained and their secrets are not required for this
+selection. The imported module likewise selects only the aliases explicitly
+present in its `credentials` object. Selected existing aliases still stop the
+operation for manual reconciliation.
+
+Use `KEYCLOAK_FIRST_BROKER_FLOW=identity-first-broker-no-link` for the maintained
+flow. GitHub uses JSON token responses and the built-in `user:email` default;
+GitLab.com uses `read_user openid`. GitHub App permissions come from its
+registration, not from the OAuth scope string. Reuse the existing Review Router
+GitHub App's OAuth **client ID and client secret**, not its numeric App ID,
+installation token or signing key. Preserve the existing Review Router callback
+and add the exact Keycloak `/realms/<realm>/broker/github/endpoint` callback.
+The App needs the admitted `Email addresses: read` user permission for accounts
+whose public profile omits email. No new GitHub App or repository permission is
+part of this increment. See the pinned
+[Keycloak GitHub adapter](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/social/github/GitHubIdentityProvider.java),
+[GitHub callback rules](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/about-the-user-authorization-callback-url)
+and [email endpoint permissions](https://docs.github.com/en/rest/users/emails).
+
+Google uses exactly `openid email profile`, issuer
+`https://accounts.google.com`, explicit signature validation through its fixed
+JWKS URL, and `offlineAccess=false`. `brokerProviderSettings()` shares these
+non-secret settings with owned TEST realm imports. Use a Google OAuth web client
+whose registered redirect URI is the exact public Keycloak
+`/realms/<realm>/broker/google/endpoint`; a product callback is not that broker
+callback. The pinned [Google provider](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/social/google/GoogleIdentityProvider.java)
+fixes the authorization, token, userinfo and JWKS endpoints. Its
+[OIDC configuration](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/broker/oidc/OIDCIdentityProviderConfig.java)
+requires the explicit signature-validation flag; this provisioner verifies its
+stored value. A Google-verified email still cannot link an existing account.
+No Google API access, offline token, Workspace domain ownership or organization
+membership is implied by this login. Client-secret creation and storage belong
+to the later authorized deployment step, not this source/fixture qualification.
+
 After reviewing each actual Keycloak provider config, the custom first-broker
 flow, native redirect/callback, immutable provider identifiers and the account
-linking policy, qualify real GitHub and GitLab OAuth applications independently
+linking policy, qualify each selected GitHub App, GitLab.com or Google OAuth application independently
 before enabling each provider. Verify the correct broker callback URI in each
 provider's OAuth app; never infer consent or repository permissions from login.
 The command intentionally has **no enable switch**, no automatic account
@@ -235,19 +286,42 @@ linking by email and no provider update/delete operation. Mock-admin unit tests
 prove request shape and fail-closed behavior; they do not qualify Keycloak
 Admin REST behavior, real social login, MFA or production rollout.
 
-## Real Keycloak Admin REST TEST qualification
+## Native Keycloak broker qualification with controlled OAuth peers
 
 The separate native optional TEST profile (`IDENTITY_TEST_NATIVE_BROKER_ADMIN=true`)
 uses a disposable master-realm bootstrap service account created by the
-Keycloak launcher on fresh `keycloak_test` PostgreSQL. It creates an isolated,
-**empty and non-production** first-broker test flow, prepares both provider
-entries disabled through the real Admin REST API, verifies their stored state,
-and rejects replay. No external GitHub/GitLab login is attempted; the empty
-test flow must **never** be enabled for real users. The ordinary native
+Keycloak launcher on fresh `keycloak_test` PostgreSQL. It installs the actual
+supported first-broker flow, creates GitHub/GitLab disabled through Admin REST,
+then adds Google alone to the same realm. It verifies stored state and rejects
+replay of each selection. Each provider is then enabled only in
+that disposable realm to test first login, repeat login after provider-name
+and email changes, email collision refusal and consent cancellation. Google's
+case also requires actual JWKS retrieval and rejects a bad ID-token signature
+before profile retrieval or a product callback. Actual Keycloak
+performs token/profile requests and returns product authorization codes;
+code/PKCE exchange and userinfo establish the stable realm subject. Providers
+are restored to disabled state before the remaining native checks. The ordinary native
 provider and GetTok suites still execute and prove their own login boundaries.
 The runner prints only coarse status and cannot publish admin access tokens.
 
-This optional check qualifies only Keycloak REST representation and disabled
-provisioning under the exact current archive. It does not qualify the custom
-first-broker flow for production, actual provider callback/consent, protected
+`tools/keycloak-social-fixture.ts` supplies bounded local OAuth peers. GitHub
+uses the built-in adapter's TEST `baseUrl`/`apiUrl` settings. GitLab's adapter
+keeps its fixed GitLab.com URLs; an exact `gitlab.com:443` CONNECT peer tunnels
+only to its own loopback TLS server. Google uses the same bounded transport for
+exactly `oauth2.googleapis.com:443`, `openidconnect.googleapis.com:443` and
+`www.googleapis.com:443`. Each peer has a fresh public certificate passed through
+`KC_TRUSTSTORE_PATHS`; hostname verification stays enabled and the host truststore
+is unchanged. No peer forwards to external network destinations.
+`keycloakBrokerFixtureEnvironment({gitlab,google})` joins both exact certificate
+and proxy-mapping lists; assigning one peer's settings over the other's would
+lose coverage. Browser qualification maps only the exact GitLab or Google
+authorization GET to its corresponding local fixture. The launcher owns
+startup, teardown and removal of the ephemeral private key and certificate.
+OpenSSL is required for this disposable TLS peer.
+
+This proves the pinned built-in broker, supported flow and local protocol
+integration against controlled peers. It does not qualify real GitHub/GitLab/Google
+consent, registered external callback delivery, production activation,
 organizational proof or the central authority's independent-factor profile.
+Real-provider readiness still needs the authorized existing application
+credentials and test accounts; fixture results cannot satisfy that gate.
