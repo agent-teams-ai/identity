@@ -1,6 +1,6 @@
 # Google sign-in: Agent Teams AI handoff
 
-Observed 2026-12-01. This continues the authorized Google increment in
+Observed 2026-12-02, Europe/Kiev. This continues the authorized Google increment in
 [the plan](../plans/identity-service-implementation-plan.md),
 [Identity #14](https://github.com/agent-teams-ai/identity/pull/14),
 [Review Router #1047](https://github.com/777genius/review-router-ai/pull/1047) and
@@ -10,74 +10,107 @@ Read current exact-head evidence; earlier GitHub/GitLab results do not qualify G
 ## Actual external state
 
 - Google Cloud's displayed first-use terms were accepted in the owner's Chrome
-  session after explicit confirmation. No paid trial or billing was enabled;
-  no project, OAuth client or secret was created.
-- Cloud Identity Free signup contains `Agent Teams AI` and the owner-confirmed
-  2–9 employee range. It is waiting for the administrator's first and last name.
-  No organization or administrator account was registered.
-- Search Console showed its add-site welcome page. Domain ownership, brand
-  verification, publication and real Google login remain unqualified.
+  session after explicit confirmation. No paid trial or billing was enabled.
+- The owner selected the existing `quantjumppro@gmail.com` account for OAuth
+  setup after reporting a browser account limit when signing in to the newly
+  registered `admin@agentteams.live`. The administrator registration and Cloud
+  Identity organization have not been independently verified. Do not repeat
+  that registration or make it a prerequisite for this OAuth project.
+- The **Agent Teams AI** project was created under the selected Gmail account,
+  with **No organization** as its parent: project ID `agent-teams-ai-auth`,
+  project number `338296141568`.
+- The Google Auth Platform setup form contains Agent Teams AI, External audience,
+  and `quantjumppro@gmail.com` for support and developer contact. Saving the form
+  awaits the owner's confirmation of the separate Google API Services User Data
+  Policy. The form is not yet a saved or verified OAuth brand.
+- Search Console has a pending `agentteams.live` domain property and supplies
+  its DNS TXT verification challenge. No DNS record was changed and Google has
+  not confirmed ownership. Brand verification, publication and real Google login
+  remain unqualified. No OAuth client or secret was created.
+- Public DNS readback still delegates the domain to `launch1.spaceship.net`
+  and `launch2.spaceship.net`. The single observed TXT record is not a Google
+  verification record; the current Search Console challenge is absent. This
+  does not establish access to the registrar or its DNS-management account.
 - The production Keycloak issuer and realm were not established. Do not invent
   a callback hostname. The user deferred secret installation to another agent.
 
 ## Verified brand inputs
 
-| Field           | Value                                                                                                     |
-| --------------- | --------------------------------------------------------------------------------------------------------- |
-| Display name    | `Agent Teams AI`                                                                                          |
-| Homepage        | `https://agentteams.live/`                                                                                |
-| Existing logo   | `https://agentteams.live/logo-192.png`                                                                    |
-| Homepage domain | `agentteams.live`                                                                                         |
-| Audience        | External                                                                                                  |
-| Login scopes    | `openid email profile`                                                                                    |
-| Contact email   | Select an owner-controlled, monitored address from the actual console; no branded mailbox is established. |
-| Privacy policy  | A shared Identity/OAuth policy remains to be published and linked from the homepage.                      |
-| Terms URL       | No dedicated published URL was found; do not fabricate one.                                               |
+| Field           | Value                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| Display name    | `Agent Teams AI`                                                                            |
+| Homepage        | `https://agentteams.live/`                                                                  |
+| Existing logo   | `https://agentteams.live/logo-192.png`                                                      |
+| Homepage domain | `agentteams.live`                                                                           |
+| Audience        | External                                                                                    |
+| Login scopes    | `openid email profile`                                                                      |
+| Contact email   | `quantjumppro@gmail.com`, the existing account selected by the owner and offered by Google. |
+| Privacy policy  | A shared Identity/OAuth policy remains to be published and linked from the homepage.        |
+| Terms URL       | No dedicated published URL was found; do not fabricate one.                                 |
 
 The [live site](https://agentteams.live/) and
 [old frontend landing source](https://github.com/777genius/agent-teams-ai/tree/6ba1704ee7f1e53c03639ed09fa8e48e2f697607/landing)
 identify the brand. The logo is `landing/public/logo-192.png`.
 The existing [Privacy and Local Data guide](https://docs.agentteams.live/reference/privacy-local-data)
 is desktop documentation, not a published shared-account privacy policy.
+The [project owner declaration](https://github.com/777genius/agent-teams-ai/blob/main/.github/CLA.md)
+already publishes the selected Gmail address. The README also publishes
+`iliya@agentteams.live` as a partnership contact; receipt of mail at that address
+has not been tested. A new mailbox is not a prerequisite for the selected setup.
 
-## Complete organization and branding
+## Complete branding and domain verification
 
 1. Reuse the accepted Google Cloud first-use terms in the same owner session;
    do not request that approval again. A materially different legal agreement
    still needs action-time confirmation. No paid trial or billing is authorized.
-2. For the requested organization, use
-   [Cloud Identity Free](https://workspace.google.com/gcpidentity/signup?sku=identitybasic)
-   with `agentteams.live`. Retain the owner-confirmed 2–9 employee range and
-   obtain the required administrator contact name without guessing it.
-   The owner must enter the new administrator credential through secure browser
-   handoff. Verify the domain through its authorized operator and check for an
-   existing organization before creating another. A Gmail display name or OAuth
-   app name is not a Cloud organization.
-3. Create/select an owner-controlled central sign-in project under the verified
-   organization. Record its actual project ID and organization resource. Configure
-   Google Auth Platform Branding and External audience with the inputs above.
-4. Publish a truthful, public privacy policy on the homepage domain and link it
-   from both the homepage and Branding form. Cover actual Google data access,
-   purpose, storage, sharing and deletion. Confirm operator/contact and retention
-   facts before publication; do not invent legal identity or promises.
-5. Verify all actual registrable domains used by the homepage, policy and
-   callback through Search Console. Preserve existing owners' records.
+2. Reuse the [existing project](https://console.cloud.google.com/home/dashboard?project=agent-teams-ai-auth)
+   under `quantjumppro@gmail.com`; do not create another project or require a
+   Cloud Identity login. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview?project=agent-teams-ai-auth)
+   and finish the prepared form once the displayed policy is accepted.
+3. Configure [Branding](https://console.cloud.google.com/auth/branding?project=agent-teams-ai-auth)
+   with the verified inputs above. Keep External audience in Testing until the
+   intended environment and its users are ready. Organization membership and
+   OAuth brand verification are separate settings.
+4. Publish a truthful, public shared sign-in privacy policy on the homepage
+   domain and link it from both the homepage and Branding form. Cover actual
+   Google data access, purpose, storage, sharing and removal. The existing
+   project-owner contact above is available; the remaining facts are the chosen
+   shared-auth hosting/processors and its actual retention/removal practice,
+   including retained closure records, logs and backups. Account closure is not
+   a claim of erasure. Do not invent legal identity, hosting facts or deadlines.
+   Use the existing landing layout and
+   [canonical static deployment route](https://github.com/777genius/platform-infra/blob/main/docs/runbooks/agent-teams-static-deploy.md).
+   A merged page or GitHub Pages mirror does not prove publication on the
+   canonical domain; inspect the live policy and its homepage link.
+5. In [Search Console](https://search.google.com/search-console), select the
+   pending `agentteams.live` domain property under the same Gmail account and
+   copy its actual DNS TXT challenge. Its authorized DNS operator must add that
+   record without replacing existing TXT/MX records. After DNS propagation,
+   confirm ownership through Google and record the observed result. Repeat only
+   for additional registrable domains actually used by the policy or callback.
 6. Use **Verify Branding**, record the actual review result and publish only
    after readiness. Public name/logo display needs brand verification even for
    authentication-only scopes. A created challenge is not verification success.
 
-Cloud Identity Free does not provide a Gmail mailbox; arrange an existing mail
-or forwarding route for administrator notifications. Terms of service are
-optional in Google's branding guide; privacy-policy publication is separate.
+If organization management is resumed later, first inspect the owner's existing
+`admin@agentteams.live` account and domain registration. The contact name is
+already supplied as Ilya Zelen, and the employee range is 2–9; neither needs to
+be requested again. Cloud Identity Free does not provide a Gmail mailbox, so its
+administrator needs an existing mail or forwarding route for notifications.
+This optional organization setup does not gate external Google sign-in.
+Terms of service are optional in Google's branding guide; privacy-policy
+publication is separate.
 Sources: [organization setup](https://docs.cloud.google.com/resource-manager/docs/creating-managing-organization),
+[project creation without an organization](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects),
 [Cloud Identity setup](https://docs.cloud.google.com/identity/docs/how-to/set-up-cloud-identity-admin),
 [brand verification](https://developers.google.com/identity/verification/authentication-verification),
 [homepage requirements](https://support.google.com/cloud/answer/13807376).
 
 ## Where the deployment agent gets credentials
 
-Keycloak is the Google OAuth client. In the actual project, open **Google Auth
-Platform > Clients** and create a **Web application** client when the approved
+Keycloak is the Google OAuth client. In project `agent-teams-ai-auth`, open
+[Google Auth Platform > Clients](https://console.cloud.google.com/auth/clients?project=agent-teams-ai-auth)
+and create a **Web application** client when the approved
 secret destination is ready. Obtain the client ID and newly issued secret there;
 transfer the secret directly to that protected destination. Never put it in Git,
 PRs, chat, shell history, frontend variables or qualification artifacts.
@@ -114,6 +147,23 @@ Run `pnpm broker:provision` using protected environment injection. Inspect the
 disabled built-in Google provider: minimal scopes, issuer/JWKS validation,
 no offline access or upstream token storage, supported no-link flow. An existing
 Google alias needs operator reconciliation rather than silent overwrite.
+
+### Central email verification
+
+GetTok's strict registration also requires a verified central email. Preserve
+`trustEmail=false`: configure the deployed Keycloak mail transport and its
+appropriate Verify Email required action, then qualify a fresh real registration
+whose issued identity reports `email_verified=true`. The current fixture realm
+does not configure SMTP or prove mailbox verification. The joint GitHub/Google
+fixture explicitly starts with an existing verified authority account and empty
+product databases; it proves cross-product registration and SSO, not mailbox
+verification or first-ever upstream enrollment. Do not manually flip a verified
+flag to claim that external onboarding passed.
+See Keycloak's [realm email configuration](https://www.keycloak.org/docs/latest/server_admin/index.html#_email)
+and Verify Email required-action guidance, checked against the pinned broker
+version before applying any settings.
+
+### External acceptance
 
 Enable only the approved environment after review. Exercise actual Google
 first/repeat login, stable subject/local owner, cancellation and conflict refusal,
