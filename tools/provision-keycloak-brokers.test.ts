@@ -26,6 +26,18 @@ interface BrokerRecord {
   readonly config: Readonly<Record<string, string>>;
 }
 
+const restExecution = (
+  value: unknown,
+): value is { parentFlow: string; authenticator: string; requirement: string } =>
+  typeof value === "object" &&
+  value !== null &&
+  "parentFlow" in value &&
+  typeof value.parentFlow === "string" &&
+  "authenticator" in value &&
+  typeof value.authenticator === "string" &&
+  "requirement" in value &&
+  typeof value.requirement === "string";
+
 async function fixture(
   unsafeFlow?: "empty" | "link" | "optional" | "configured" | "duplicate-email",
 ) {
@@ -46,9 +58,15 @@ async function fixture(
       });
       const last = executions[1];
       assert.ok(last);
-      if (unsafeFlow === "link") last.providerId = "idp-auto-link";
-      if (unsafeFlow === "optional") last.requirement = "ALTERNATIVE";
-      if (unsafeFlow === "configured") last.authenticationConfig = "unexpected-config";
+      if (unsafeFlow === "link") {
+        last.providerId = "idp-auto-link";
+      }
+      if (unsafeFlow === "optional") {
+        last.requirement = "ALTERNATIVE";
+      }
+      if (unsafeFlow === "configured") {
+        last.authenticationConfig = "unexpected-config";
+      }
     }
   }
   let rejectSecond = false;
@@ -87,13 +105,14 @@ async function fixture(
         request.method === "POST"
       ) {
         const body: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-        assert.ok(
-          typeof body === "object" &&
-            body !== null &&
-            "parentFlow" in body &&
-            "authenticator" in body &&
-            "requirement" in body,
-        );
+        assert.ok(restExecution(body));
+        assert.deepEqual(Object.keys(body).sort(), [
+          "authenticator",
+          "authenticatorFlow",
+          "parentFlow",
+          "priority",
+          "requirement",
+        ]);
         assert.equal(body.parentFlow, "fixture-flow");
         executions.push({
           providerId: body.authenticator,

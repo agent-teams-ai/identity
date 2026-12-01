@@ -21,6 +21,14 @@ import { readKeycloakRuntime } from "./keycloak-runtime.ts";
 import { startGithubBrokerFixture, startGitlabBrokerFixture } from "./keycloak-social-fixture.ts";
 import { prepareTestRuntime } from "./test-runtime.ts";
 
+const isNativeQualification = (
+  value: unknown,
+): value is typeof import("./provision-keycloak-brokers.native.js") =>
+  typeof value === "object" &&
+  value !== null &&
+  "qualifyKeycloakBrokers" in value &&
+  typeof value.qualifyKeycloakBrokers === "function";
+
 const execute = promisify(execFile);
 assert.ok(
   process.argv.length === 2 ||
@@ -381,13 +389,6 @@ try {
       const qualification: unknown = await import(
         pathToFileURL(pathResolve(".test-build/tools/provision-keycloak-brokers.native.js")).href
       );
-      const isNativeQualification = (
-        value: unknown,
-      ): value is typeof import("./provision-keycloak-brokers.native.js") =>
-        typeof value === "object" &&
-        value !== null &&
-        "qualifyKeycloakBrokers" in value &&
-        typeof value.qualifyKeycloakBrokers === "function";
       assert.ok(isNativeQualification(qualification), "Owned compiled broker qualification exists");
       await qualification.qualifyKeycloakBrokers({
         issuer: issuer.href,

@@ -146,62 +146,10 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-/**
- * Install the fixed no-link first-login flow if absent and create disabled
- * GitHub/GitLab brokers. Existing flows are verified, never repaired in place.
- * Activation still requires separate real-provider login qualification.
- */
-export async function provisionKeycloakBrokers(
-  input: BrokerProvisioning,
-  request: typeof fetch = fetch,
-): Promise<readonly Provider[]> {
-  const root = validate(input);
-  const route = root + "/identity-provider/instances";
-  const call = async (path: string, method: "GET" | "POST", body?: string) => {
-    try {
-      const result = await request(path, {
-        method,
-        redirect: "error",
-        signal: AbortSignal.timeout(7_000),
-        headers: {
-          accept: "application/json",
-          authorization: "Bearer " + input.adminToken,
-          ...(body === undefined ? {} : { "content-type": "application/json" }),
-        },
-        ...(body === undefined ? {} : { body }),
-      });
-      if (method === "GET" && result.status === 200) {
-        return readJson(result);
-      }
-      if (method === "POST" && result.status === 201) {
-        await result.body?.cancel();
-        return;
-      }
-    } catch {
-      // Upstream errors may contain secrets or serialized request bodies.
-    }
-    throw new Error("Keycloak broker " + method + " could not be qualified");
-  };
-  const realm = await call(root, "GET");
-  if (!record(realm) || realm.duplicateEmailsAllowed !== false) {
-    throw new Error("Broker realm must reject duplicate email addresses");
-  }
-  const existing = await call(route, "GET");
-  if (
-    !Array.isArray(existing) ||
-    existing.length > 32 ||
-    existing.some(
-      (item: unknown) =>
-        typeof item !== "object" ||
-        item === null ||
-        !("alias" in item) ||
-        typeof item.alias !== "string",
-    ) ||
-    existing.some((item: { alias?: string }) => brokers.some((name) => item.alias === name))
-  ) {
-    throw new Error("Existing broker aliases require manual reconciliation");
-  }
-  const expectedFlow = brokerLoginFlow(input.firstBrokerLoginFlow);
+type AdminCall = (path: string, method: "GET" | "POST", body?: string) => Promise<unknown>;
+
+async function ensureBrokerFlow(root: string, alias: string, call: AdminCall): Promise<void> {
+  const expectedFlow = brokerLoginFlow(alias);
   const flowsRoute = root + "/authentication/flows";
   const findFlow = async () => {
     const flows = await call(flowsRoute, "GET");
@@ -224,7 +172,13 @@ export async function provisionKeycloakBrokers(
       await call(
         root + "/authentication/executions",
         "POST",
-        JSON.stringify({ ...execution, parentFlow: flow.id }),
+        JSON.stringify({
+          parentFlow: flow.id,
+          authenticator: execution.authenticator,
+          requirement: execution.requirement,
+          priority: execution.priority,
+          authenticatorFlow: execution.authenticatorFlow,
+        }),
       );
     }
   }
@@ -245,12 +199,79 @@ export async function provisionKeycloakBrokers(
         observed.level === 0 &&
         observed.index === index &&
         observed.authenticationFlow !== true &&
-        observed.authenticationConfig == null
+        (observed.authenticationConfig === undefined || observed.authenticationConfig === null)
       );
     })
   ) {
     throw new Error("Existing first-broker flow is not the supported no-link flow");
   }
+}
+
+/**
+ * Install the fixed no-link first-login flow if absent and create disabled
+ * GitHub/GitLab brokers. Existing flows are verified, never repaired in place.
+ * Activation still requires separate real-provider login qualification.
+ */
+export async function provisionKeycloakBrokers(
+  input: BrokerProvisioning,
+  request: typeof fetch = fetch,
+): Promise<readonly Provider[]> {
+  const root = validate(input);
+  const route = root + "/identity-provider/instances";
+  const call: AdminCall = async (path, method, body) => {
+    let status: number | undefined;
+    try {
+      const result = await request(path, {
+        method,
+        redirect: "error",
+        signal: AbortSignal.timeout(7_000),
+        headers: {
+          accept: "application/json",
+          authorization: "Bearer " + input.adminToken,
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(body === undefined ? {} : { body }),
+      });
+      status = result.status;
+      if (method === "GET" && result.status === 200) {
+        return readJson(result);
+      }
+      if (method === "POST" && result.status === 201) {
+        await result.body?.cancel();
+        return;
+      }
+    } catch {
+      // Upstream errors may contain secrets or serialized request bodies.
+    }
+    throw new Error(
+      "Keycloak broker " +
+        method +
+        " " +
+        path.slice(root.length) +
+        " failed: " +
+        (status ?? "transport"),
+    );
+  };
+  const realm = await call(root, "GET");
+  if (!record(realm) || realm.duplicateEmailsAllowed !== false) {
+    throw new Error("Broker realm must reject duplicate email addresses");
+  }
+  const existing = await call(route, "GET");
+  if (
+    !Array.isArray(existing) ||
+    existing.length > 32 ||
+    existing.some(
+      (item: unknown) =>
+        typeof item !== "object" ||
+        item === null ||
+        !("alias" in item) ||
+        typeof item.alias !== "string",
+    ) ||
+    existing.some((item: { alias?: string }) => brokers.some((name) => item.alias === name))
+  ) {
+    throw new Error("Existing broker aliases require manual reconciliation");
+  }
+  await ensureBrokerFlow(root, input.firstBrokerLoginFlow, call);
   const created: Provider[] = [];
   for (const alias of brokers) {
     const representation: ProviderRepresentation = {
