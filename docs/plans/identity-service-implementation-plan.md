@@ -64,9 +64,9 @@ migration or production-activation scope. Review the plan before implementation,
 push each coherent commit immediately, and continue independent work while CI
 runs. Required checks still govern completion and merge.
 
-| Central login entry | Review Router | GetTok |
-| ------------------- | ------------- | ------ |
-| GitHub              | Required      | Required |
+| Central login entry | Review Router | GetTok                    |
+| ------------------- | ------------- | ------------------------- |
+| GitHub              | Required      | Required                  |
 | GitLab.com          | Required      | Not advertised by default |
 
 An already admitted shared Identity session remains usable across both products
@@ -110,14 +110,14 @@ and repository authorization. No automatic linking by email/username, account
 merge, owner reassignment, legacy migration or new GitLab SCM capability is
 included. Preserve local IDs, balances, memberships and retained ownership.
 
-| Acceptance boundary | Required evidence |
-| ------------------- | ----------------- |
-| Broker provisioning | Actual flow shape, disabled creation, fixed provider settings and create-only replay behavior |
-| Controlled native login | First login, stable subject on repeat login, provider cancellation and existing-account conflict handled without implicit linking |
-| Consumer behavior | RR GitHub/GitLab choices; GetTok GitHub default; explicit admission; same retained local owner on repeat login; no SCM grant created by login |
-| Shared session | Existing actual-browser SSO, logout and lifecycle qualification on the selected source revisions |
-| External provider readiness | Authorized real GitHub App and GitLab.com callbacks with disposable test accounts; fixture success is not this evidence |
-| Production activation | Separate existing admission, migration and rollout gates; not authorized by this increment |
+| Acceptance boundary         | Required evidence                                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Broker provisioning         | Actual flow shape, disabled creation, fixed provider settings and create-only replay behavior                                                 |
+| Controlled native login     | First login, stable subject on repeat login, provider cancellation and existing-account conflict handled without implicit linking             |
+| Consumer behavior           | RR GitHub/GitLab choices; GetTok GitHub default; explicit admission; same retained local owner on repeat login; no SCM grant created by login |
+| Shared session              | Existing actual-browser SSO, logout and lifecycle qualification on the selected source revisions                                              |
+| External provider readiness | Authorized real GitHub App and GitLab.com callbacks with disposable test accounts; fixture success is not this evidence                       |
+| Production activation       | Separate existing admission, migration and rollout gates; not authorized by this increment                                                    |
 
 The built-in GitHub adapter supports local endpoint overrides; the pinned
 GitLab adapter uses fixed GitLab.com endpoints. Qualify that adapter only with
