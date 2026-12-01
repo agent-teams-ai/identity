@@ -260,11 +260,11 @@ void test("Google can be added alone without changing existing GitHub and GitLab
 });
 
 void test("broker inputs reject unsafe URLs and absent credentials before any network request", async () => {
-  const credentials = options("https://id.example.com");
+  const configuration = options("https://id.example.com");
   const missing: BrokerProvisioning = {
-    ...credentials,
+    ...configuration,
     credentials: {
-      ...credentials.credentials,
+      ...configuration.credentials,
       github: { clientId: "fixture-github", clientSecret: "" },
     },
   };

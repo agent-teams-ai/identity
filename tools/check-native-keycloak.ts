@@ -491,11 +491,7 @@ try {
   }
 } finally {
   if (socialFixtures !== undefined) {
-    await Promise.all([
-      socialFixtures.github.close(),
-      socialFixtures.gitlab.close(),
-      socialFixtures.google.close(),
-    ]);
+    await Promise.all(Object.values(socialFixtures).map((fixture) => fixture.close()));
   }
   if (gettokBinary !== undefined) {
     await rm(gettokBinary, { force: true });

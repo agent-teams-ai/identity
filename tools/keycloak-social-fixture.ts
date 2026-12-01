@@ -106,13 +106,7 @@ interface BrokerPeer {
   readonly clientSecret: string;
   readonly codes: Map<string, Authorization>;
   readonly tokens: Map<string, GithubFixtureIdentity>;
-  readonly counts: {
-    authorizations: number;
-    tokens: number;
-    profiles: number;
-    emails: number;
-    jwks: number;
-  };
+  readonly counts: Record<"authorizations" | "tokens" | "profiles" | "emails" | "jwks", number>;
   readonly signingKey:
     | { publicKey: import("node:crypto").KeyObject; privateKey: import("node:crypto").KeyObject }
     | undefined;
@@ -133,7 +127,8 @@ function authorizePeer(peer: BrokerPeer, url: URL, response: ServerResponse): vo
       "profile",
     ]);
     assert.notEqual(url.searchParams.get("access_type"), "offline");
-    assert.ok(url.searchParams.get("nonce"));
+    const nonce = url.searchParams.get("nonce");
+    assert.ok(nonce !== null && nonce.length > 0);
   }
   const state = url.searchParams.get("state");
   assert.ok(state !== null && state.length > 0 && state.length <= 8192);
@@ -399,6 +394,10 @@ async function startFixedEndpointBrokerFixture(
   const directory = await mkdtemp(join(tmpdir(), "identity-" + provider + "-test-"));
   const certificate = join(directory, provider + "-test.pem");
   const privateKey = join(directory, provider + "-test.key");
+  let acquiredPeer: Awaited<ReturnType<typeof startBrokerFixture>> | undefined;
+  let acquiredTls: ReturnType<typeof createHttpsServer> | undefined;
+  let acquiredProxy: Server | undefined;
+  const sockets = new Set<Duplex>();
   try {
     await promisify(execFile)(
       "openssl",
@@ -421,15 +420,6 @@ async function startFixedEndpointBrokerFixture(
       ],
       { timeout: 15_000, maxBuffer: 131_072 },
     );
-  } catch (error) {
-    await rm(directory, { recursive: true, force: true });
-    throw error;
-  }
-  let acquiredPeer: Awaited<ReturnType<typeof startBrokerFixture>> | undefined;
-  let acquiredTls: ReturnType<typeof createHttpsServer> | undefined;
-  let acquiredProxy: Server | undefined;
-  const sockets = new Set<Duplex>();
-  try {
     const fixture = await startBrokerFixture(input, provider);
     acquiredPeer = fixture;
     const tls = createHttpsServer(
@@ -471,15 +461,12 @@ async function startFixedEndpointBrokerFixture(
       });
     });
     const proxyPort = await listen(proxy);
+    const hostPattern = hosts.map((host) => host.replaceAll(".", "[.]")).join("|");
     return {
       ...fixture,
       keycloakEnvironment: {
         KC_TRUSTSTORE_PATHS: certificate,
-        KC_SPI_CONNECTIONS_HTTP_CLIENT__DEFAULT__PROXY_MAPPINGS:
-          "^(" +
-          hosts.map((host) => host.replaceAll(".", "[.]")).join("|") +
-          ")$;http://127.0.0.1:" +
-          proxyPort,
+        KC_SPI_CONNECTIONS_HTTP_CLIENT__DEFAULT__PROXY_MAPPINGS: `^(${hostPattern})$;http://127.0.0.1:${proxyPort}`,
       },
       async close(): Promise<void> {
         for (const socket of sockets) {
