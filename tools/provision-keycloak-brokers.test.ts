@@ -106,7 +106,7 @@ async function fixture(
       ) {
         const body: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
         assert.ok(restExecution(body));
-        assert.deepEqual(Object.keys(body).sort(), [
+        assert.deepEqual(Object.keys(body).toSorted(), [
           "authenticator",
           "authenticatorFlow",
           "parentFlow",
