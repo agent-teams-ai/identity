@@ -2,16 +2,19 @@
 
 Observed 2026-12-01. This continues the authorized Google increment in
 [the plan](../plans/identity-service-implementation-plan.md),
-[Identity #14](https://github.com/agent-teams-ai/identity/pull/14) and
-[Review Router #1047](https://github.com/777genius/review-router-ai/pull/1047).
+[Identity #14](https://github.com/agent-teams-ai/identity/pull/14),
+[Review Router #1047](https://github.com/777genius/review-router-ai/pull/1047) and
+[GetTok #6](https://github.com/get-tok/get-tok/pull/6).
 Read current exact-head evidence; earlier GitHub/GitLab results do not qualify Google.
 
 ## Actual external state
 
-- Chrome reached Google Cloud's first-use Terms of Service dialog; the agreement
-  was not accepted. No project, OAuth client or secret was created.
-- Cloud Identity Free signup was opened and only `Agent Teams AI` was filled as
-  the name. No organization or administrator account was registered.
+- Google Cloud's displayed first-use terms were accepted in the owner's Chrome
+  session after explicit confirmation. No paid trial or billing was enabled;
+  no project, OAuth client or secret was created.
+- Cloud Identity Free signup contains `Agent Teams AI` and the owner-confirmed
+  2–9 employee range. It is waiting for the administrator's first and last name.
+  No organization or administrator account was registered.
 - Search Console showed its add-site welcome page. Domain ownership, brand
   verification, publication and real Google login remain unqualified.
 - The production Keycloak issuer and realm were not established. Do not invent
@@ -39,11 +42,13 @@ is desktop documentation, not a published shared-account privacy policy.
 
 ## Complete organization and branding
 
-1. Obtain the required action-time confirmation for the displayed Google Cloud
-   legal agreement. No paid trial or billing setup is authorized by this handoff.
+1. Reuse the accepted Google Cloud first-use terms in the same owner session;
+   do not request that approval again. A materially different legal agreement
+   still needs action-time confirmation. No paid trial or billing is authorized.
 2. For the requested organization, use
    [Cloud Identity Free](https://workspace.google.com/gcpidentity/signup?sku=identitybasic)
-   with `agentteams.live`. Obtain the actual employee count from the owner.
+   with `agentteams.live`. Retain the owner-confirmed 2–9 employee range and
+   obtain the required administrator contact name without guessing it.
    The owner must enter the new administrator credential through secure browser
    handoff. Verify the domain through its authorized operator and check for an
    existing organization before creating another. A Gmail display name or OAuth
