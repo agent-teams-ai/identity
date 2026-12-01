@@ -25,8 +25,9 @@ The [bootstrap record](../../BOOTSTRAP.md) and local ADRs identify the actual
 first slice and its qualification limits. Review Router retains its separate
 integration plan and owning future implementation.
 
-The intended user experience is **Continue with GitHub** or **Continue with
-GitLab**, directly, without a Google account or intermediate Google login.
+The intended user experience is **Continue with GitHub**, **Continue with GitLab**
+or the subsequently authorized **Continue with Google**. Google is an optional
+choice and is never an intermediate requirement for another provider.
 Keycloak brokers the selected provider. Review Router can then continue into its
 own repository connection consent. These are separate grants inside one coherent
 journey; a provider may still require consent, account selection, MFA or application
@@ -71,12 +72,14 @@ runs. Required checks still govern completion and merge.
 
 An already admitted shared Identity session remains usable across both products
 regardless of which admitted realm broker established it. Preserve existing
-native login methods and account access. Google, customer-controlled GitLab
-instances and other new brokers are outside this increment.
+native login methods and account access. Google was excluded from this first
+increment; the later authorization below supersedes that exclusion. Customer-
+controlled GitLab instances and other new brokers remain outside this scope.
 
-The source review found that current broker provisioning verifies only an
-existing flow alias, and its native test uses an empty flow. That is configuration
-evidence, not successful social-login evidence. The implementation sequence is:
+Before this follow-up, source review found that broker provisioning verified only
+an existing flow alias and its native test used an empty flow. That was
+configuration evidence, not successful social-login evidence. The authorized
+implementation sequence was:
 
 1. **Identity:** reuse the built-in Keycloak brokers and create-only provisioning.
    Install and validate one fixed first-broker flow using required
@@ -131,6 +134,75 @@ Keep the implementation bounded to the paths above and existing test seams.
 The earlier 720–1,940 changed-line estimate was provisional and assumed a usable
 flow; it is not a target or permission to add abstractions. Reassess any work
 outside this scope before implementing it.
+
+### Authorized Google extension — 2026-12-01
+
+The owner subsequently authorized Google login, review and correction of the
+existing increment, Google OAuth branding as **Agent Teams AI** through Chrome,
+and a handoff for a later deployment agent. This extends the provider choice and
+supersedes the earlier Google exclusion and GetTok GitHub-only default. It does
+not authorize production activation or writing OAuth client secrets now.
+
+| Surface            | Bounded change                                                                                                                                                    |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity           | Optional built-in `google` broker through the maintained no-link flow; create disabled and preserve existing broker configuration                                 |
+| Review Router      | Optional configured Google hint/button and actual-host first/repeat browser qualification; retain GitHub and GitLab.com cases                                     |
+| GetTok             | Advertise `github,google` by default; preserve the explicit provider override and supported GitLab behavior                                                       |
+| Google Cloud       | Prepare the authorized Agent Teams AI brand in the owner's browser session only as permitted; record actual completion or blockers separately                     |
+| Deployment handoff | Describe callback, credential custody, selective provisioning and activation checks for the later deployment agent; no secrets in source, chat, logs or documents |
+
+Two critical review passes precede the Google implementation:
+
+| Pass                        | Concrete finding and correction                                                                                                                                                                                                                                                                                                                                                                                                                             | U/N/C |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Ownership and compatibility | Appending Google to mandatory GitHub/GitLab provisioning would require unrelated credentials and reject an already configured realm. Select only explicitly supplied aliases from the fixed three-provider allowlist, reject an empty/unknown selection before network access, and preserve the CLI default `github,gitlab`. `KEYCLOAK_BROKERS=google` adds only a disabled Google instance; existing selected aliases still require manual reconciliation. | 9/8/3 |
+| Protocol and qualification  | The pinned Google provider fixes its endpoints and does not implicitly enable signature validation. Use its actual built-in implementation with explicit issuer/JWKS verification; retain TLS hostname checks and prove invalid-signature rejection. Combine the two exact TEST trust/proxy lists so Google's fixture cannot replace GitLab's settings.                                                                                                     | 9/8/4 |
+
+U is fit, N is expected reliability within this scope, and C is complexity on the
+existing 1–10 ordinal convention. These are design judgments, not runtime passes;
+confidence is 6/10 until current-head native qualification.
+
+The implementation is limited to the existing broker provisioner, its focused
+unit/native tests, shared local fixture, native launcher, deployment README and
+this plan. Consumer edits remain in their own repositories. The deployment
+handoff is separately owned; no new authentication service, Java provider,
+generic OAuth framework, CI profile, database change or stack update is needed.
+
+1. Preserve the fixed required `idp-review-profile` and
+   `idp-create-user-if-unique` flow, unique-email requirement, `trustEmail=false`
+   and `storeToken=false`. A Google-verified email is contact data and cannot
+   acquire another existing account or its product ownership.
+2. Set Google's scope to exactly `openid email profile`, issuer to
+   `https://accounts.google.com`, signature validation and JWKS URL usage to
+   true, and offline access to false. The pinned built-in Google source fixes
+   authorization, token, userinfo and JWKS endpoints [S13]. No Drive, Gmail,
+   Calendar, Workspace administration, offline grant or SCM permissions belong
+   to this change.
+3. Extend the current controlled peer with Google responses and an ephemeral
+   signing key. Reuse the existing bounded TLS transport only for
+   `oauth2.googleapis.com`, `openidconnect.googleapis.com` and
+   `www.googleapis.com` on port 443; it forwards only to its own loopback server.
+   Intercept only the exact browser GET authorization URL. Do not disable TLS or
+   replace the built-in Google provider with generic OIDC.
+4. Exercise first login, stable issuer/subject after contact/name changes,
+   existing-email refusal, cancellation, actual JWKS retrieval and rejection of
+   a bad ID-token signature. Retain GitHub/GitLab native cases, existing product
+   callback/SSO/lifecycle qualification and normal current-head required checks.
+   Avoid duplicating the entire baseline suite for each provider.
+5. Keep Cloud branding, OAuth client creation, authorized real-provider login
+   and production activation as distinct evidence. Browser progress alone does
+   not certify a registered callback. The later deployment agent creates and
+   stores any required client secret directly through the approved secret
+   channel and qualifies the real callback before enabling the broker.
+
+Historical head `d6c86bc3c3c58cb27578463c8723ac5f604ad700` passed the
+[complete Identity CI](https://github.com/agent-teams-ai/identity/actions/runs/46733829999),
+including actual built-in GitHub/GitLab flows against controlled peers. That
+evidence does not include Google and does not qualify external OAuth delivery.
+Google source checks, controlled native execution, consumer browser results,
+Cloud configuration, external callbacks and production readiness must each be
+reported for their actual subject. No Google runtime or external setup pass is
+claimed by this planning checkpoint.
 
 ### Scope of the expanded first product
 
@@ -1374,3 +1446,5 @@ not certify this unimplemented service.
 - **S11:** [Keycloak 26.8.2 authentication time handling](https://github.com/keycloak/keycloak/blob/26.8.2/services/src/main/java/org/keycloak/services/managers/AuthenticationManager.java), [OIDC broker age forwarding](https://github.com/keycloak/keycloak/blob/26.8.2/services/src/main/java/org/keycloak/broker/oidc/OIDCIdentityProvider.java), and [GitHub social identity lookup](https://github.com/keycloak/keycloak/blob/26.8.2/services/src/main/java/org/keycloak/social/github/GitHubIdentityProvider.java); source inspection distinguishes broker-flow time from upstream factor age. S3 documents GitHub's account-selection parameter; neither is runtime qualification of our profile.
 
 - **S12:** [GitLab enterprise users](https://docs.gitlab.com/user/enterprise_user/) and [enterprise-user API](https://docs.gitlab.com/api/group_enterprise_users/), retrieved 2026-11-26: eligible existing accounts can be claimed after domain verification; enterprise administration includes primary-email and 2FA changes. These source facts motivate the ongoing-custody test, not a claim that our proposed integration was exploited.
+
+- **S13:** [Pinned Keycloak Google provider](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/social/google/GoogleIdentityProvider.java), [Google configuration](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/social/google/GoogleIdentityProviderConfig.java) and [OIDC configuration](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/broker/oidc/OIDCIdentityProviderConfig.java), inspected 2026-12-01: fixed Google issuer/endpoints, optional offline access and explicit signature-validation setting. [Outgoing proxy configuration](https://www.keycloak.org/server/outgoinghttp) and [truststore configuration](https://www.keycloak.org/server/keycloak-truststore) describe the separate comma-delimited TEST transport lists; neither document is a production qualification witness.
