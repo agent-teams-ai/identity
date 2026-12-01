@@ -17,6 +17,8 @@ import { join, resolve as pathResolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { readKeycloakRuntime } from "./keycloak-runtime.ts";
+import { startGithubBrokerFixture, startGitlabBrokerFixture } from "./keycloak-social-fixture.ts";
+import { qualifyKeycloakBrokers } from "./provision-keycloak-brokers.native.ts";
 import { prepareTestRuntime } from "./test-runtime.ts";
 
 const execute = promisify(execFile);
@@ -107,6 +109,12 @@ const environment = {
   KC_HOSTNAME: issuer.origin,
   KC_CACHE: "local",
 };
+let socialFixtures:
+  | {
+      github: Awaited<ReturnType<typeof startGithubBrokerFixture>>;
+      gitlab: Awaited<ReturnType<typeof startGitlabBrokerFixture>>;
+    }
+  | undefined;
 
 const run = async (
   command: string,
@@ -344,6 +352,21 @@ try {
   await prepareGetTok();
   await prepareProvider();
   await prepareTestRuntime();
+  if (process.env.IDENTITY_TEST_NATIVE_BROKER_ADMIN === "true") {
+    const github = await startGithubBrokerFixture({
+      callback: issuer.href + "/broker/github/endpoint",
+    });
+    try {
+      const gitlab = await startGitlabBrokerFixture({
+        callback: issuer.href + "/broker/gitlab/endpoint",
+      });
+      socialFixtures = { github, gitlab };
+      Object.assign(environment, gitlab.keycloakEnvironment);
+    } catch (error) {
+      await github.close();
+      throw error;
+    }
+  }
   const log = await open(join(logs, "provider.log"), "w");
   const provider = track(
     spawn(join(keycloak, "bin/kc.sh"), ["start", "--optimized", "--import-realm"], {
@@ -354,10 +377,16 @@ try {
   );
   try {
     await awaitReady(provider);
+    if (socialFixtures !== undefined) {
+      await qualifyKeycloakBrokers({
+        issuer: issuer.href,
+        adminClientId: environment.KC_BOOTSTRAP_ADMIN_CLIENT_ID,
+        adminClientSecret: environment.KC_BOOTSTRAP_ADMIN_CLIENT_SECRET,
+        humanClientSecret: required("IDENTITY_TEST_CLIENT_SECRET"),
+        fixtures: socialFixtures,
+      });
+    }
     for (const entry of [
-      ...(process.env.IDENTITY_TEST_NATIVE_BROKER_ADMIN === "true"
-        ? ["tools/provision-keycloak-brokers.native.js"]
-        : []),
       "packages/identity/tests/features/account/keycloak-profile.native.js",
       ...(!withGetTok
         ? ["packages/identity/tests/features/account/keycloak-rotation.native.js"]
@@ -444,6 +473,9 @@ try {
     }
   }
 } finally {
+  if (socialFixtures !== undefined) {
+    await Promise.all([socialFixtures.github.close(), socialFixtures.gitlab.close()]);
+  }
   if (gettokBinary !== undefined) {
     await rm(gettokBinary, { force: true });
   }

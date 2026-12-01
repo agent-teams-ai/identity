@@ -1,0 +1,375 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { createHash, generateKeyPairSync, randomBytes, sign, timingSafeEqual } from "node:crypto";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { IncomingMessage, Server, ServerResponse } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
+import { connect } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Duplex } from "node:stream";
+import { promisify } from "node:util";
+
+export interface GithubFixtureIdentity {
+  readonly id: number;
+  readonly login: string;
+  readonly name: string;
+  readonly email: string;
+}
+
+interface Authorization {
+  readonly identity: GithubFixtureIdentity;
+  readonly challenge: string | null;
+  readonly nonce: string | null;
+}
+
+const json = (response: ServerResponse, status: number, value: unknown) => {
+  response.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
+  response.end(JSON.stringify(value));
+};
+
+async function listen(server: Server): Promise<number> {
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      server.removeListener("error", reject);
+      resolve();
+    });
+  });
+  const address = server.address();
+  assert.ok(address !== null && typeof address !== "string");
+  return address.port;
+}
+
+async function closeServer(server: Server): Promise<void> {
+  server.closeAllConnections();
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => {
+      if (error === undefined) resolve();
+      else reject(error);
+    });
+  });
+}
+
+async function form(request: IncomingMessage): Promise<URLSearchParams> {
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  for await (const chunk of request) {
+    const value: unknown = chunk;
+    assert.ok(value instanceof Uint8Array);
+    bytes += value.byteLength;
+    assert.ok(bytes <= 8192, "Fixture request is bounded");
+    chunks.push(value);
+  }
+  return new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
+}
+
+async function startBrokerFixture(
+  input: { readonly callback: string },
+  provider: "github" | "gitlab",
+) {
+  const callback = new URL(input.callback);
+  assert.equal(callback.protocol, "http:");
+  assert.equal(callback.hostname, "127.0.0.1");
+  assert.match(
+    callback.pathname,
+    new RegExp("^/realms/[a-zA-Z0-9_-]+/broker/" + provider + "/endpoint$", "u"),
+  );
+  assert.equal(callback.search + callback.hash + callback.username + callback.password, "");
+  const clientId = provider + "-test-" + randomBytes(12).toString("hex");
+  const clientSecret = randomBytes(32).toString("hex");
+  const codes = new Map<string, Authorization>();
+  const tokens = new Map<string, GithubFixtureIdentity>();
+  const counts = { authorizations: 0, tokens: 0, profiles: 0, emails: 0 };
+  let identity: GithubFixtureIdentity = {
+    id: provider === "github" ? 51001 : 52001,
+    login: provider + "-broker-person",
+    name: "Broker Person",
+    email: provider + "-broker-person@example.test",
+  };
+  let denyNext = false;
+  const signingKey =
+    provider === "gitlab" ? generateKeyPairSync("rsa", { modulusLength: 2048 }) : undefined;
+  const handler = (request: IncomingMessage, response: ServerResponse) => {
+    void (async () => {
+      const url = new URL(request.url ?? "/", "http://127.0.0.1");
+      const authorizePath = provider === "github" ? "/login/oauth/authorize" : "/oauth/authorize";
+      const tokenPath = provider === "github" ? "/login/oauth/access_token" : "/oauth/token";
+      if (request.method === "GET" && url.pathname === authorizePath) {
+        assert.equal(url.searchParams.get("client_id"), clientId);
+        assert.equal(url.searchParams.get("redirect_uri"), callback.href);
+        assert.equal(url.searchParams.get("response_type"), "code");
+        const state = url.searchParams.get("state");
+        assert.ok(state !== null && state.length > 0 && state.length <= 8192);
+        const challenge = url.searchParams.get("code_challenge");
+        if (challenge !== null) {
+          assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+        }
+        counts.authorizations += 1;
+        const redirect = new URL(callback);
+        redirect.searchParams.set("state", state);
+        if (denyNext) {
+          denyNext = false;
+          redirect.searchParams.set("error", "access_denied");
+        } else {
+          assert.ok(codes.size < 32, "Fixture authorization inventory is bounded");
+          const code = randomBytes(24).toString("hex");
+          codes.set(code, {
+            identity: { ...identity },
+            challenge,
+            nonce: url.searchParams.get("nonce"),
+          });
+          redirect.searchParams.set("code", code);
+        }
+        response.writeHead(302, { location: redirect.href, "cache-control": "no-store" });
+        response.end();
+        return;
+      }
+      if (request.method === "POST" && url.pathname === tokenPath) {
+        if (provider === "github") assert.match(request.headers.accept ?? "", /application\/json/u);
+        const body = await form(request);
+        const basic = request.headers.authorization;
+        if (basic === undefined) {
+          assert.equal(body.get("client_id"), clientId);
+          const secret = Buffer.from(body.get("client_secret") ?? "");
+          const expected = Buffer.from(clientSecret);
+          assert.ok(secret.length === expected.length && timingSafeEqual(secret, expected));
+        } else {
+          assert.equal(
+            basic,
+            "Basic " + Buffer.from(clientId + ":" + clientSecret).toString("base64"),
+          );
+        }
+        assert.equal(body.get("grant_type"), "authorization_code");
+        assert.equal(body.get("redirect_uri"), callback.href);
+        const code = body.get("code") ?? "";
+        const authorization = codes.get(code);
+        codes.delete(code);
+        if (authorization === undefined) {
+          json(response, 400, { error: "invalid_grant" });
+          return;
+        }
+        if (authorization.challenge !== null) {
+          assert.equal(
+            createHash("sha256")
+              .update(body.get("code_verifier") ?? "")
+              .digest("base64url"),
+            authorization.challenge,
+          );
+        }
+        assert.ok(tokens.size < 32, "Fixture token inventory is bounded");
+        const accessToken = randomBytes(32).toString("hex");
+        tokens.set(accessToken, authorization.identity);
+        counts.tokens += 1;
+        let idToken: string | undefined;
+        if (provider === "gitlab") {
+          assert.ok(signingKey);
+          const now = Math.floor(Date.now() / 1000);
+          const header = Buffer.from(
+            JSON.stringify({ alg: "RS256", typ: "JWT", kid: "fixture-gitlab" }),
+          ).toString("base64url");
+          const payload = Buffer.from(
+            JSON.stringify({
+              iss: "https://gitlab.com",
+              sub: String(authorization.identity.id),
+              aud: clientId,
+              iat: now,
+              exp: now + 60,
+              auth_time: now,
+              nonce: authorization.nonce,
+            }),
+          ).toString("base64url");
+          const signed = header + "." + payload;
+          idToken =
+            signed +
+            "." +
+            sign("RSA-SHA256", Buffer.from(signed), signingKey.privateKey).toString("base64url");
+        }
+        json(response, 200, {
+          access_token: accessToken,
+          token_type: "bearer",
+          expires_in: 60,
+          scope: provider === "github" ? "user:email" : "read_user openid",
+          ...(idToken === undefined ? {} : { id_token: idToken }),
+        });
+        return;
+      }
+      if (
+        request.method === "GET" &&
+        url.pathname === "/oauth/discovery/keys" &&
+        signingKey !== undefined
+      ) {
+        json(response, 200, {
+          keys: [
+            {
+              ...signingKey.publicKey.export({ format: "jwk" }),
+              kid: "fixture-gitlab",
+              alg: "RS256",
+              use: "sig",
+            },
+          ],
+        });
+        return;
+      }
+      const profilePath = provider === "github" ? "/user" : "/api/v4/user";
+      if (
+        request.method === "GET" &&
+        (url.pathname === profilePath || (provider === "github" && url.pathname === "/user/emails"))
+      ) {
+        const profile = tokens.get((request.headers.authorization ?? "").replace(/^Bearer /u, ""));
+        if (profile === undefined) {
+          json(response, 401, { message: "Fixture token required" });
+          return;
+        }
+        if (url.pathname === profilePath) {
+          counts.profiles += 1;
+          json(
+            response,
+            200,
+            provider === "github"
+              ? { id: profile.id, login: profile.login, name: profile.name, email: null }
+              : {
+                  id: profile.id,
+                  username: profile.login,
+                  name: profile.name,
+                  email: profile.email,
+                },
+          );
+        } else {
+          counts.emails += 1;
+          json(response, 200, [
+            { email: profile.email, primary: true, verified: true, visibility: "private" },
+          ]);
+        }
+        return;
+      }
+      json(response, 404, { error: "unknown_fixture_route" });
+    })().catch(() => {
+      json(response, 400, { error: "invalid_fixture_request" });
+    });
+  };
+  const server = createServer(handler);
+  const port = await listen(server);
+  return {
+    handler,
+    origin: "http://127.0.0.1:" + port,
+    clientId,
+    clientSecret,
+    counts,
+    setIdentity(next: GithubFixtureIdentity) {
+      identity = { ...next };
+    },
+    denyNextAuthorization() {
+      denyNext = true;
+    },
+    async close(): Promise<void> {
+      await closeServer(server);
+      codes.clear();
+      tokens.clear();
+    },
+  };
+}
+
+/** Local peer; the production GitHub provider supplies all broker behavior. */
+export const startGithubBrokerFixture = (input: { readonly callback: string }) =>
+  startBrokerFixture(input, "github");
+
+/**
+ * GitLab's built-in endpoints are fixed. This TEST-only CONNECT peer accepts
+ * exactly gitlab.com:443 and tunnels only to its own loopback TLS listener.
+ */
+export async function startGitlabBrokerFixture(input: { readonly callback: string }) {
+  const directory = await mkdtemp(join(tmpdir(), "identity-gitlab-test-"));
+  const certificate = join(directory, "gitlab-test.pem");
+  const privateKey = join(directory, "gitlab-test.key");
+  try {
+    await promisify(execFile)(
+      "openssl",
+      [
+        "req",
+        "-x509",
+        "-newkey",
+        "rsa:2048",
+        "-noenc",
+        "-days",
+        "1",
+        "-subj",
+        "/CN=gitlab.com",
+        "-addext",
+        "subjectAltName=DNS:gitlab.com",
+        "-keyout",
+        privateKey,
+        "-out",
+        certificate,
+      ],
+      { timeout: 15_000, maxBuffer: 131_072 },
+    );
+  } catch (error) {
+    await rm(directory, { recursive: true, force: true });
+    throw error;
+  }
+  const fixture = await startBrokerFixture(input, "gitlab");
+  const tls = createHttpsServer(
+    { key: await readFile(privateKey), cert: await readFile(certificate) },
+    fixture.handler,
+  );
+  const proxy = createServer((_request, response) => {
+    response.writeHead(403);
+    response.end();
+  });
+  const sockets = new Set<Duplex>();
+  try {
+    const tlsPort = await listen(tls);
+    proxy.on("connect", (request, socket, head) => {
+      if (request.url !== "gitlab.com:443" || head.length !== 0) {
+        socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+        return;
+      }
+      const upstream = connect(tlsPort, "127.0.0.1");
+      sockets.add(socket);
+      sockets.add(upstream);
+      socket.once("close", () => {
+        sockets.delete(socket);
+        upstream.destroy();
+      });
+      upstream.once("close", () => {
+        sockets.delete(upstream);
+        socket.destroy();
+      });
+      socket.once("error", () => {
+        upstream.destroy();
+      });
+      upstream.once("error", () => {
+        socket.destroy();
+      });
+      upstream.once("connect", () => {
+        socket.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+        socket.pipe(upstream).pipe(socket);
+      });
+    });
+    const proxyPort = await listen(proxy);
+    return {
+      ...fixture,
+      keycloakEnvironment: {
+        KC_TRUSTSTORE_PATHS: certificate,
+        KC_SPI_CONNECTIONS_HTTP_CLIENT__DEFAULT__PROXY_MAPPINGS:
+          "^gitlab[.]com$;http://127.0.0.1:" + proxyPort,
+      },
+      async close(): Promise<void> {
+        for (const socket of sockets) socket.destroy();
+        await Promise.all([closeServer(proxy), closeServer(tls), fixture.close()]);
+        await rm(directory, { recursive: true, force: true });
+      },
+    };
+  } catch (error) {
+    for (const socket of sockets) socket.destroy();
+    await Promise.allSettled([
+      proxy.listening ? closeServer(proxy) : Promise.resolve(),
+      tls.listening ? closeServer(tls) : Promise.resolve(),
+      fixture.close(),
+    ]);
+    await rm(directory, { recursive: true, force: true });
+    throw error;
+  }
+}

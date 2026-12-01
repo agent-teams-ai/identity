@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { test } from "node:test";
-import { provisionKeycloakBrokers } from "./provision-keycloak-brokers.js";
+import { brokerLoginFlow, provisionKeycloakBrokers } from "./provision-keycloak-brokers.js";
 import type { BrokerProvisioning } from "./provision-keycloak-brokers.js";
 
 const options = (adminBaseUrl: string): BrokerProvisioning => ({
@@ -23,11 +23,32 @@ interface BrokerRecord {
   readonly trustEmail: boolean;
   readonly storeToken: boolean;
   readonly firstBrokerLoginFlowAlias: string;
-  readonly config: { readonly clientId: string; readonly clientSecret: string };
+  readonly config: Readonly<Record<string, string>>;
 }
 
-async function fixture() {
+async function fixture(unsafeFlow?: "empty" | "link" | "optional" | "configured") {
   const created: BrokerRecord[] = [];
+  const expected = brokerLoginFlow("reviewed-no-email-link");
+  let flow: object | undefined;
+  const executions: Record<string, unknown>[] = [];
+  if (unsafeFlow !== undefined) {
+    flow = { ...expected, id: "fixture-flow" };
+    if (unsafeFlow !== "empty") {
+      expected.authenticationExecutions.forEach((execution, index) => {
+        executions.push({
+          providerId: execution.authenticator,
+          requirement: "REQUIRED",
+          level: 0,
+          index,
+        });
+      });
+      const last = executions[1];
+      assert.ok(last);
+      if (unsafeFlow === "link") last.providerId = "idp-auto-link";
+      if (unsafeFlow === "optional") last.requirement = "ALTERNATIVE";
+      if (unsafeFlow === "configured") last.authenticationConfig = "unexpected-config";
+    }
+  }
   let rejectSecond = false;
   const server = createServer((request, response) => {
     void (async () => {
@@ -41,8 +62,48 @@ async function fixture() {
       }
       assert.equal(request.headers.authorization, "Bearer disposable-admin-token");
       if (request.url === "/admin/realms/test-realm/authentication/flows") {
+        if (request.method === "POST") {
+          assert.equal(flow, undefined, "An existing flow is never overwritten");
+          const body: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          assert.ok(typeof body === "object" && body !== null);
+          flow = { ...body, id: "fixture-flow" };
+          response.writeHead(201);
+          response.end();
+          return;
+        }
         response.setHeader("content-type", "application/json");
-        response.end(JSON.stringify([{ alias: "reviewed-no-email-link" }]));
+        response.end(JSON.stringify(flow === undefined ? [] : [flow]));
+        return;
+      }
+      if (
+        request.url === "/admin/realms/test-realm/authentication/executions" &&
+        request.method === "POST"
+      ) {
+        const body: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        assert.ok(
+          typeof body === "object" &&
+            body !== null &&
+            "parentFlow" in body &&
+            "authenticator" in body &&
+            "requirement" in body,
+        );
+        assert.equal(body.parentFlow, "fixture-flow");
+        executions.push({
+          providerId: body.authenticator,
+          requirement: body.requirement,
+          level: 0,
+          index: executions.length,
+        });
+        response.writeHead(201);
+        response.end();
+        return;
+      }
+      if (
+        request.url ===
+        "/admin/realms/test-realm/authentication/flows/reviewed-no-email-link/executions"
+      ) {
+        response.setHeader("content-type", "application/json");
+        response.end(JSON.stringify(executions));
         return;
       }
       const providerPath = "/admin/realms/test-realm/identity-provider/instances";
@@ -82,6 +143,7 @@ async function fixture() {
   }
   return {
     created,
+    executions,
     base: "http://127.0.0.1:" + address.port,
     close: () =>
       new Promise<void>((resolve) => {
@@ -100,6 +162,15 @@ void test("Keycloak broker provisioning is disabled, explicit and rejects replay
   t.after(server.close);
   assert.deepEqual(await provisionKeycloakBrokers(options(server.base)), ["github", "gitlab"]);
   assert.deepEqual(
+    server.executions.map((entry) => [entry.providerId, entry.requirement]),
+    [
+      ["idp-review-profile", "REQUIRED"],
+      ["idp-create-user-if-unique", "REQUIRED"],
+    ],
+  );
+  assert.equal(server.created[0]?.config.githubJsonFormat, "true");
+  assert.equal(server.created[1]?.config.defaultScope, "read_user openid");
+  assert.deepEqual(
     server.created.map((value) => [
       value.alias,
       value.providerId,
@@ -114,6 +185,20 @@ void test("Keycloak broker provisioning is disabled, explicit and rejects replay
     ],
   );
   await assert.rejects(provisionKeycloakBrokers(options(server.base)), /Existing broker aliases/);
+});
+
+void test("unsafe or incomplete existing first-login flows cannot receive brokers", async (t) => {
+  for (const state of ["empty", "link", "optional", "configured"] as const) {
+    await t.test(state, async (subtest) => {
+      const server = await fixture(state);
+      subtest.after(server.close);
+      await assert.rejects(
+        provisionKeycloakBrokers(options(server.base)),
+        /supported no-link flow/,
+      );
+      assert.equal(server.created.length, 0, "No provider is created for an unsafe flow");
+    });
+  }
 });
 
 void test("broker inputs reject unsafe URLs and absent credentials before any network request", async () => {

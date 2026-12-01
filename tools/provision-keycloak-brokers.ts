@@ -21,10 +21,45 @@ interface ProviderRepresentation {
   readonly trustEmail: boolean;
   readonly storeToken: boolean;
   readonly firstBrokerLoginFlowAlias: string;
-  readonly config: Credentials;
+  readonly config: Credentials & Readonly<Record<string, string>>;
 }
 
 const brokers = ["github", "gitlab"] as const;
+export const BROKER_LOGIN_FLOW = "identity-first-broker-no-link";
+
+/** One supported flow shared by realm imports and create-only provisioning. */
+export function brokerLoginFlow(alias: string = BROKER_LOGIN_FLOW) {
+  if (!/^[a-zA-Z0-9_.-]{1,100}$/u.test(alias)) {
+    throw new Error("Invalid first-broker flow alias");
+  }
+  return {
+    alias,
+    description: "Create a unique broker user; never link a matching email or username",
+    providerId: "basic-flow",
+    topLevel: true,
+    builtIn: false,
+    authenticationExecutions: [
+      {
+        authenticator: "idp-review-profile",
+        requirement: "REQUIRED",
+        priority: 10,
+        authenticatorFlow: false,
+        userSetupAllowed: false,
+      },
+      {
+        authenticator: "idp-create-user-if-unique",
+        requirement: "REQUIRED",
+        priority: 20,
+        authenticatorFlow: false,
+        userSetupAllowed: false,
+      },
+    ],
+  };
+}
+
+const record = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 const nonempty = (value: string, max: number): boolean => {
   if (value.length === 0 || value.length > max || value.trim() !== value) {
     return false;
@@ -112,9 +147,9 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 /**
- * Create GitHub and GitLab broker entries disabled, without exposing their
- * tokens or trusting matching email. Activation requires separate real-provider
- * login and supported first-broker-flow qualification.
+ * Install the fixed no-link first-login flow if absent and create disabled
+ * GitHub/GitLab brokers. Existing flows are verified, never repaired in place.
+ * Activation still requires separate real-provider login qualification.
  */
 export async function provisionKeycloakBrokers(
   input: BrokerProvisioning,
@@ -147,19 +182,6 @@ export async function provisionKeycloakBrokers(
     }
     throw new Error("Keycloak broker " + method + " could not be qualified");
   };
-  const flows = await call(root + "/authentication/flows", "GET");
-  if (
-    !Array.isArray(flows) ||
-    !flows.some(
-      (item: unknown) =>
-        typeof item === "object" &&
-        item !== null &&
-        "alias" in item &&
-        item.alias === input.firstBrokerLoginFlow,
-    )
-  ) {
-    throw new Error("Reviewed first-broker login flow is not installed");
-  }
   const existing = await call(route, "GET");
   if (
     !Array.isArray(existing) ||
@@ -175,6 +197,56 @@ export async function provisionKeycloakBrokers(
   ) {
     throw new Error("Existing broker aliases require manual reconciliation");
   }
+  const expectedFlow = brokerLoginFlow(input.firstBrokerLoginFlow);
+  const flowsRoute = root + "/authentication/flows";
+  const findFlow = async () => {
+    const flows = await call(flowsRoute, "GET");
+    if (!Array.isArray(flows)) {
+      throw new Error("Invalid Keycloak authentication flow inventory");
+    }
+    return flows.find(
+      (item: unknown) => record(item) && item.alias === expectedFlow.alias,
+    ) as unknown;
+  };
+  let flow = await findFlow();
+  if (flow === undefined) {
+    const { authenticationExecutions, ...representation } = expectedFlow;
+    await call(flowsRoute, "POST", JSON.stringify(representation));
+    flow = await findFlow();
+    if (!record(flow) || typeof flow.id !== "string" || !nonempty(flow.id, 128)) {
+      throw new Error("Created broker flow requires manual reconciliation");
+    }
+    for (const execution of authenticationExecutions) {
+      await call(
+        root + "/authentication/executions",
+        "POST",
+        JSON.stringify({ ...execution, parentFlow: flow.id }),
+      );
+    }
+  }
+  const executions = await call(flowsRoute + "/" + expectedFlow.alias + "/executions", "GET");
+  if (
+    !record(flow) ||
+    flow.providerId !== "basic-flow" ||
+    flow.topLevel !== true ||
+    flow.builtIn !== false ||
+    !Array.isArray(executions) ||
+    executions.length !== expectedFlow.authenticationExecutions.length ||
+    !expectedFlow.authenticationExecutions.every((expected, index) => {
+      const observed: unknown = executions[index];
+      return (
+        record(observed) &&
+        observed.providerId === expected.authenticator &&
+        observed.requirement === "REQUIRED" &&
+        observed.level === 0 &&
+        observed.index === index &&
+        observed.authenticationFlow !== true &&
+        observed.authenticationConfig == null
+      );
+    })
+  ) {
+    throw new Error("Existing first-broker flow is not the supported no-link flow");
+  }
   const created: Provider[] = [];
   for (const alias of brokers) {
     const representation: ProviderRepresentation = {
@@ -184,7 +256,11 @@ export async function provisionKeycloakBrokers(
       trustEmail: false,
       storeToken: false,
       firstBrokerLoginFlowAlias: input.firstBrokerLoginFlow,
-      config: input.credentials[alias],
+      config: {
+        ...input.credentials[alias],
+        defaultScope: alias === "github" ? "user:email" : "read_user openid",
+        ...(alias === "github" ? { githubJsonFormat: "true" } : {}),
+      },
     };
     try {
       await call(route, "POST", JSON.stringify(representation));
@@ -214,7 +290,11 @@ export async function provisionKeycloakBrokers(
           "storeToken" in item &&
           item.storeToken === false &&
           "firstBrokerLoginFlowAlias" in item &&
-          item.firstBrokerLoginFlowAlias === input.firstBrokerLoginFlow,
+          item.firstBrokerLoginFlowAlias === input.firstBrokerLoginFlow &&
+          "config" in item &&
+          record(item.config) &&
+          item.config.defaultScope === (alias === "github" ? "user:email" : "read_user openid") &&
+          (alias !== "github" || item.config.githubJsonFormat === "true"),
       ),
     )
   ) {
