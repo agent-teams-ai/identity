@@ -227,6 +227,38 @@ void test("unsafe or incomplete existing first-login flows cannot receive broker
   }
 });
 
+void test("Google can be added alone without changing existing GitHub and GitLab brokers", async (t) => {
+  const server = await fixture();
+  t.after(server.close);
+  await provisionKeycloakBrokers(options(server.base));
+  const existing = JSON.stringify(server.created);
+  const google = {
+    ...options(server.base),
+    credentials: { google: { clientId: "fixture-google", clientSecret: "secret-three" } },
+  };
+  assert.deepEqual(await provisionKeycloakBrokers(google), ["google"]);
+  assert.equal(JSON.stringify(server.created.slice(0, 2)), existing);
+  assert.deepEqual(server.created[2], {
+    alias: "google",
+    providerId: "google",
+    enabled: false,
+    trustEmail: false,
+    storeToken: false,
+    firstBrokerLoginFlowAlias: "reviewed-no-email-link",
+    config: {
+      clientId: "fixture-google",
+      clientSecret: "secret-three",
+      defaultScope: "openid email profile",
+      issuer: "https://accounts.google.com",
+      validateSignature: "true",
+      useJwksUrl: "true",
+      jwksUrl: "https://www.googleapis.com/oauth2/v3/certs",
+      offlineAccess: "false",
+    },
+  });
+  await assert.rejects(provisionKeycloakBrokers(google), /Existing broker aliases/);
+});
+
 void test("broker inputs reject unsafe URLs and absent credentials before any network request", async () => {
   const credentials = options("https://id.example.com");
   const missing: BrokerProvisioning = {
@@ -248,6 +280,18 @@ void test("broker inputs reject unsafe URLs and absent credentials before any ne
     }),
     /Invalid trusted/,
   );
+  for (const credentials of [
+    {},
+    { unknown: { clientId: "unknown", clientSecret: "fixture-secret" } },
+    { google: { clientId: "fixture-google", clientSecret: "" } },
+  ]) {
+    await assert.rejects(
+      provisionKeycloakBrokers({ ...options("https://id.example.com"), credentials }, () => {
+        throw new Error("Network must not run");
+      }),
+      /supported broker selection|Missing bounded google/,
+    );
+  }
 });
 
 void test("partial broker creation remains disabled and needs manual reconciliation", async (t) => {

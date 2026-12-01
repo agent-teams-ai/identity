@@ -4,7 +4,7 @@ import type { BROKER_LOGIN_FLOW, provisionKeycloakBrokers } from "./provision-ke
 import type { startGithubBrokerFixture } from "./keycloak-social-fixture.js";
 
 type Fixture = Awaited<ReturnType<typeof startGithubBrokerFixture>>;
-type Provider = "github" | "gitlab";
+type Provider = "github" | "gitlab" | "google";
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -63,9 +63,19 @@ async function authorizeBroker(
       return { callback: next, verifier, status: 302 };
     }
     const fixture = fixtures[provider];
-    const isGitlab = next.origin === "https://gitlab.com" && next.pathname === "/oauth/authorize";
-    assert.ok(next.origin === issuer.origin || next.origin === fixture.origin || isGitlab);
-    const target = isGitlab ? fixture.origin + next.pathname + next.search : next.href;
+    const isUpstreamAuthorization =
+      (provider === "gitlab" &&
+        next.origin === "https://gitlab.com" &&
+        next.pathname === "/oauth/authorize") ||
+      (provider === "google" &&
+        next.origin === "https://accounts.google.com" &&
+        next.pathname === "/o/oauth2/v2/auth");
+    assert.ok(
+      next.origin === issuer.origin || next.origin === fixture.origin || isUpstreamAuthorization,
+    );
+    const target = isUpstreamAuthorization
+      ? fixture.origin + next.pathname + next.search
+      : next.href;
     const response = await fetch(target, {
       redirect: "manual",
       signal: AbortSignal.timeout(10_000),
@@ -146,6 +156,118 @@ async function bootstrapAdminToken(input: NativeBrokerInput, issuer: URL): Promi
   return parsed.access_token;
 }
 
+type TestAdmin = (path: string, method?: string, body?: unknown) => Promise<unknown>;
+
+async function qualifyBrokerLogin(
+  input: NativeBrokerInput,
+  issuer: URL,
+  admin: TestAdmin,
+  provider: Provider,
+) {
+  const fixture = input.fixtures[provider];
+  const stored = await admin("/identity-provider/instances/" + provider);
+  assert.ok(record(stored) && record(stored.config));
+  const active = {
+    ...stored,
+    enabled: true,
+    config: {
+      ...stored.config,
+      clientId: fixture.clientId,
+      clientSecret: fixture.clientSecret,
+      ...(provider === "github" ? { baseUrl: fixture.origin, apiUrl: fixture.origin } : {}),
+    },
+  };
+  await admin("/identity-provider/instances/" + provider, "PUT", active);
+  try {
+    const first = await subject(
+      issuer,
+      input.humanClientSecret,
+      await authorizeBroker(issuer, input.fixtures, provider),
+    );
+    const externalId = { github: 51001, gitlab: 52001, google: 53001 }[provider];
+    fixture.setIdentity({
+      id: externalId,
+      login: provider + "-renamed",
+      name: "Renamed Person",
+      email: provider + "-renamed@example.test",
+    });
+    const repeat = await subject(
+      issuer,
+      input.humanClientSecret,
+      await authorizeBroker(issuer, input.fixtures, provider),
+    );
+    assert.equal(repeat, first, "Immutable provider ID preserves the realm subject after rename");
+    const bindings = await admin("/users/" + first + "/federated-identity");
+    assert.ok(Array.isArray(bindings) && bindings.length === 1);
+    const binding: unknown = bindings[0];
+    assert.ok(record(binding));
+    assert.equal(binding.identityProvider, provider);
+    assert.equal(binding.userId, String(externalId));
+    assert.ok(
+      binding.token === undefined || binding.token === null,
+      "Upstream credentials are not stored on the binding",
+    );
+    const user = await admin("/users/" + first);
+    assert.ok(record(user) && typeof user.email === "string");
+    fixture.setIdentity({
+      id: externalId + 1,
+      login: provider + "-different-person",
+      name: "Different Person",
+      email: user.email,
+    });
+    const conflict = await authorizeBroker(issuer, input.fixtures, provider);
+    assert.equal(conflict.status, 409, "Matching email cannot acquire an existing account");
+    assert.equal(conflict.callback, undefined);
+    assert.deepEqual(await admin("/users/" + first + "/federated-identity"), bindings);
+    const tokensBeforeCancel = fixture.counts.tokens;
+    fixture.denyNextAuthorization();
+    const cancelled = await authorizeBroker(issuer, input.fixtures, provider);
+    assert.equal(cancelled.callback?.searchParams.get("code") ?? null, null);
+    assert.ok(cancelled.status === 200 || cancelled.callback?.searchParams.has("error") === true);
+    assert.equal(fixture.counts.tokens, tokensBeforeCancel, "Cancellation makes no token grant");
+    assert.equal(fixture.counts.tokens, 3, "First, repeat and conflict use actual token exchanges");
+    assert.equal(fixture.counts.profiles, 3, "Actual broker retrieves each upstream profile");
+    if (provider === "github") {
+      assert.equal(fixture.counts.emails, 3, "Private email fallback is exercised");
+    }
+    if (provider === "google") {
+      assert.ok(fixture.counts.jwks > 0, "Actual Google broker retrieves its signing keys");
+      const profilesBefore = fixture.counts.profiles;
+      fixture.invalidateNextIdentityToken();
+      const invalid = await authorizeBroker(issuer, input.fixtures, provider);
+      assert.equal(
+        invalid.callback,
+        undefined,
+        "A bad ID-token signature cannot reach the product callback",
+      );
+      assert.ok(invalid.status >= 400 && invalid.status < 600, "Signature validation fails closed");
+      assert.equal(fixture.counts.tokens, 4);
+      assert.equal(
+        fixture.counts.profiles,
+        profilesBefore,
+        "Invalid identity token is rejected before profile retrieval",
+      );
+      assert.deepEqual(await admin("/users/" + first + "/federated-identity"), bindings);
+    }
+    return {
+      firstLogin: true,
+      repeatSubject: true,
+      emailConflict: true,
+      cancellation: true,
+      ...(provider === "google" ? { signatureValidation: true } : {}),
+    };
+  } finally {
+    await admin("/identity-provider/instances/" + provider, "PUT", {
+      ...stored,
+      config: {
+        ...stored.config,
+        clientId: fixture.clientId,
+        clientSecret: fixture.clientSecret,
+      },
+    });
+  }
+}
+
 /** Called by the owned launcher after its TEST peers and Keycloak are running. */
 export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<void> {
   const issuer = new URL(input.issuer);
@@ -191,93 +313,19 @@ export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<
   assert.deepEqual(await input.provisionBrokers(provision), ["github", "gitlab"]);
   await assert.rejects(input.provisionBrokers(provision), /Existing broker aliases/);
   const witnesses: Record<string, unknown> = {};
-  for (const provider of ["github", "gitlab"] as const) {
-    const fixture = input.fixtures[provider];
-    const stored = await admin("/identity-provider/instances/" + provider);
-    assert.ok(record(stored) && record(stored.config));
-    const active = {
-      ...stored,
-      enabled: true,
-      config: {
-        ...stored.config,
-        clientId: fixture.clientId,
-        clientSecret: fixture.clientSecret,
-        ...(provider === "github" ? { baseUrl: fixture.origin, apiUrl: fixture.origin } : {}),
+  const googleOnly = {
+    ...provision,
+    credentials: {
+      google: {
+        clientId: input.fixtures.google.clientId,
+        clientSecret: input.fixtures.google.clientSecret,
       },
-    };
-    await admin("/identity-provider/instances/" + provider, "PUT", active);
-    try {
-      const first = await subject(
-        issuer,
-        input.humanClientSecret,
-        await authorizeBroker(issuer, input.fixtures, provider),
-      );
-      const externalId = provider === "github" ? 51001 : 52001;
-      fixture.setIdentity({
-        id: externalId,
-        login: provider + "-renamed",
-        name: "Renamed Person",
-        email: provider + "-renamed@example.test",
-      });
-      const repeat = await subject(
-        issuer,
-        input.humanClientSecret,
-        await authorizeBroker(issuer, input.fixtures, provider),
-      );
-      assert.equal(repeat, first, "Immutable provider ID preserves the realm subject after rename");
-      const bindings = await admin("/users/" + first + "/federated-identity");
-      assert.ok(Array.isArray(bindings) && bindings.length === 1);
-      const binding: unknown = bindings[0];
-      assert.ok(record(binding));
-      assert.equal(binding.identityProvider, provider);
-      assert.equal(binding.userId, String(externalId));
-      assert.ok(
-        binding.token === undefined || binding.token === null,
-        "Upstream credentials are not stored on the binding",
-      );
-      const user = await admin("/users/" + first);
-      assert.ok(record(user) && typeof user.email === "string");
-      fixture.setIdentity({
-        id: externalId + 1,
-        login: provider + "-different-person",
-        name: "Different Person",
-        email: user.email,
-      });
-      const conflict = await authorizeBroker(issuer, input.fixtures, provider);
-      assert.equal(conflict.status, 409, "Matching email cannot acquire an existing account");
-      assert.equal(conflict.callback, undefined);
-      assert.deepEqual(await admin("/users/" + first + "/federated-identity"), bindings);
-      const tokensBeforeCancel = fixture.counts.tokens;
-      fixture.denyNextAuthorization();
-      const cancelled = await authorizeBroker(issuer, input.fixtures, provider);
-      assert.equal(cancelled.callback?.searchParams.get("code") ?? null, null);
-      assert.ok(cancelled.status === 200 || cancelled.callback?.searchParams.has("error") === true);
-      assert.equal(fixture.counts.tokens, tokensBeforeCancel, "Cancellation makes no token grant");
-      assert.equal(
-        fixture.counts.tokens,
-        3,
-        "First, repeat and conflict use actual token exchanges",
-      );
-      assert.equal(fixture.counts.profiles, 3, "Actual broker retrieves each upstream profile");
-      if (provider === "github") {
-        assert.equal(fixture.counts.emails, 3, "Private email fallback is exercised");
-      }
-      witnesses[provider] = {
-        firstLogin: true,
-        repeatSubject: true,
-        emailConflict: true,
-        cancellation: true,
-      };
-    } finally {
-      await admin("/identity-provider/instances/" + provider, "PUT", {
-        ...stored,
-        config: {
-          ...stored.config,
-          clientId: fixture.clientId,
-          clientSecret: fixture.clientSecret,
-        },
-      });
-    }
+    },
+  };
+  assert.deepEqual(await input.provisionBrokers(googleOnly), ["google"]);
+  await assert.rejects(input.provisionBrokers(googleOnly), /Existing broker aliases/);
+  for (const provider of ["github", "gitlab", "google"] as const) {
+    witnesses[provider] = await qualifyBrokerLogin(input, issuer, admin, provider);
   }
   process.stdout.write(
     JSON.stringify({

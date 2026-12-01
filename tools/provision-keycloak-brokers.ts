@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-type Provider = "github" | "gitlab";
+type Provider = "github" | "gitlab" | "google";
 interface Credentials {
   readonly clientId: string;
   readonly clientSecret: string;
@@ -11,7 +11,7 @@ export interface BrokerProvisioning {
   readonly realm: string;
   readonly adminToken: string;
   readonly firstBrokerLoginFlow: string;
-  readonly credentials: Readonly<Record<Provider, Credentials>>;
+  readonly credentials: Readonly<Partial<Record<Provider, Credentials>>>;
   readonly allowTestLoopback?: boolean;
 }
 interface ProviderRepresentation {
@@ -24,8 +24,26 @@ interface ProviderRepresentation {
   readonly config: Credentials & Readonly<Record<string, string>>;
 }
 
-const brokers = ["github", "gitlab"] as const;
+const brokers = ["github", "gitlab", "google"] as const;
 export const BROKER_LOGIN_FLOW = "identity-first-broker-no-link";
+
+const providerSettings = {
+  github: { defaultScope: "user:email", githubJsonFormat: "true" },
+  gitlab: { defaultScope: "read_user openid" },
+  google: {
+    defaultScope: "openid email profile",
+    issuer: "https://accounts.google.com",
+    validateSignature: "true",
+    useJwksUrl: "true",
+    jwksUrl: "https://www.googleapis.com/oauth2/v3/certs",
+    offlineAccess: "false",
+  },
+} as const;
+
+/** Non-secret settings shared with owned TEST realm imports. */
+export const brokerProviderSettings = (provider: Provider): Readonly<Record<string, string>> => ({
+  ...providerSettings[provider],
+});
 
 /** One supported flow shared by realm imports and create-only provisioning. */
 export function brokerLoginFlow(alias: string = BROKER_LOGIN_FLOW) {
@@ -98,7 +116,7 @@ function endpoint(input: BrokerProvisioning): string {
   return url.origin + (url.pathname === "/" ? "" : url.pathname) + "/admin/realms/" + input.realm;
 }
 
-function validate(input: BrokerProvisioning): string {
+function validate(input: BrokerProvisioning) {
   const root = endpoint(input);
   if (
     !nonempty(input.adminToken, 8192) ||
@@ -107,13 +125,27 @@ function validate(input: BrokerProvisioning): string {
   ) {
     throw new Error("Explicit reviewed broker flow and admin credentials are required");
   }
-  for (const name of brokers) {
-    const credentials = input.credentials[name];
-    if (!nonempty(credentials.clientId, 512) || !nonempty(credentials.clientSecret, 2048)) {
-      throw new Error("Missing bounded " + name + " OAuth application credentials");
-    }
+  const supplied = Object.keys(input.credentials);
+  if (
+    supplied.length === 0 ||
+    supplied.some((name) => !brokers.some((provider) => provider === name))
+  ) {
+    throw new Error("Explicit supported broker selection is required");
   }
-  return root;
+  const selected = brokers
+    .filter((alias) => supplied.includes(alias))
+    .map((alias) => {
+      const credentials = input.credentials[alias];
+      if (
+        credentials === undefined ||
+        !nonempty(credentials.clientId, 512) ||
+        !nonempty(credentials.clientSecret, 2048)
+      ) {
+        throw new Error("Missing bounded " + alias + " OAuth application credentials");
+      }
+      return { alias, credentials };
+    });
+  return { root, selected };
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -209,14 +241,14 @@ async function ensureBrokerFlow(root: string, alias: string, call: AdminCall): P
 
 /**
  * Install the fixed no-link first-login flow if absent and create disabled
- * GitHub/GitLab brokers. Existing flows are verified, never repaired in place.
+ * selected brokers. Existing flows are verified, never repaired in place.
  * Activation still requires separate real-provider login qualification.
  */
 export async function provisionKeycloakBrokers(
   input: BrokerProvisioning,
   request: typeof fetch = fetch,
 ): Promise<readonly Provider[]> {
-  const root = validate(input);
+  const { root, selected } = validate(input);
   const route = root + "/identity-provider/instances";
   const call: AdminCall = async (path, method, body) => {
     let status: number | undefined;
@@ -267,13 +299,13 @@ export async function provisionKeycloakBrokers(
         !("alias" in item) ||
         typeof item.alias !== "string",
     ) ||
-    existing.some((item: { alias?: string }) => brokers.some((name) => item.alias === name))
+    existing.some((item: { alias?: string }) => selected.some(({ alias }) => item.alias === alias))
   ) {
     throw new Error("Existing broker aliases require manual reconciliation");
   }
   await ensureBrokerFlow(root, input.firstBrokerLoginFlow, call);
   const created: Provider[] = [];
-  for (const alias of brokers) {
+  for (const { alias, credentials } of selected) {
     const representation: ProviderRepresentation = {
       alias,
       providerId: alias,
@@ -282,9 +314,8 @@ export async function provisionKeycloakBrokers(
       storeToken: false,
       firstBrokerLoginFlowAlias: input.firstBrokerLoginFlow,
       config: {
-        ...input.credentials[alias],
-        defaultScope: alias === "github" ? "user:email" : "read_user openid",
-        ...(alias === "github" ? { githubJsonFormat: "true" } : {}),
+        ...credentials,
+        ...brokerProviderSettings(alias),
       },
     };
     try {
@@ -299,33 +330,50 @@ export async function provisionKeycloakBrokers(
   const observed = await call(route, "GET");
   if (
     !Array.isArray(observed) ||
-    !brokers.every((alias) =>
-      observed.some(
-        (item: unknown) =>
-          typeof item === "object" &&
-          item !== null &&
-          "alias" in item &&
-          item.alias === alias &&
-          "providerId" in item &&
-          item.providerId === alias &&
-          "enabled" in item &&
-          item.enabled === false &&
-          "trustEmail" in item &&
-          item.trustEmail === false &&
-          "storeToken" in item &&
-          item.storeToken === false &&
-          "firstBrokerLoginFlowAlias" in item &&
-          item.firstBrokerLoginFlowAlias === input.firstBrokerLoginFlow &&
-          "config" in item &&
-          record(item.config) &&
-          item.config.defaultScope === (alias === "github" ? "user:email" : "read_user openid") &&
-          (alias !== "github" || item.config.githubJsonFormat === "true"),
+    !selected.every(({ alias }) =>
+      observed.some((item: unknown) =>
+        storedBrokerMatches(item, alias, input.firstBrokerLoginFlow),
       ),
     )
   ) {
     throw new Error("Broker setup requires operator review of actual stored state");
   }
   return created;
+}
+
+function storedBrokerMatches(item: unknown, alias: Provider, flow: string): boolean {
+  if (!record(item) || !record(item.config)) {
+    return false;
+  }
+  const config = item.config;
+  return (
+    item.alias === alias &&
+    item.providerId === alias &&
+    item.enabled === false &&
+    item.trustEmail === false &&
+    item.storeToken === false &&
+    item.firstBrokerLoginFlowAlias === flow &&
+    Object.entries(brokerProviderSettings(alias)).every(([key, value]) => config[key] === value)
+  );
+}
+
+function environmentCredentials(env: NodeJS.ProcessEnv): BrokerProvisioning["credentials"] {
+  const selected = (env.KEYCLOAK_BROKERS ?? "github,gitlab").split(",");
+  if (
+    new Set(selected).size !== selected.length ||
+    selected.some((alias) => !brokers.some((provider) => provider === alias))
+  ) {
+    throw new Error("Explicit supported broker selection is required");
+  }
+  return Object.fromEntries(
+    selected.map((alias) => [
+      alias,
+      {
+        clientId: env[alias.toUpperCase() + "_OAUTH_CLIENT_ID"] ?? "",
+        clientSecret: env[alias.toUpperCase() + "_OAUTH_CLIENT_SECRET"] ?? "",
+      },
+    ]),
+  );
 }
 
 if (
@@ -339,16 +387,7 @@ if (
       realm: env.KEYCLOAK_REALM ?? "",
       adminToken: env.KEYCLOAK_ADMIN_ACCESS_TOKEN ?? "",
       firstBrokerLoginFlow: env.KEYCLOAK_FIRST_BROKER_FLOW ?? "",
-      credentials: {
-        github: {
-          clientId: env.GITHUB_OAUTH_CLIENT_ID ?? "",
-          clientSecret: env.GITHUB_OAUTH_CLIENT_SECRET ?? "",
-        },
-        gitlab: {
-          clientId: env.GITLAB_OAUTH_CLIENT_ID ?? "",
-          clientSecret: env.GITLAB_OAUTH_CLIENT_SECRET ?? "",
-        },
-      },
+      credentials: environmentCredentials(env),
     });
     process.stdout.write("Created disabled Keycloak brokers: " + created.join(",") + "\n");
   } catch {

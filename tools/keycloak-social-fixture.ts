@@ -11,6 +11,37 @@ import { join } from "node:path";
 import type { Duplex } from "node:stream";
 import { promisify } from "node:util";
 
+type FixtureProvider = "github" | "gitlab" | "google";
+const peerRoutes = {
+  github: {
+    authorization: "/login/oauth/authorize",
+    token: "/login/oauth/access_token",
+    profile: "/user",
+    jwks: undefined,
+    issuer: undefined,
+    scope: "user:email",
+    initialId: 51001,
+  },
+  gitlab: {
+    authorization: "/oauth/authorize",
+    token: "/oauth/token",
+    profile: "/api/v4/user",
+    jwks: "/oauth/discovery/keys",
+    issuer: "https://gitlab.com",
+    scope: "read_user openid",
+    initialId: 52001,
+  },
+  google: {
+    authorization: "/o/oauth2/v2/auth",
+    token: "/token",
+    profile: "/v1/userinfo",
+    jwks: "/oauth2/v3/certs",
+    issuer: "https://accounts.google.com",
+    scope: "openid email profile",
+    initialId: 53001,
+  },
+} as const;
+
 export interface GithubFixtureIdentity {
   readonly id: number;
   readonly login: string;
@@ -69,18 +100,25 @@ async function form(request: IncomingMessage): Promise<URLSearchParams> {
 }
 
 interface BrokerPeer {
-  readonly provider: "github" | "gitlab";
+  readonly provider: FixtureProvider;
   readonly callback: URL;
   readonly clientId: string;
   readonly clientSecret: string;
   readonly codes: Map<string, Authorization>;
   readonly tokens: Map<string, GithubFixtureIdentity>;
-  readonly counts: { authorizations: number; tokens: number; profiles: number; emails: number };
+  readonly counts: {
+    authorizations: number;
+    tokens: number;
+    profiles: number;
+    emails: number;
+    jwks: number;
+  };
   readonly signingKey:
     | { publicKey: import("node:crypto").KeyObject; privateKey: import("node:crypto").KeyObject }
     | undefined;
   identity: GithubFixtureIdentity;
   denyNext: boolean;
+  invalidSignatureNext: boolean;
 }
 
 function authorizePeer(peer: BrokerPeer, url: URL, response: ServerResponse): void {
@@ -88,6 +126,15 @@ function authorizePeer(peer: BrokerPeer, url: URL, response: ServerResponse): vo
   assert.equal(url.searchParams.get("client_id"), clientId);
   assert.equal(url.searchParams.get("redirect_uri"), callback.href);
   assert.equal(url.searchParams.get("response_type"), "code");
+  if (peer.provider === "google") {
+    assert.deepEqual((url.searchParams.get("scope") ?? "").split(" ").toSorted(), [
+      "email",
+      "openid",
+      "profile",
+    ]);
+    assert.notEqual(url.searchParams.get("access_type"), "offline");
+    assert.ok(url.searchParams.get("nonce"));
+  }
   const state = url.searchParams.get("state");
   assert.ok(state !== null && state.length > 0 && state.length <= 8192);
   const challenge = url.searchParams.get("code_challenge");
@@ -114,12 +161,41 @@ function authorizePeer(peer: BrokerPeer, url: URL, response: ServerResponse): vo
   response.end();
 }
 
+function signedIdentityToken(peer: BrokerPeer, authorization: Authorization): string | undefined {
+  const { provider, signingKey, clientId } = peer;
+  if (signingKey === undefined) {
+    return undefined;
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const header = Buffer.from(
+    JSON.stringify({ alg: "RS256", typ: "JWT", kid: "fixture-" + provider }),
+  ).toString("base64url");
+  const payload = Buffer.from(
+    JSON.stringify({
+      iss: peerRoutes[provider].issuer,
+      sub: String(authorization.identity.id),
+      aud: clientId,
+      iat: now,
+      exp: now + 60,
+      auth_time: now,
+      nonce: authorization.nonce,
+    }),
+  ).toString("base64url");
+  const signed = header + "." + payload;
+  const signature = sign("RSA-SHA256", Buffer.from(signed), signingKey.privateKey);
+  if (peer.invalidSignatureNext) {
+    peer.invalidSignatureNext = false;
+    signature[0] = (signature[0] ?? 0) ^ 1;
+  }
+  return signed + "." + signature.toString("base64url");
+}
+
 async function exchangePeerCode(
   peer: BrokerPeer,
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
-  const { provider, callback, clientId, clientSecret, codes, tokens, counts, signingKey } = peer;
+  const { provider, callback, clientId, clientSecret, codes, tokens, counts } = peer;
   if (provider === "github") {
     assert.match(request.headers.accept ?? "", /application\/json/u);
   }
@@ -154,35 +230,12 @@ async function exchangePeerCode(
   const accessToken = randomBytes(32).toString("hex");
   tokens.set(accessToken, authorization.identity);
   counts.tokens += 1;
-  let idToken: string | undefined;
-  if (provider === "gitlab") {
-    assert.ok(signingKey);
-    const now = Math.floor(Date.now() / 1000);
-    const header = Buffer.from(
-      JSON.stringify({ alg: "RS256", typ: "JWT", kid: "fixture-gitlab" }),
-    ).toString("base64url");
-    const payload = Buffer.from(
-      JSON.stringify({
-        iss: "https://gitlab.com",
-        sub: String(authorization.identity.id),
-        aud: clientId,
-        iat: now,
-        exp: now + 60,
-        auth_time: now,
-        nonce: authorization.nonce,
-      }),
-    ).toString("base64url");
-    const signed = header + "." + payload;
-    idToken =
-      signed +
-      "." +
-      sign("RSA-SHA256", Buffer.from(signed), signingKey.privateKey).toString("base64url");
-  }
+  const idToken = signedIdentityToken(peer, authorization);
   json(response, 200, {
     access_token: accessToken,
     token_type: "bearer",
     expires_in: 60,
-    scope: provider === "github" ? "user:email" : "read_user openid",
+    scope: peerRoutes[provider].scope,
     ...(idToken === undefined ? {} : { id_token: idToken }),
   });
 }
@@ -194,7 +247,7 @@ function servePeerProfile(
   url: URL,
 ): void {
   const { provider, tokens, counts } = peer;
-  const profilePath = provider === "github" ? "/user" : "/api/v4/user";
+  const profilePath = peerRoutes[provider].profile;
   const profile = tokens.get((request.headers.authorization ?? "").replace(/^Bearer /u, ""));
   if (profile === undefined) {
     json(response, 401, { message: "Fixture token required" });
@@ -207,12 +260,21 @@ function servePeerProfile(
       200,
       provider === "github"
         ? { id: profile.id, login: profile.login, name: profile.name, email: null }
-        : {
-            id: profile.id,
-            username: profile.login,
-            name: profile.name,
-            email: profile.email,
-          },
+        : provider === "gitlab"
+          ? {
+              id: profile.id,
+              username: profile.login,
+              name: profile.name,
+              email: profile.email,
+            }
+          : {
+              sub: String(profile.id),
+              name: profile.name,
+              given_name: profile.name.split(" ")[0],
+              family_name: profile.name.split(" ").slice(1).join(" "),
+              email: profile.email,
+              email_verified: true,
+            },
     );
   } else {
     counts.emails += 1;
@@ -229,30 +291,22 @@ async function handlePeer(
 ): Promise<void> {
   const url = new URL(request.url ?? "/", "http://127.0.0.1");
   const { provider, signingKey } = peer;
-  if (
-    request.method === "GET" &&
-    url.pathname === (provider === "github" ? "/login/oauth/authorize" : "/oauth/authorize")
-  ) {
+  const routes = peerRoutes[provider];
+  if (request.method === "GET" && url.pathname === routes.authorization) {
     authorizePeer(peer, url, response);
     return;
   }
-  if (
-    request.method === "POST" &&
-    url.pathname === (provider === "github" ? "/login/oauth/access_token" : "/oauth/token")
-  ) {
+  if (request.method === "POST" && url.pathname === routes.token) {
     await exchangePeerCode(peer, request, response);
     return;
   }
-  if (
-    request.method === "GET" &&
-    url.pathname === "/oauth/discovery/keys" &&
-    signingKey !== undefined
-  ) {
+  if (request.method === "GET" && url.pathname === routes.jwks && signingKey !== undefined) {
+    peer.counts.jwks += 1;
     json(response, 200, {
       keys: [
         {
           ...signingKey.publicKey.export({ format: "jwk" }),
-          kid: "fixture-gitlab",
+          kid: "fixture-" + provider,
           alg: "RS256",
           use: "sig",
         },
@@ -262,8 +316,7 @@ async function handlePeer(
   }
   if (
     request.method === "GET" &&
-    (url.pathname === (provider === "github" ? "/user" : "/api/v4/user") ||
-      (provider === "github" && url.pathname === "/user/emails"))
+    (url.pathname === routes.profile || (provider === "github" && url.pathname === "/user/emails"))
   ) {
     servePeerProfile(peer, request, response, url);
     return;
@@ -271,10 +324,7 @@ async function handlePeer(
   json(response, 404, { error: "unknown_fixture_route" });
 }
 
-async function startBrokerFixture(
-  input: { readonly callback: string },
-  provider: "github" | "gitlab",
-) {
+async function startBrokerFixture(input: { readonly callback: string }, provider: FixtureProvider) {
   const callback = new URL(input.callback);
   assert.equal(callback.protocol, "http:");
   assert.equal(callback.hostname, "127.0.0.1");
@@ -290,16 +340,17 @@ async function startBrokerFixture(
     clientSecret: randomBytes(32).toString("hex"),
     codes: new Map(),
     tokens: new Map(),
-    counts: { authorizations: 0, tokens: 0, profiles: 0, emails: 0 },
+    counts: { authorizations: 0, tokens: 0, profiles: 0, emails: 0, jwks: 0 },
     identity: {
-      id: provider === "github" ? 51001 : 52001,
+      id: peerRoutes[provider].initialId,
       login: provider + "-broker-person",
       name: "Broker Person",
       email: provider + "-broker-person@example.test",
     },
     denyNext: false,
+    invalidSignatureNext: false,
     signingKey:
-      provider === "gitlab" ? generateKeyPairSync("rsa", { modulusLength: 2048 }) : undefined,
+      provider === "github" ? undefined : generateKeyPairSync("rsa", { modulusLength: 2048 }),
   };
   const handler = (request: IncomingMessage, response: ServerResponse) => {
     void handlePeer(peer, request, response).catch(() => {
@@ -320,6 +371,10 @@ async function startBrokerFixture(
     denyNextAuthorization() {
       peer.denyNext = true;
     },
+    invalidateNextIdentityToken() {
+      assert.equal(provider, "google", "Invalid-signature control belongs to Google qualification");
+      peer.invalidSignatureNext = true;
+    },
     async close(): Promise<void> {
       await closeServer(server);
       peer.codes.clear();
@@ -332,14 +387,18 @@ async function startBrokerFixture(
 export const startGithubBrokerFixture = (input: { readonly callback: string }) =>
   startBrokerFixture(input, "github");
 
-/**
- * GitLab's built-in endpoints are fixed. This TEST-only CONNECT peer accepts
- * exactly gitlab.com:443 and tunnels only to its own loopback TLS listener.
- */
-export async function startGitlabBrokerFixture(input: { readonly callback: string }) {
-  const directory = await mkdtemp(join(tmpdir(), "identity-gitlab-test-"));
-  const certificate = join(directory, "gitlab-test.pem");
-  const privateKey = join(directory, "gitlab-test.key");
+/** Fixed built-in endpoints only; this peer never forwards to an external host. */
+async function startFixedEndpointBrokerFixture(
+  input: { readonly callback: string },
+  provider: "gitlab" | "google",
+) {
+  const hosts =
+    provider === "gitlab"
+      ? ["gitlab.com"]
+      : ["oauth2.googleapis.com", "openidconnect.googleapis.com", "www.googleapis.com"];
+  const directory = await mkdtemp(join(tmpdir(), "identity-" + provider + "-test-"));
+  const certificate = join(directory, provider + "-test.pem");
+  const privateKey = join(directory, provider + "-test.key");
   try {
     await promisify(execFile)(
       "openssl",
@@ -352,9 +411,9 @@ export async function startGitlabBrokerFixture(input: { readonly callback: strin
         "-days",
         "1",
         "-subj",
-        "/CN=gitlab.com",
+        "/CN=" + hosts[0],
         "-addext",
-        "subjectAltName=DNS:gitlab.com",
+        "subjectAltName=" + hosts.map((host) => "DNS:" + host).join(","),
         "-keyout",
         privateKey,
         "-out",
@@ -371,7 +430,7 @@ export async function startGitlabBrokerFixture(input: { readonly callback: strin
   let acquiredProxy: Server | undefined;
   const sockets = new Set<Duplex>();
   try {
-    const fixture = await startBrokerFixture(input, "gitlab");
+    const fixture = await startBrokerFixture(input, provider);
     acquiredPeer = fixture;
     const tls = createHttpsServer(
       { key: await readFile(privateKey), cert: await readFile(certificate) },
@@ -385,7 +444,7 @@ export async function startGitlabBrokerFixture(input: { readonly callback: strin
     acquiredProxy = proxy;
     const tlsPort = await listen(tls);
     proxy.on("connect", (request, socket, head) => {
-      if (request.url !== "gitlab.com:443" || head.length !== 0) {
+      if (!hosts.some((host) => request.url === host + ":443") || head.length !== 0) {
         socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
         return;
       }
@@ -417,7 +476,10 @@ export async function startGitlabBrokerFixture(input: { readonly callback: strin
       keycloakEnvironment: {
         KC_TRUSTSTORE_PATHS: certificate,
         KC_SPI_CONNECTIONS_HTTP_CLIENT__DEFAULT__PROXY_MAPPINGS:
-          "^gitlab[.]com$;http://127.0.0.1:" + proxyPort,
+          "^(" +
+          hosts.map((host) => host.replaceAll(".", "[.]")).join("|") +
+          ")$;http://127.0.0.1:" +
+          proxyPort,
       },
       async close(): Promise<void> {
         for (const socket of sockets) {
@@ -442,4 +504,30 @@ export async function startGitlabBrokerFixture(input: { readonly callback: strin
     await rm(directory, { recursive: true, force: true });
     throw error;
   }
+}
+
+export const startGitlabBrokerFixture = (input: { readonly callback: string }) =>
+  startFixedEndpointBrokerFixture(input, "gitlab");
+
+export const startGoogleBrokerFixture = (input: { readonly callback: string }) =>
+  startFixedEndpointBrokerFixture(input, "google");
+
+type TlsBrokerFixture = Awaited<ReturnType<typeof startGitlabBrokerFixture>>;
+
+/** Preserve both exact TEST mappings when the fixed-endpoint peers share Keycloak. */
+export function keycloakBrokerFixtureEnvironment(fixtures: {
+  readonly gitlab?: Pick<TlsBrokerFixture, "keycloakEnvironment">;
+  readonly google?: Pick<TlsBrokerFixture, "keycloakEnvironment">;
+}) {
+  const environments = [
+    fixtures.gitlab?.keycloakEnvironment,
+    fixtures.google?.keycloakEnvironment,
+  ].filter((value) => value !== undefined);
+  assert.ok(environments.length > 0, "At least one fixed-endpoint TEST peer is required");
+  return {
+    KC_TRUSTSTORE_PATHS: environments.map((value) => value.KC_TRUSTSTORE_PATHS).join(","),
+    KC_SPI_CONNECTIONS_HTTP_CLIENT__DEFAULT__PROXY_MAPPINGS: environments
+      .map((value) => value.KC_SPI_CONNECTIONS_HTTP_CLIENT__DEFAULT__PROXY_MAPPINGS)
+      .join(","),
+  };
 }

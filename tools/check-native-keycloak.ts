@@ -17,7 +17,12 @@ import { join, resolve as pathResolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { readKeycloakRuntime } from "./keycloak-runtime.ts";
-import { startGithubBrokerFixture, startGitlabBrokerFixture } from "./keycloak-social-fixture.ts";
+import {
+  keycloakBrokerFixtureEnvironment,
+  startGithubBrokerFixture,
+  startGitlabBrokerFixture,
+  startGoogleBrokerFixture,
+} from "./keycloak-social-fixture.ts";
 import { qualifyKeycloakBrokers } from "./provision-keycloak-brokers.native.ts";
 import { BROKER_LOGIN_FLOW, provisionKeycloakBrokers } from "./provision-keycloak-brokers.ts";
 import { prepareTestRuntime } from "./test-runtime.ts";
@@ -114,6 +119,7 @@ let socialFixtures:
   | {
       github: Awaited<ReturnType<typeof startGithubBrokerFixture>>;
       gitlab: Awaited<ReturnType<typeof startGitlabBrokerFixture>>;
+      google: Awaited<ReturnType<typeof startGoogleBrokerFixture>>;
     }
   | undefined;
 
@@ -361,8 +367,16 @@ try {
       const gitlab = await startGitlabBrokerFixture({
         callback: issuer.href + "/broker/gitlab/endpoint",
       });
-      socialFixtures = { github, gitlab };
-      Object.assign(environment, gitlab.keycloakEnvironment);
+      try {
+        const google = await startGoogleBrokerFixture({
+          callback: issuer.href + "/broker/google/endpoint",
+        });
+        socialFixtures = { github, gitlab, google };
+        Object.assign(environment, keycloakBrokerFixtureEnvironment(socialFixtures));
+      } catch (error) {
+        await gitlab.close();
+        throw error;
+      }
     } catch (error) {
       await github.close();
       throw error;
@@ -477,7 +491,11 @@ try {
   }
 } finally {
   if (socialFixtures !== undefined) {
-    await Promise.all([socialFixtures.github.close(), socialFixtures.gitlab.close()]);
+    await Promise.all([
+      socialFixtures.github.close(),
+      socialFixtures.gitlab.close(),
+      socialFixtures.google.close(),
+    ]);
   }
   if (gettokBinary !== undefined) {
     await rm(gettokBinary, { force: true });
