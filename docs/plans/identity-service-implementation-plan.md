@@ -55,65 +55,82 @@ not current acceptance requirements.
   fabricated, and required repository checks and existing branch protection
   remain authoritative. Use normal merge rules.
 
-### Deferred direct social login — 2026-12-01
+### Authorized direct social login — 2026-12-01
 
-The next social-login increment is planned separately from the current
-Identity/GetTok/Review Router E2E delivery. Do not reopen or expand that
-delivery merely to implement this follow-up. The requested product matrix is:
+The owner authorized implementation of this narrow follow-up after the original
+Identity/GetTok/Review Router E2E delivery. This decision supersedes only the
+earlier deferral of direct social login; it does not reopen the broader product,
+migration or production-activation scope. Review the plan before implementation,
+push each coherent commit immediately, and continue independent work while CI
+runs. Required checks still govern completion and merge.
 
 | Central login entry | Review Router | GetTok |
 | ------------------- | ------------- | ------ |
 | GitHub              | Required      | Required |
-| GitLab              | Required      | Not required |
+| GitLab.com          | Required      | Not advertised by default |
 
-Google is not required for the central social-login increment. Preserve
-existing native login methods and account access until their own migration
-and rollout requirements are satisfied.
+An already admitted shared Identity session remains usable across both products
+regardless of which admitted realm broker established it. Preserve existing
+native login methods and account access. Google, customer-controlled GitLab
+instances and other new brokers are outside this increment.
 
-Recommended first implementation:
+The source review found that current broker provisioning verifies only an
+existing flow alias, and its native test uses an empty flow. That is configuration
+evidence, not successful social-login evidence. The implementation sequence is:
 
-- Identity owns one Keycloak realm and the existing built-in broker adapters.
-  Reuse the create-only provisioning tool and supported first-broker flow.
-  Qualify GitHub and GitLab.com separately; initially leave the providers
-  disabled outside disposable qualification until their admission and rollout
-  gates pass. Customer-controlled GitLab instances are not global login roots
-  in this increment.
-- Review Router exposes both admitted provider entries through its existing
-  central auth configuration, server-owned allowlist and sign-in component.
-  Reuse the existing central session, lifecycle and local-principal boundaries.
-- GetTok needs only GitHub in its advertised central provider configuration.
-  Reuse the existing configurable provider list and dynamic Vue component;
-  no Go or frontend-stack change is assumed. This product entry-point matrix
-  does not by itself prohibit an already admitted shared Identity session
-  established through another realm broker.
-- Login and repository access remain separate. Preserve existing GitHub App
-  consent, GitLab login and SCM behavior. New GitLab repository OAuth,
-  installations, multi-instance SCM support and expanded permissions belong
-  to their own scoped follow-up, not this login-only increment.
-- Preserve local user IDs, balances, memberships, installations and retained
-  ownership. No linking by matching email or username, automatic account merge
-  or silent reassignment. Explicit legacy migration, if needed to retain
-  existing accounts when switching login modes, is a separate owned gate
-  before replacing their native login path. Reuse the supported linking and
-  migration policy in sections 6–7 rather than creating another identity ledger.
+1. **Identity:** reuse the built-in Keycloak brokers and create-only provisioning.
+   Install and validate one fixed first-broker flow using required
+   `idp-review-profile` and `idp-create-user-if-unique` executions, without an
+   existing-account-link branch. Preserve disabled creation, no upstream token
+   storage and no email trust. Use the GitHub App JSON response setting. No new
+   Java provider, generic flow reconciler, identity ledger or database change.
+2. **GitHub application:** reuse the existing Review Router GitHub App's OAuth
+   client ID and client secret. Keep its current callback and register the exact
+   Keycloak broker callback for the authorized test environment. Do not create
+   a new GitHub App or expand repository permissions. GitLab.com retains its
+   separate authorized OAuth application and callback prerequisites.
+3. **Review Router:** add the optional GitLab broker hint and a conditional
+   GitLab.com button through the existing central configuration, server-owned
+   allowlist and sign-in component. Provider shortcuts retain existing-bound
+   admission; creating a separate account remains an explicit choice. Keep the
+   current production composition and activation gate.
+4. **GetTok:** change the existing default advertised provider list to GitHub
+   only and update its configuration documentation/test. Reuse the configurable
+   allowlist and dynamic Vue component. No new auth handler, frontend-stack
+   upgrade or Go feature implementation is needed.
+5. **Qualification:** extend existing native and actual-host browser suites.
+   Exercise real Keycloak built-in broker code with bounded local provider
+   fixtures, then the actual product callbacks and shared Identity session.
+   Reuse current CI/workflow orchestration rather than create another harness.
 
-Acceptance: exercise the actual supported Keycloak configuration with controlled
-OAuth fixtures and real browser/consumer sessions; verify each product's
-advertised choices, provider cancellation, account ownership and linking
-boundaries, existing SSO and lifecycle behavior, and current-source CI/E2E.
-Qualify the real GitHub and GitLab.com provider callbacks with authorized
-disposable applications/accounts before asserting provider-native readiness.
-No production credentials in source or evidence, and no mock result counted as
-provider-native qualification. Production activation remains separate.
+Two review passes checked ownership/implementation and test/rollout boundaries.
+The changes above address the missing usable flow, GitHub App configuration and
+GetTok default mismatch. Keep login separate from SCM consent, installations
+and repository authorization. No automatic linking by email/username, account
+merge, owner reassignment, legacy migration or new GitLab SCM capability is
+included. Preserve local IDs, balances, memberships and retained ownership.
 
-Planning estimate for the narrow login increment, not a fixed implementation
-budget: Identity configuration/adapter glue 150–400 changed lines; Review
-Router 70–180; GetTok configuration 0–60; integration/browser tests 500–1,300.
-Approximately 720–1,940 lines including tests. Existing-account migration,
-new GitLab SCM features, and any newly justified provider extension are
-excluded and require their own measured estimate. Reassess after inspecting the
-actual deployed broker flow and consumer configuration; avoid a custom
-authenticator unless supported Keycloak mechanisms prove insufficient.
+| Acceptance boundary | Required evidence |
+| ------------------- | ----------------- |
+| Broker provisioning | Actual flow shape, disabled creation, fixed provider settings and create-only replay behavior |
+| Controlled native login | First login, stable subject on repeat login, provider cancellation and existing-account conflict handled without implicit linking |
+| Consumer behavior | RR GitHub/GitLab choices; GetTok GitHub default; explicit admission; same retained local owner on repeat login; no SCM grant created by login |
+| Shared session | Existing actual-browser SSO, logout and lifecycle qualification on the selected source revisions |
+| External provider readiness | Authorized real GitHub App and GitLab.com callbacks with disposable test accounts; fixture success is not this evidence |
+| Production activation | Separate existing admission, migration and rollout gates; not authorized by this increment |
+
+The built-in GitHub adapter supports local endpoint overrides; the pinned
+GitLab adapter uses fixed GitLab.com endpoints. Qualify that adapter only with
+its actual code through an isolated TEST transport fixture or an authorized
+real provider callback. Do not substitute a generic OIDC fixture or add a custom
+provider to make the test pass. Record unavailable external prerequisites
+explicitly; source, controlled-fixture qualification, external-provider readiness
+and production activation are separate completion claims.
+
+Keep the implementation bounded to the paths above and existing test seams.
+The earlier 720–1,940 changed-line estimate was provisional and assumed a usable
+flow; it is not a target or permission to add abstractions. Reassess any work
+outside this scope before implementing it.
 
 ### Scope of the expanded first product
 
