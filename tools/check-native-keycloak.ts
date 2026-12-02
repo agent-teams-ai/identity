@@ -17,6 +17,7 @@ import { join, resolve as pathResolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { readKeycloakRuntime } from "./keycloak-runtime.ts";
+import * as emailFixture from "./keycloak-email-fixture.ts";
 import {
   keycloakBrokerFixtureEnvironment,
   startGithubBrokerFixture,
@@ -398,7 +399,7 @@ try {
         adminClientId: environment.KC_BOOTSTRAP_ADMIN_CLIENT_ID,
         adminClientSecret: environment.KC_BOOTSTRAP_ADMIN_CLIENT_SECRET,
         humanClientSecret: required("IDENTITY_TEST_CLIENT_SECRET"),
-        fixtures: socialFixtures,
+        fixtures: { ...socialFixtures, email: emailFixture },
         provisionBrokers: provisionKeycloakBrokers,
         firstBrokerLoginFlow: BROKER_LOGIN_FLOW,
       });
