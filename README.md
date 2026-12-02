@@ -8,6 +8,15 @@ PostgreSQL persistence, Keycloak token boundary, versioned Protobuf/Connect
 contracts with TypeScript and Go bindings, and a Fastify HTTP Host. Products
 retain their local users, permissions, sessions and integration credentials.
 
+[Management](https://github.com/agent-teams-ai/agent-teams-management) is the
+independent candidate owner of reusable product-principal, membership, role and
+grant administration; see its [authority boundary proposal](https://github.com/agent-teams-ai/agent-teams-management/blob/main/docs/architecture/authority-and-product-boundary.md).
+Identity retains account/authentication bindings and lifecycle. [Agent Teams Frontend](https://github.com/agent-teams-ai/agent-teams-frontend)
+owns its target-bound client/session integration, optionally composing the
+neutral [UI Foundation](https://github.com/agent-teams-ai/ui-foundation).
+Neither UI nor product authorization becomes an Identity runtime dependency;
+existing account/consumer contracts and implementation scope remain unchanged.
+
 The [terminal-purpose TEST contract](docs/contracts/identity-v1-test-candidate.md#terminal-purpose-cleanup-participation)
 adds authenticated recipient-scoped pending/repair pages and exact cleanup
 receipt reporting. Its separate workload clients acquire no ordinary status
