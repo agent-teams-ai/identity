@@ -26,18 +26,27 @@ Read current exact-head evidence; earlier GitHub/GitLab results do not qualify G
   selected External audience; the saved Branding page shows Agent Teams AI and
   `quantjumppro@gmail.com` for support and developer contact. The initial OAuth
   configuration exists; brand verification has not been completed.
-- The homepage `https://agentteams.live/` and authorized domain `agentteams.live`
-  were entered and Save was submitted. Final persistence was not read back before
-  browser access stopped. Inspect the saved values before reapplying them.
-  The official logo has not been uploaded, and Console Data Access scopes have
-  not been configured. The intended scopes remain only `openid email profile`.
-- Browser continuation needs the original Chrome session with its connected
-  extension. Open this ChatGPT conversation there and resume the existing project;
-  no new Google account or organization is needed.
+- Branding now confirms the saved homepage `https://agentteams.live/` and
+  authorized domain `agentteams.live`: Save is disabled and the UI displayed
+  **Branding changes saved**. The official logo has not been uploaded.
+- Console Data Access now contains exactly `openid`,
+  `https://www.googleapis.com/auth/userinfo.email` and
+  `https://www.googleapis.com/auth/userinfo.profile`. These basic scopes were
+  saved; sensitive and restricted scope lists are empty. Keycloak's intended
+  broker scope string remains `openid email profile`.
+- Audience is **External**, publishing status is **Testing**, and there are
+  **0 test users**. **Publish app** is disabled with a requirement to complete
+  Branding. This is not brand verification or publication.
+- The original Chrome connection is restored and the existing project is
+  accessible. Logo upload still needs a local copy of the official image; the
+  attempted media download did not supply a file path. Do not repeat that failed
+  download path or open `chrome://downloads`, which the Browser URL policy
+  denied. No new Google account or organization is needed.
 - Search Console has a pending `agentteams.live` domain property and supplies
-  its DNS TXT verification challenge. No DNS record was changed and Google has
-  not confirmed ownership. Brand verification, publication and real Google login
-  remain unqualified. No OAuth client or secret was created.
+  its DNS TXT verification challenge. The Spaceship UI is logged out; access to
+  the domain's DNS management has not been established. No DNS record was changed
+  and Google has not confirmed ownership. Brand verification, publication and
+  real Google login remain unqualified. No OAuth client or secret was created.
 - Public DNS readback still delegates the domain to `launch1.spaceship.net`
   and `launch2.spaceship.net`. The single observed TXT record is not a Google
   verification record; the current Search Console challenge is absent. This
@@ -47,23 +56,31 @@ Read current exact-head evidence; earlier GitHub/GitLab results do not qualify G
 
 ## Brand inputs and intended configuration
 
-| Field           | Value                                                                                       |
-| --------------- | ------------------------------------------------------------------------------------------- |
-| Display name    | `Agent Teams AI`                                                                            |
-| Homepage        | `https://agentteams.live/`                                                                  |
-| Existing logo   | `https://agentteams.live/logo-192.png`                                                      |
-| Homepage domain | `agentteams.live`                                                                           |
-| Audience        | External                                                                                    |
-| Intended scopes | `openid email profile`; Console configuration remains pending.                              |
-| Contact email   | `quantjumppro@gmail.com`, the existing account selected by the owner and offered by Google. |
-| Privacy policy  | A shared Identity/OAuth policy remains to be published and linked from the homepage.        |
-| Terms URL       | No dedicated published URL was found; do not fabricate one.                                 |
+| Field           | Value                                                                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Display name    | `Agent Teams AI`                                                                                                                                          |
+| Homepage        | `https://agentteams.live/`                                                                                                                                |
+| Existing logo   | `https://agentteams.live/logo-192.png`                                                                                                                    |
+| Homepage domain | `agentteams.live`                                                                                                                                         |
+| Audience        | External; Testing; 0 test users.                                                                                                                          |
+| Saved scopes    | `openid`, `https://www.googleapis.com/auth/userinfo.email`, `https://www.googleapis.com/auth/userinfo.profile`; no sensitive or restricted scopes.        |
+| Broker scopes   | `openid email profile`; deployment configuration remains pending.                                                                                         |
+| Contact email   | `quantjumppro@gmail.com`, the existing account selected by the owner and offered by Google.                                                               |
+| Privacy policy  | [Website Draft PR #1328](https://github.com/777genius/agent-teams-ai/pull/1328) prepares a prelaunch notice; final policy and publication remain pending. |
+| Terms URL       | No dedicated published URL was found; do not fabricate one.                                                                                               |
 
 The [live site](https://agentteams.live/) and
 [old frontend landing source](https://github.com/777genius/agent-teams-ai/tree/6ba1704ee7f1e53c03639ed09fa8e48e2f697607/landing)
 identify the brand. The logo is `landing/public/logo-192.png`.
 The existing [Privacy and Local Data guide](https://docs.agentteams.live/reference/privacy-local-data)
 is desktop documentation, not a published shared-account privacy policy.
+[Website Draft PR #1328](https://github.com/777genius/agent-teams-ai/pull/1328),
+at `f51e336121c47e98e961a00beceea390cba212c7`, prepares the English
+`/privacy` page, homepage/footer links, desktop-auth clarification, prerender
+and sitemap entry. It remains a draft pending actual processing and
+retention/removal decisions; it has not been merged or published and is not
+ready for final Google verification. Public `/privacy`, `/privacy-policy`,
+`/terms` and `/refund-policy` reads returned 404 at this observation.
 The [project owner declaration](https://github.com/777genius/agent-teams-ai/blob/main/.github/CLA.md)
 already publishes the selected Gmail address. The README also publishes
 `iliya@agentteams.live` as a partnership contact; receipt of mail at that address
@@ -76,18 +93,21 @@ has not been tested. A new mailbox is not a prerequisite for the selected setup.
    A materially different legal agreement still needs action-time confirmation.
    No paid trial or billing is authorized.
 2. Reuse the [existing project](https://console.cloud.google.com/home/dashboard?project=agent-teams-ai-auth)
-   under `quantjumppro@gmail.com`; do not create another project or require a
-   Cloud Identity login. Restore the original Chrome connection if needed, then
-   open the existing [Google Auth Platform configuration](https://console.cloud.google.com/auth/overview?project=agent-teams-ai-auth).
-3. Configure [Branding](https://console.cloud.google.com/auth/branding?project=agent-teams-ai-auth)
-   with the inputs above. First read back the homepage and authorized domain,
-   then upload the existing official logo and configure only the intended basic
-   identity scopes in [Data Access](https://console.cloud.google.com/auth/scopes?project=agent-teams-ai-auth).
-   Keep External audience in Testing until the intended environment and its users
+   under `quantjumppro@gmail.com` in the restored Chrome session; do not create
+   another project or require a Cloud Identity login. Open the existing
+   [Google Auth Platform configuration](https://console.cloud.google.com/auth/overview?project=agent-teams-ai-auth).
+3. Preserve the saved homepage, domain and contact fields in
+   [Branding](https://console.cloud.google.com/auth/branding?project=agent-teams-ai-auth)
+   and the three saved basic scopes in
+   [Data Access](https://console.cloud.google.com/auth/scopes?project=agent-teams-ai-auth).
+   Upload the existing official logo when its local file is available. Keep
+   External audience in Testing until the intended environment and its users
    are ready. Organization membership and OAuth brand verification are separate
    settings.
-4. Publish a truthful, public shared sign-in privacy policy on the homepage
-   domain and link it from both the homepage and Branding form. Cover actual
+4. Finalize the prepared [website draft](https://github.com/777genius/agent-teams-ai/pull/1328)
+   with the actual operating facts before publication. Publish a truthful shared
+   sign-in privacy policy on the homepage domain and link it from both the
+   homepage and Branding form. Cover actual
    Google data access, purpose, storage, sharing and removal. The existing
    project-owner contact above is available; the remaining facts are the chosen
    shared-auth hosting/processors and its actual retention/removal practice,
@@ -103,9 +123,11 @@ has not been tested. A new mailbox is not a prerequisite for the selected setup.
    record without replacing existing TXT/MX records. After DNS propagation,
    confirm ownership through Google and record the observed result. Repeat only
    for additional registrable domains actually used by the policy or callback.
-6. Use **Verify Branding**, record the actual review result and publish only
-   after readiness. Public name/logo display needs brand verification even for
-   authentication-only scopes. A created challenge is not verification success.
+6. Complete the outstanding Branding inputs, then use **Verify Branding** and
+   record the actual review result. **Publish app** is currently disabled until
+   Branding is complete; publish only after readiness. Public name/logo display
+   needs brand verification even for authentication-only scopes. A created
+   challenge is not verification success.
 
 If organization management is resumed later, first inspect the owner's existing
 `admin@agentteams.live` account and domain registration. The contact name is
