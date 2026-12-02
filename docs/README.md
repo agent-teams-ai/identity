@@ -20,3 +20,9 @@ Read the [repository instructions](../AGENTS.md) first. This index separates pro
 - [Reviews](reviews/identity-plan-review-2026-11-26.md): dated review findings and evidence; do not infer implementation completion.
 
 Place new documents by responsibility, link them from the owning route, and keep existing references stable. Do not copy plans into agent instructions, equate a proposal with a decision, or treat earlier verification as current runtime evidence.
+
+## Paradev implementation reference (2026-12-02; advisory)
+
+[Central source-pinned research dossier](https://github.com/agent-teams-ai/engineering-research/blob/bac02d07ee3bce3a0b4b2efd318ce0510c9597e7/docs/competitors/competitor-watchlist.md#paradev-targeted-source-audit-2026-12-02) (PD-04, PD-06, PD-16). Study organization, actor and permission modeling as an external implementation example. Preserve existing Identity responsibility and the owner-selected Keycloak/OpenFGA direction; tuples or tables are not end-to-end revocation or isolation evidence.
+
+Reference only: inspected source and documented claims, no executed competitor benchmark or adoption. Reconcile current owner evidence, existing contracts and counterexamples before considering a change; no new implementation is authorized by this link.
