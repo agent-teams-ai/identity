@@ -10,7 +10,10 @@ Read current exact-head evidence; earlier GitHub/GitLab results do not qualify G
 ## Actual external state
 
 - Google Cloud's displayed first-use terms were accepted in the owner's Chrome
-  session after explicit confirmation. No paid trial or billing was enabled.
+  session after explicit confirmation. The Google API Services User Data Policy
+  was also accepted under the owner's approval covering applicable API terms.
+  Do not request these completed approvals again. No paid trial or billing was
+  enabled.
 - The owner selected the existing `quantjumppro@gmail.com` account for OAuth
   setup after reporting a browser account limit when signing in to the newly
   registered `admin@agentteams.live`. The administrator registration and Cloud
@@ -19,10 +22,18 @@ Read current exact-head evidence; earlier GitHub/GitLab results do not qualify G
 - The **Agent Teams AI** project was created under the selected Gmail account,
   with **No organization** as its parent: project ID `agent-teams-ai-auth`,
   project number `338296141568`.
-- The Google Auth Platform setup form contains Agent Teams AI, External audience,
-  and `quantjumppro@gmail.com` for support and developer contact. Saving the form
-  awaits the owner's confirmation of the separate Google API Services User Data
-  Policy. The form is not yet a saved or verified OAuth brand.
+- Google Auth Platform confirmed **OAuth configuration created!** The setup
+  selected External audience; the saved Branding page shows Agent Teams AI and
+  `quantjumppro@gmail.com` for support and developer contact. The initial OAuth
+  configuration exists; brand verification has not been completed.
+- The homepage `https://agentteams.live/` and authorized domain `agentteams.live`
+  were entered and Save was submitted. Final persistence was not read back before
+  browser access stopped. Inspect the saved values before reapplying them.
+  The official logo has not been uploaded, and Console Data Access scopes have
+  not been configured. The intended scopes remain only `openid email profile`.
+- Browser continuation needs the original Chrome session with its connected
+  extension. Open this ChatGPT conversation there and resume the existing project;
+  no new Google account or organization is needed.
 - Search Console has a pending `agentteams.live` domain property and supplies
   its DNS TXT verification challenge. No DNS record was changed and Google has
   not confirmed ownership. Brand verification, publication and real Google login
@@ -34,7 +45,7 @@ Read current exact-head evidence; earlier GitHub/GitLab results do not qualify G
 - The production Keycloak issuer and realm were not established. Do not invent
   a callback hostname. The user deferred secret installation to another agent.
 
-## Verified brand inputs
+## Brand inputs and intended configuration
 
 | Field           | Value                                                                                       |
 | --------------- | ------------------------------------------------------------------------------------------- |
@@ -43,7 +54,7 @@ Read current exact-head evidence; earlier GitHub/GitLab results do not qualify G
 | Existing logo   | `https://agentteams.live/logo-192.png`                                                      |
 | Homepage domain | `agentteams.live`                                                                           |
 | Audience        | External                                                                                    |
-| Login scopes    | `openid email profile`                                                                      |
+| Intended scopes | `openid email profile`; Console configuration remains pending.                              |
 | Contact email   | `quantjumppro@gmail.com`, the existing account selected by the owner and offered by Google. |
 | Privacy policy  | A shared Identity/OAuth policy remains to be published and linked from the homepage.        |
 | Terms URL       | No dedicated published URL was found; do not fabricate one.                                 |
@@ -60,17 +71,21 @@ has not been tested. A new mailbox is not a prerequisite for the selected setup.
 
 ## Complete branding and domain verification
 
-1. Reuse the accepted Google Cloud first-use terms in the same owner session;
-   do not request that approval again. A materially different legal agreement
-   still needs action-time confirmation. No paid trial or billing is authorized.
+1. Reuse the accepted Google Cloud first-use terms and Google API Services User
+   Data Policy in the same owner session; do not request these approvals again.
+   A materially different legal agreement still needs action-time confirmation.
+   No paid trial or billing is authorized.
 2. Reuse the [existing project](https://console.cloud.google.com/home/dashboard?project=agent-teams-ai-auth)
    under `quantjumppro@gmail.com`; do not create another project or require a
-   Cloud Identity login. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview?project=agent-teams-ai-auth)
-   and finish the prepared form once the displayed policy is accepted.
+   Cloud Identity login. Restore the original Chrome connection if needed, then
+   open the existing [Google Auth Platform configuration](https://console.cloud.google.com/auth/overview?project=agent-teams-ai-auth).
 3. Configure [Branding](https://console.cloud.google.com/auth/branding?project=agent-teams-ai-auth)
-   with the verified inputs above. Keep External audience in Testing until the
-   intended environment and its users are ready. Organization membership and
-   OAuth brand verification are separate settings.
+   with the inputs above. First read back the homepage and authorized domain,
+   then upload the existing official logo and configure only the intended basic
+   identity scopes in [Data Access](https://console.cloud.google.com/auth/scopes?project=agent-teams-ai-auth).
+   Keep External audience in Testing until the intended environment and its users
+   are ready. Organization membership and OAuth brand verification are separate
+   settings.
 4. Publish a truthful, public shared sign-in privacy policy on the homepage
    domain and link it from both the homepage and Branding form. Cover actual
    Google data access, purpose, storage, sharing and removal. The existing
