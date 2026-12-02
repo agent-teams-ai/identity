@@ -304,6 +304,19 @@ are restored to disabled state before the remaining native checks. The ordinary 
 provider and GetTok suites still execute and prove their own login boundaries.
 The runner prints only coarse status and cannot publish admin access tokens.
 
+The Google case also requires a fresh, previously absent user to complete
+Keycloak's real Verify Email action with `trustEmail=false`. A bounded loopback
+SMTP fixture captures one message in memory. Before opening its signed link,
+the user remains unverified, has no provider session and receives no product
+callback. The original browser session follows that link; actual code/PKCE
+exchange and userinfo must then report the same subject and verified email.
+Replaying the code is rejected, and reopening the email cannot issue another
+callback. The test restores realm mail settings and closes its SMTP clients;
+neither an admin verified-flag write nor an upstream verified claim can satisfy
+the case. The existing native job must pass on the changed source before this
+case is qualified. This controlled-mail check does not qualify production SMTP,
+real mailbox delivery or real Google enrollment.
+
 `tools/keycloak-social-fixture.ts` supplies bounded local OAuth peers. GitHub
 uses the built-in adapter's TEST `baseUrl`/`apiUrl` settings. GitLab's adapter
 keeps its fixed GitLab.com URLs; an exact `gitlab.com:443` CONNECT peer tunnels

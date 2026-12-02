@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
+import type * as EmailFixture from "./keycloak-email-fixture.js";
 import type { BROKER_LOGIN_FLOW, provisionKeycloakBrokers } from "./provision-keycloak-brokers.js";
 import type { startGithubBrokerFixture } from "./keycloak-social-fixture.js";
 
@@ -13,12 +14,21 @@ interface NativeBrokerInput {
   readonly adminClientId: string;
   readonly adminClientSecret: string;
   readonly humanClientSecret: string;
-  readonly fixtures: Readonly<Record<Provider, Fixture>>;
+  readonly fixtures: Readonly<Record<Provider, Fixture>> & {
+    readonly email: typeof EmailFixture;
+  };
   readonly provisionBrokers: typeof provisionKeycloakBrokers;
   readonly firstBrokerLoginFlow: typeof BROKER_LOGIN_FLOW;
 }
 
 const callback = "http://127.0.0.1:18181/callback";
+
+interface BrokerAuthorization {
+  readonly callback: URL | undefined;
+  readonly verifier: string;
+  readonly status: number;
+  readonly resume: (url: URL) => Promise<BrokerAuthorization>;
+}
 
 function storeCookies(response: Response, cookies: Map<string, string>): void {
   for (const cookie of response.headers.getSetCookie()) {
@@ -40,7 +50,7 @@ async function authorizeBroker(
   issuer: URL,
   fixtures: Readonly<Record<Provider, Fixture>>,
   provider: Provider,
-) {
+): Promise<BrokerAuthorization> {
   const state = randomBytes(24).toString("base64url");
   const verifier = randomBytes(48).toString("base64url");
   const url = new URL(issuer.href + "/protocol/openid-connect/auth");
@@ -56,59 +66,65 @@ async function authorizeBroker(
     kc_idp_hint: provider,
   }).toString();
   const cookies = new Map<string, string>();
-  let next = url;
-  for (let hop = 0; hop < 12; hop += 1) {
-    if (next.origin + next.pathname === callback) {
-      assert.equal(next.searchParams.get("state"), state);
-      return { callback: next, verifier, status: 302 };
+  const resume = async (start: URL): Promise<BrokerAuthorization> => {
+    let next = start;
+    for (let hop = 0; hop < 12; hop += 1) {
+      if (next.origin + next.pathname === callback) {
+        assert.ok(
+          next.searchParams.get("state") === state,
+          "Callback state matches its transaction",
+        );
+        return { callback: next, verifier, status: 302, resume };
+      }
+      const fixture = fixtures[provider];
+      const isUpstreamAuthorization =
+        (provider === "gitlab" &&
+          next.origin === "https://gitlab.com" &&
+          next.pathname === "/oauth/authorize") ||
+        (provider === "google" &&
+          next.origin === "https://accounts.google.com" &&
+          next.pathname === "/o/oauth2/v2/auth");
+      assert.ok(
+        next.origin === issuer.origin || next.origin === fixture.origin || isUpstreamAuthorization,
+      );
+      const target = isUpstreamAuthorization
+        ? fixture.origin + next.pathname + next.search
+        : next.href;
+      const response = await fetch(target, {
+        redirect: "manual",
+        signal: AbortSignal.timeout(10_000),
+        headers:
+          next.origin === issuer.origin && cookies.size > 0
+            ? { cookie: [...cookies].map(([key, value]) => key + "=" + value).join("; ") }
+            : {},
+      });
+      if (next.origin === issuer.origin) {
+        storeCookies(response, cookies);
+      }
+      const location = response.headers.get("location");
+      await response.body?.cancel();
+      if ((response.status === 302 || response.status === 303) && location !== null) {
+        next = new URL(location, next);
+      } else {
+        return { callback: undefined, verifier, status: response.status, resume };
+      }
     }
-    const fixture = fixtures[provider];
-    const isUpstreamAuthorization =
-      (provider === "gitlab" &&
-        next.origin === "https://gitlab.com" &&
-        next.pathname === "/oauth/authorize") ||
-      (provider === "google" &&
-        next.origin === "https://accounts.google.com" &&
-        next.pathname === "/o/oauth2/v2/auth");
-    assert.ok(
-      next.origin === issuer.origin || next.origin === fixture.origin || isUpstreamAuthorization,
-    );
-    const target = isUpstreamAuthorization
-      ? fixture.origin + next.pathname + next.search
-      : next.href;
-    const response = await fetch(target, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(10_000),
-      headers:
-        next.origin === issuer.origin && cookies.size > 0
-          ? { cookie: [...cookies].map(([key, value]) => key + "=" + value).join("; ") }
-          : {},
-    });
-    if (next.origin === issuer.origin) {
-      storeCookies(response, cookies);
-    }
-    const location = response.headers.get("location");
-    await response.body?.cancel();
-    if ((response.status === 302 || response.status === 303) && location !== null) {
-      next = new URL(location, next);
-    } else {
-      return { callback: undefined, verifier, status: response.status };
-    }
-  }
-  throw new Error("TEST social authorization exceeded its redirect bound");
+    throw new Error("TEST social authorization exceeded its redirect bound");
+  };
+  return resume(url);
 }
 
-async function subject(
+async function exchangeCode(
   issuer: URL,
   humanClientSecret: string,
-  authorization: Awaited<ReturnType<typeof authorizeBroker>>,
-): Promise<string> {
+  authorization: BrokerAuthorization,
+): Promise<Response> {
   const code = authorization.callback?.searchParams.get("code");
   assert.ok(
     typeof code === "string" && code.length > 0,
     "Native broker login reaches the exact product callback with a code",
   );
-  const response = await fetch(issuer.href + "/protocol/openid-connect/token", {
+  return fetch(issuer.href + "/protocol/openid-connect/token", {
     method: "POST",
     redirect: "error",
     signal: AbortSignal.timeout(10_000),
@@ -124,6 +140,15 @@ async function subject(
       code_verifier: authorization.verifier,
     }),
   });
+}
+
+async function subject(
+  issuer: URL,
+  humanClientSecret: string,
+  authorization: BrokerAuthorization,
+  verifiedEmail?: string,
+): Promise<string> {
+  const response = await exchangeCode(issuer, humanClientSecret, authorization);
   assert.equal(response.status, 200, "Native product code/PKCE exchange succeeds");
   const grant: unknown = await response.json();
   assert.ok(record(grant) && typeof grant.access_token === "string");
@@ -135,6 +160,10 @@ async function subject(
   assert.equal(userinfo.status, 200);
   const user: unknown = await userinfo.json();
   assert.ok(record(user) && typeof user.sub === "string" && user.sub.length > 0);
+  if (verifiedEmail !== undefined) {
+    assert.equal(user.email, verifiedEmail);
+    assert.equal(user.email_verified, true, "Actual Keycloak userinfo reports verified email");
+  }
   return user.sub;
 }
 
@@ -158,6 +187,73 @@ async function bootstrapAdminToken(input: NativeBrokerInput, issuer: URL): Promi
 
 type TestAdmin = (path: string, method?: string, body?: unknown) => Promise<unknown>;
 
+async function qualifyFreshEmail(input: NativeBrokerInput, issuer: URL, admin: TestAdmin) {
+  const realm = await admin("");
+  assert.ok(record(realm) && typeof realm.verifyEmail === "boolean");
+  const email = "google-verify-email@example.test";
+  const mail = await input.fixtures.email.startKeycloakEmailFixture(email);
+  try {
+    await admin("", "PUT", {
+      verifyEmail: true,
+      smtpServer: {
+        host: "127.0.0.1",
+        port: String(mail.port),
+        from: "identity-test@example.test",
+        auth: "false",
+        starttls: "false",
+        ssl: "false",
+      },
+    });
+    const path = "/users?email=" + encodeURIComponent(email) + "&exact=true";
+    assert.deepEqual(await admin(path), [], "This is a fresh upstream enrollment");
+    input.fixtures.google.setIdentity({
+      id: 53003,
+      login: "google-verify-email",
+      name: "Verify Email",
+      email,
+    });
+    const pending = await authorizeBroker(issuer, input.fixtures, "google");
+    assert.ok(pending.callback === undefined, "Unverified enrollment cannot reach the product");
+    assert.equal(pending.status, 200, "Keycloak presents its required action");
+    const users = await admin(path);
+    assert.ok(Array.isArray(users) && users.length === 1);
+    const user: unknown = users[0];
+    assert.ok(record(user) && typeof user.id === "string");
+    assert.equal(user.emailVerified, false, "Upstream verified email is not trusted");
+    assert.ok(Array.isArray(user.requiredActions) && user.requiredActions.includes("VERIFY_EMAIL"));
+    assert.deepEqual(await admin("/users/" + user.id + "/sessions"), []);
+
+    // Keep the signed action URL in memory; never print it in the witness.
+    const link = input.fixtures.email.keycloakVerificationLink(mail.message(), issuer);
+    const verified = await pending.resume(link);
+    assert.equal(
+      await subject(issuer, input.humanClientSecret, verified, email),
+      user.id,
+      "Verification preserves the new realm subject",
+    );
+    const stored = await admin("/users/" + user.id);
+    assert.ok(record(stored));
+    assert.equal(stored.emailVerified, true, "Only the real mail action verifies the account");
+    const reusedCode = await exchangeCode(issuer, input.humanClientSecret, verified);
+    assert.equal(reusedCode.status, 400, "The product authorization code is one-use");
+    const rejected: unknown = await reusedCode.json();
+    assert.ok(record(rejected) && rejected.error === "invalid_grant");
+    const reusedLink = await pending.resume(link);
+    assert.ok(reusedLink.callback === undefined, "Reopening the email cannot issue a new code");
+    assert.ok(reusedLink.status === 200 || reusedLink.status === 400);
+    return { blockedBeforeVerification: true, verifiedSameSubject: true, replayBlocked: true };
+  } finally {
+    try {
+      await admin("", "PUT", {
+        verifyEmail: realm.verifyEmail,
+        smtpServer: realm.smtpServer ?? {},
+      });
+    } finally {
+      await mail.close();
+    }
+  }
+}
+
 async function qualifyBrokerLogin(
   input: NativeBrokerInput,
   issuer: URL,
@@ -167,6 +263,7 @@ async function qualifyBrokerLogin(
   const fixture = input.fixtures[provider];
   const stored = await admin("/identity-provider/instances/" + provider);
   assert.ok(record(stored) && record(stored.config));
+  assert.equal(stored.trustEmail, false);
   const active = {
     ...stored,
     enabled: true,
@@ -249,12 +346,15 @@ async function qualifyBrokerLogin(
       );
       assert.deepEqual(await admin("/users/" + first + "/federated-identity"), bindings);
     }
+    const freshEmail =
+      provider === "google" ? await qualifyFreshEmail(input, issuer, admin) : undefined;
     return {
       firstLogin: true,
       repeatSubject: true,
       emailConflict: true,
       cancellation: true,
       ...(provider === "google" ? { signatureValidation: true } : {}),
+      ...(freshEmail === undefined ? {} : { freshEmail }),
     };
   } finally {
     await admin("/identity-provider/instances/" + provider, "PUT", {

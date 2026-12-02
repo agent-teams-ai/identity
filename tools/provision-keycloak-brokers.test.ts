@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { connect } from "node:net";
 import { test } from "node:test";
+import { inspect } from "node:util";
+import { keycloakVerificationLink, startKeycloakEmailFixture } from "./keycloak-email-fixture.js";
 import { brokerLoginFlow, provisionKeycloakBrokers } from "./provision-keycloak-brokers.js";
 import type { BrokerProvisioning } from "./provision-keycloak-brokers.js";
 
@@ -25,6 +28,115 @@ interface BrokerRecord {
   readonly firstBrokerLoginFlowAlias: string;
   readonly config: Readonly<Record<string, string>>;
 }
+
+async function smtpConversation(port: number, chunks: readonly string[]): Promise<string> {
+  const socket = connect(port, "127.0.0.1");
+  socket.setTimeout(5_000, () => {
+    socket.destroy(new Error("TEST SMTP conversation timed out"));
+  });
+  socket.once("connect", () => {
+    for (const chunk of chunks) {
+      socket.write(chunk);
+    }
+  });
+  const responses: Uint8Array[] = [];
+  for await (const chunk of socket) {
+    const value: unknown = chunk;
+    assert.ok(value instanceof Uint8Array);
+    responses.push(value);
+  }
+  return Buffer.concat(responses).toString("utf8");
+}
+
+void test("Keycloak TEST mail capture accepts one bounded local envelope", async (t) => {
+  const mail = await startKeycloakEmailFixture("verify-email@example.test");
+  t.after(mail.close);
+  const response = await smtpConversation(mail.port, [
+    "EHLO localhost\r",
+    "\nMAIL FROM:<identity-test@example.test>\r\nRCPT TO:<verify-email@example.test>\r\nDATA\r\n",
+    "Subject: Verify email\r\n\r\n..dot-stuffed\r\n",
+    ".\r\nMAIL FROM:<identity-test@example.test>\r\nRCPT TO:<verify-email@example.test>\r\nDATA\r\nQUIT\r\n",
+  ]);
+  assert.equal(mail.message(), "Subject: Verify email\r\n\r\n.dot-stuffed");
+  assert.equal(response.match(/250 Message accepted/gu)?.length, 1);
+  assert.match(response, /550 Outside the single-message TEST envelope/u);
+  await mail.close();
+  assert.throws(mail.message, /delivered one verification message/u);
+});
+
+void test("Keycloak TEST mail capture rejects other recipients and closes partial clients", async () => {
+  const mail = await startKeycloakEmailFixture("verify-email@example.test");
+  try {
+    const response = await smtpConversation(mail.port, [
+      "EHLO localhost\r\nMAIL FROM:<identity-test@example.test>\r\nRCPT TO:<other@example.test>\r\nDATA\r\nQUIT\r\n",
+    ]);
+    assert.doesNotMatch(response, /354 /u);
+    assert.throws(mail.message, /delivered one verification message/u);
+    await smtpConversation(mail.port, ["x".repeat(65_537)]);
+    assert.throws(mail.message, /delivered one verification message/u);
+    const pending = connect(mail.port, "127.0.0.1");
+    await new Promise<void>((resolve, reject) => {
+      pending.once("error", reject);
+      pending.once("data", () => {
+        pending.write("EHLO unfinished");
+        resolve();
+      });
+    });
+    const closed = new Promise<void>((resolve) => {
+      pending.once("close", resolve);
+    });
+    await mail.close();
+    await closed;
+    assert.equal(pending.destroyed, true);
+  } finally {
+    await mail.close();
+  }
+});
+
+void test("Keycloak verification link keeps signed query bytes across MIME encodings", () => {
+  const issuer = new URL("http://127.0.0.1:18080/realms/identity-test");
+  const link =
+    issuer.href + "/login-actions/action-token?key=abcdef&client_id=gettok-test-bff&tab_id=abcdef";
+  for (const encoding of ["7bit", "quoted-printable", "base64"]) {
+    const body =
+      encoding === "quoted-printable"
+        ? link.replaceAll("=", "=3D").replace("&client_id", "=\r\n&client_id")
+        : encoding === "base64"
+          ? Buffer.from(link).toString("base64")
+          : link;
+    const message =
+      "Content-Type: multipart/alternative; boundary=fixture\r\n\r\n--fixture\r\n" +
+      "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: " +
+      encoding +
+      "\r\n\r\n" +
+      body +
+      "\r\n--fixture--\r\n";
+    assert.equal(keycloakVerificationLink(message, issuer).href, link);
+    assert.throws(() =>
+      keycloakVerificationLink(message, new URL("http://127.0.0.1:18081/realms/identity-test")),
+    );
+  }
+});
+
+void test("rejected Keycloak mail links cannot disclose URL credentials or fragments", () => {
+  const issuer = new URL("http://127.0.0.1:18080/realms/identity-test");
+  const link =
+    issuer.href +
+    "/login-actions/action-token?key=test-action&client_id=gettok-test-bff&tab_id=test-tab";
+  for (const invalid of [
+    link.replace("127.0.0.1", "private-user-marker:private-password-marker@127.0.0.1"),
+    link + "#private-fragment-marker",
+  ]) {
+    assert.throws(
+      () => keycloakVerificationLink("Content-Type: text/plain\r\n\r\n" + invalid, issuer),
+      (error: unknown) => {
+        assert.ok(error instanceof Error);
+        assert.doesNotMatch(inspect(error), /private-(?:user|password|fragment)-marker/u);
+        return true;
+      },
+    );
+  }
+});
 
 const restExecution = (
   value: unknown,

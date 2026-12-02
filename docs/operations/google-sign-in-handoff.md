@@ -190,8 +190,12 @@ Google alias needs operator reconciliation rather than silent overwrite.
 GetTok's strict registration also requires a verified central email. Preserve
 `trustEmail=false`: configure the deployed Keycloak mail transport and its
 appropriate Verify Email required action, then qualify a fresh real registration
-whose issued identity reports `email_verified=true`. The current fixture realm
-does not configure SMTP or prove mailbox verification. The joint GitHub/Google
+whose issued identity reports `email_verified=true`. The native Google broker
+case now requires a fresh user to complete the real Keycloak action through a
+bounded local SMTP fixture, with no callback before verification and the same
+verified subject afterward. Its changed-source native job must pass before
+qualification; this does not prove production transport or real mailbox delivery.
+The joint GitHub/Google
 fixture explicitly starts with an existing verified authority account and empty
 product databases; it proves cross-product registration and SSO, not mailbox
 verification or first-ever upstream enrollment. Do not manually flip a verified
