@@ -5,6 +5,29 @@ fixture. Its credentials come from environment substitution; it contains only
 the synthetic `fixture-person` and `fixture-gettok` accounts. Never import it into a real identity
 realm or replace production secrets with these fixtures.
 
+## User profile policy
+
+`user-profile.json` is the complete environment-independent profile configuration.
+Personal `firstName` and `lastName` are optional metadata. Email remains required
+for users; existing validators, field permissions and metadata groups remain in
+place. A Google account without a family name therefore reaches central email
+verification without inventing a surname.
+
+Apply this full JSON through the private Admin API's realm `users/profile`
+endpoint. The native profile PUT returns HTTP 200 with the complete stored
+configuration; require full response and GET readback equality. Inspect existing
+configuration and review any unrelated delta before updating an existing realm.
+Removing `required` makes a name optional; `required: {}` means always required
+in the pinned Keycloak implementation. This config update requires no Identity
+API image rebuild and changes no broker, client, no-link or email-verification
+policy.
+
+The native broker qualification installs this same file before enrollment and
+uses a fresh Google identity without `family_name`. It still requires the real
+central Verify Email action and rejects a product callback before verification.
+The profile policy can be installed independently of the disposable realm; never
+import the TEST realm or fixture accounts into production.
+
 ## Pinned provider
 
 The tested source target is Keycloak **26.8.2**, tag commit

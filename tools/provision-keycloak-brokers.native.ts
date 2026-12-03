@@ -1,8 +1,22 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import type * as EmailFixture from "./keycloak-email-fixture.js";
 import type { BROKER_LOGIN_FLOW, provisionKeycloakBrokers } from "./provision-keycloak-brokers.js";
 import type { startGithubBrokerFixture } from "./keycloak-social-fixture.js";
+
+/**
+ * provision-keycloak-brokers.native.ts qualifies built-in social brokers against
+ * the actual disposable Keycloak provider and controlled OAuth peers. The fixed
+ * no-link flow must preserve unique local ownership while requiring independent
+ * central email verification before the product receives an authorization code.
+ *
+ * The source-owned user profile treats personal names as optional metadata.
+ * Qualification installs that complete policy before broker enrollment, then uses
+ * a Google identity without a family name to prove that validation reaches the
+ * real verification-mail action instead of requiring fabricated personal data.
+ * Tokens and signed mail links stay inside the disposable qualification process.
+ */
 
 type Fixture = Awaited<ReturnType<typeof startGithubBrokerFixture>>;
 type Provider = "github" | "gitlab" | "google";
@@ -187,6 +201,14 @@ async function bootstrapAdminToken(input: NativeBrokerInput, issuer: URL): Promi
 
 type TestAdmin = (path: string, method?: string, body?: unknown) => Promise<unknown>;
 
+/**
+ * qualifyFreshEmail proves that a new Google account without a family name must
+ * complete the actual central verification-mail action before product admission.
+ * The caller supplies the running disposable provider, isolated mail peer and
+ * source-owned optional-name profile. A blocked pre-verification callback,
+ * unchanged subject and rejected replay establish the sequence; existing realm
+ * mail settings are restored and the mail peer closes after every outcome.
+ */
 async function qualifyFreshEmail(input: NativeBrokerInput, issuer: URL, admin: TestAdmin) {
   const realm = await admin("");
   assert.ok(record(realm) && typeof realm.verifyEmail === "boolean");
@@ -209,7 +231,7 @@ async function qualifyFreshEmail(input: NativeBrokerInput, issuer: URL, admin: T
     input.fixtures.google.setIdentity({
       id: 53003,
       login: "google-verify-email",
-      name: "Verify Email",
+      name: "VerifyEmail",
       email,
     });
     const pending = await authorizeBroker(issuer, input.fixtures, "google");
@@ -220,6 +242,10 @@ async function qualifyFreshEmail(input: NativeBrokerInput, issuer: URL, admin: T
     const user: unknown = users[0];
     assert.ok(record(user) && typeof user.id === "string");
     assert.equal(user.emailVerified, false, "Upstream verified email is not trusted");
+    assert.ok(
+      user.lastName === undefined || user.lastName === "",
+      "Google enrollment without a family name does not fabricate one",
+    );
     assert.ok(Array.isArray(user.requiredActions) && user.requiredActions.includes("VERIFY_EMAIL"));
     assert.deepEqual(await admin("/users/" + user.id + "/sessions"), []);
 
@@ -368,7 +394,15 @@ async function qualifyBrokerLogin(
   }
 }
 
-/** Called by the owned launcher after its TEST peers and Keycloak are running. */
+/**
+ * qualifyKeycloakBrokers installs the source-owned profile and qualifies every
+ * supported broker through its actual pinned native implementation. The owning
+ * launcher must already have started isolated TEST peers and Keycloak; this
+ * routine accepts only that fixed local realm. Full profile response and readback
+ * equality precede enrollment, while existing disabled provisioning, unique-owner
+ * rejection, signature validation and central-mail verification remain mandatory
+ * observations rather than configuration-only success claims.
+ */
 export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<void> {
   const issuer = new URL(input.issuer);
   assert.equal(issuer.origin, "http://127.0.0.1:18080", "Disposable local Keycloak only");
@@ -384,15 +418,22 @@ export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<
     });
     assert.equal(
       response.status,
-      method === "GET" ? 200 : 204,
+      // The native user-profile PUT returns the complete configuration with 200;
+      // ordinary realm and provider updates return 204 without a JSON body.
+      method === "GET" || path === "/users/profile" ? 200 : 204,
       "Actual TEST admin operation succeeds",
     );
-    if (method === "GET") {
+    if (method === "GET" || path === "/users/profile") {
       return response.json();
     }
     await response.body?.cancel();
     return undefined;
   };
+  const userProfile: unknown = JSON.parse(
+    await readFile("deploy/keycloak/user-profile.json", "utf8"),
+  );
+  assert.deepEqual(await admin("/users/profile", "PUT", userProfile), userProfile);
+  assert.deepEqual(await admin("/users/profile"), userProfile);
   const provision = {
     adminBaseUrl: issuer.origin,
     realm: "identity-test",
