@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { connect } from "node:net";
 import { test } from "node:test";
@@ -6,6 +7,13 @@ import { inspect } from "node:util";
 import { keycloakVerificationLink, startKeycloakEmailFixture } from "./keycloak-email-fixture.js";
 import { brokerLoginFlow, provisionKeycloakBrokers } from "./provision-keycloak-brokers.js";
 import type { BrokerProvisioning } from "./provision-keycloak-brokers.js";
+
+/**
+ * provision-keycloak-brokers.test.ts checks broker configuration, local OAuth mail
+ * custody and the source-owned user-profile policy. Disposable servers inspect
+ * actual requests, so disabled creation, no-link flow shape and rejection before
+ * unsafe network effects remain observable at the existing provisioning seam.
+ */
 
 const options = (adminBaseUrl: string): BrokerProvisioning => ({
   adminBaseUrl,
@@ -413,4 +421,40 @@ void test("partial broker creation remains disabled and needs manual reconciliat
   await assert.rejects(provisionKeycloakBrokers(options(server.base)), /created disabled: github/);
   assert.equal(server.created.length, 1);
   assert.equal(server.created[0]?.enabled, false);
+});
+
+// A provider may omit personal name parts. The policy must accept that metadata
+// while retaining required email and all existing validation and edit permissions.
+void test("Keycloak personal names are optional while email remains required", async () => {
+  const value: unknown = JSON.parse(await readFile("deploy/keycloak/user-profile.json", "utf8"));
+  assert.ok(typeof value === "object" && value !== null && "attributes" in value);
+  assert.ok(Array.isArray(value.attributes));
+  for (const name of ["firstName", "lastName", "email"]) {
+    const found: unknown = value.attributes.find(
+      (attribute: unknown) =>
+        typeof attribute === "object" &&
+        attribute !== null &&
+        "name" in attribute &&
+        attribute.name === name,
+    );
+    assert.ok(typeof found === "object" && found !== null);
+    if (name === "email") {
+      assert.ok("required" in found);
+      assert.deepEqual(found.required, { roles: ["user"] });
+    } else {
+      assert.equal(
+        "required" in found,
+        false,
+        "Absent names are metadata, not an enrollment prerequisite",
+      );
+    }
+    assert.ok("validations" in found && "permissions" in found);
+    assert.deepEqual(found.permissions, { edit: ["admin", "user"], view: ["admin", "user"] });
+    assert.deepEqual(
+      found.validations,
+      name === "email"
+        ? { email: {}, length: { max: 255 } }
+        : { length: { max: 255 }, "person-name-prohibited-characters": {} },
+    );
+  }
 });

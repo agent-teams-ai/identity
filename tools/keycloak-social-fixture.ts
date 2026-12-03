@@ -11,7 +11,21 @@ import { join } from "node:path";
 import type { Duplex } from "node:stream";
 import { promisify } from "node:util";
 
+/**
+ * keycloak-social-fixture.ts serves bounded local OAuth peers for native built-in
+ * broker qualification. Production Keycloak provider implementations own OAuth
+ * and identity parsing; these peers supply disposable upstream responses and
+ * never forward a request to an external account or service.
+ *
+ * Each authorization captures its selected synthetic identity before issuing a
+ * one-use code and bounded token. Provider-specific response shapes preserve the
+ * distinctions exercised by qualification, including omitted optional Google
+ * family-name metadata, verified upstream email that central policy must still
+ * verify independently, and deliberately invalid signatures checked by Keycloak.
+ */
+
 type FixtureProvider = "github" | "gitlab" | "google";
+
 const peerRoutes = {
   github: {
     authorization: "/login/oauth/authorize",
@@ -235,6 +249,14 @@ async function exchangePeerCode(
   });
 }
 
+/**
+ * servePeerProfile returns the authenticated synthetic identity in the selected
+ * provider's native userinfo shape, or refuses an unknown fixture token. Google
+ * exposes a family name only when the fixture supplies a second name part;
+ * a one-part name must reproduce an absent optional claim instead of inventing
+ * another value. GitHub email discovery and GitLab's existing profile fields
+ * remain separate provider responses under their unchanged fixture routes.
+ */
 function servePeerProfile(
   peer: BrokerPeer,
   request: IncomingMessage,
@@ -266,7 +288,9 @@ function servePeerProfile(
               sub: String(profile.id),
               name: profile.name,
               given_name: profile.name.split(" ")[0],
-              family_name: profile.name.split(" ").slice(1).join(" "),
+              ...(profile.name.includes(" ")
+                ? { family_name: profile.name.split(" ").slice(1).join(" ") }
+                : {}),
               email: profile.email,
               email_verified: true,
             },
