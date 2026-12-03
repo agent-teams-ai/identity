@@ -407,9 +407,12 @@ proof, native confirmation cancel without a link, explicit GitHub confirmation,
 unchanged subject with both bindings, exact token role/audience ceiling and 403
 for native unlink/credential deletion.
 
-For controlled Google, the harness follows the peer's actual validated callback
-once in that same browser context after an inert upstream document; Keycloak's
-provider exchange and the bundled SDK grant remain real. This does not qualify
+For controlled Google, the native broker GET retains its browser-context cookies
+and its exact Google redirect becomes a separate owned-page navigation, because
+Chromium routing covers the initial request rather than redirect hops. The harness
+then follows the peer's actual validated callback once in that same context after
+an inert upstream document; Keycloak's provider exchange and bundled SDK grant
+remain real. This does not qualify
 real Google's redirect delivery. The bundled SDK and pinned upstream source
 own state/nonce/S256 behavior; this fixture does not claim a new adversarial
 protocol matrix. Browser failure output contains bounded phases, status codes,

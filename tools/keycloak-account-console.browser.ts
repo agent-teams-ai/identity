@@ -220,19 +220,39 @@ function observeNativeFacts(page: Page, issuer: URL) {
  * its native AIA callback status without retaining signed authorization URLs.
  * The caller owns the browser and must join its shutdown after every outcome.
  *
+ * Chromium routes the initial request rather than its redirect hops. The native
+ * broker GET therefore uses the shared browser request context, retaining its
+ * response cookies before following its exact Google Location as a new navigation.
  * Google authorization alone reaches the existing controlled peer. Its validated
- * callback is followed once in this same browser context after an inert upstream
- * document, separating the artificial Google-origin redirect transport from the
- * native authentication boundary. Keycloak still performs the actual provider
- * token, signing-key and identity exchanges, and the bundled SDK owns its grant.
+ * callback is followed once in this same context after an inert upstream document.
+ * Keycloak performs the actual provider token, signing-key and identity exchanges,
+ * and the bundled SDK owns its grant.
  * The returned status reader observes committed top-level native callbacks,
  * while clearing it separates cancellation from the next confirmed transaction.
  */
 async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
   const context = await browser.newContext({ locale: "en-US" });
+  let googleAuthorization: URL | undefined;
   let googleCallback: URL | undefined;
   let googleTransport = "unobserved";
   let googleContinuation = "unobserved";
+  // Chromium routing handles the initial request, not its redirect hops; preserve the native broker response's shared cookies and follow its exact Google Location as a separate navigation.
+  await context.route(issuer.href + "/broker/google/login**", async (route) => {
+    const response = await route.fetch({ maxRedirects: 0 });
+    assert.equal(response.status(), 302);
+    const location = response.headers()["location"];
+    assert.ok(location !== undefined && googleAuthorization === undefined);
+    const authorization = new URL(location);
+    assert.equal(authorization.origin, "https://accounts.google.com");
+    assert.equal(authorization.pathname, "/o/oauth2/v2/auth");
+    googleAuthorization = authorization;
+    await route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      headers: { "cache-control": "no-store" },
+      body: "<!doctype html><title>Controlled OAuth transport</title>",
+    });
+  });
   await context.route("https://accounts.google.com/o/oauth2/v2/auth**", async (route) => {
     googleTransport = "intercepted";
     const original = new URL(route.request().url());
@@ -301,8 +321,12 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
     observations: () => ({ ...facts(), googleTransport, googleContinuation }),
     followGoogleCallback: async () => {
       googleContinuation = "awaiting-document";
-      // A click can finish before the asynchronous route fetch; wait for its inert document to load before consuming the native callback.
-      await page.waitForURL("https://accounts.google.com/o/oauth2/v2/auth**");
+      // The native broker hop completes before consuming its Google authorization URL; the peer's callback then remains bound to this browser's existing storage.
+      await page.waitForURL(issuer.href + "/broker/google/login**");
+      assert.ok(googleAuthorization !== undefined);
+      const authorization = googleAuthorization;
+      googleAuthorization = undefined;
+      await page.goto(authorization.href);
       assert.ok(googleCallback !== undefined, "Controlled Google issued its native callback");
       const callback = googleCallback;
       // Consume the harness continuation before navigation; a failed browser response must not automatically replay an upstream one-use authorization code.
