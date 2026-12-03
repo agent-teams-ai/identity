@@ -293,6 +293,8 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
     },
     observations: observeNativeFacts(page, issuer),
     followGoogleCallback: async () => {
+      // A click can finish before the asynchronous route fetch; wait for its inert document to load before consuming the native callback.
+      await page.waitForURL("https://accounts.google.com/o/oauth2/v2/auth**");
       assert.ok(googleCallback !== undefined, "Controlled Google issued its native callback");
       const callback = googleCallback;
       // Consume the harness continuation before navigation; a failed browser response must not automatically replay an upstream one-use authorization code.
