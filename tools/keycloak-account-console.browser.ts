@@ -391,7 +391,8 @@ async function rejectProtectedMutation(issuer: URL, token: string): Promise<void
     const denied: Response = await fetch(issuer.href + "/account" + path, {
       method: "DELETE",
       redirect: "error",
-      headers: { authorization: "Bearer " + token },
+      // AccountLoader selects its REST resource only for explicit JSON negotiation; the default wildcard Accept selects the HTML console instead.
+      headers: { authorization: "Bearer " + token, accept: "application/json" },
       signal: AbortSignal.timeout(10_000),
     });
     assert.equal(denied.status, 403, "Narrow console bearer cannot unlink or delete credentials");
