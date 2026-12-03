@@ -231,7 +231,10 @@ function observeNativeFacts(page: Page, issuer: URL) {
 async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
   const context = await browser.newContext({ locale: "en-US" });
   let googleCallback: URL | undefined;
+  let googleTransport = "unobserved";
+  let googleContinuation = "unobserved";
   await context.route("https://accounts.google.com/o/oauth2/v2/auth**", async (route) => {
+    googleTransport = "intercepted";
     const original = new URL(route.request().url());
     assert.equal(original.origin, "https://accounts.google.com");
     assert.equal(original.pathname, "/o/oauth2/v2/auth");
@@ -243,6 +246,7 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
       url: google.origin + original.pathname + original.search,
       maxRedirects: 0,
     });
+    googleTransport = "peer-response";
     assert.equal(
       response.status(),
       302,
@@ -258,6 +262,7 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
     );
     assert.ok(googleCallback === undefined, "One controlled Google callback is pending");
     googleCallback = callback;
+    googleTransport = "validated-callback";
     // Keep the artificial upstream document inert; the caller follows this peer-issued callback once in the same browser context, without changing its opaque proof.
     await route.fulfill({
       status: 200,
@@ -265,6 +270,7 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
       headers: { "cache-control": "no-store" },
       body: "<!doctype html><title>Controlled OAuth peer</title>",
     });
+    googleTransport = "inert-fulfilled";
   });
   const page = await context.newPage();
   // Bound each UI action within the native qualification deadline so a stalled document cannot hide its failure phase.
@@ -285,21 +291,25 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
       }
     }
   });
+  const facts = observeNativeFacts(page, issuer);
   return {
     page,
     actionStatus: () => actionStatus,
     clearAction: () => {
       actionStatus = undefined;
     },
-    observations: observeNativeFacts(page, issuer),
+    observations: () => ({ ...facts(), googleTransport, googleContinuation }),
     followGoogleCallback: async () => {
+      googleContinuation = "awaiting-document";
       // A click can finish before the asynchronous route fetch; wait for its inert document to load before consuming the native callback.
       await page.waitForURL("https://accounts.google.com/o/oauth2/v2/auth**");
       assert.ok(googleCallback !== undefined, "Controlled Google issued its native callback");
       const callback = googleCallback;
       // Consume the harness continuation before navigation; a failed browser response must not automatically replay an upstream one-use authorization code.
       googleCallback = undefined;
+      googleContinuation = "following-callback";
       await page.goto(callback.href);
+      googleContinuation = "callback-loaded";
     },
   };
 }
