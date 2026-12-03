@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { chromium, type Browser, type Page, type Response as PlaywrightResponse } from "playwright";
 import type { RealmAdmin } from "./keycloak-account-console-profile.js";
 import type { startGithubBrokerFixture } from "./keycloak-social-fixture.js";
 
 /**
  * keycloak-account-console.browser.ts exercises the shipped Account Console and
- * bundled keycloak-js SDK through the consumer's existing pinned Playwright.
+ * bundled keycloak-js SDK through a declared Playwright SDK matching the
+ * consumer's exact pin and already installed Chromium distribution.
  * A fresh browser authenticates the previously mail-verified Google owner,
  * cancels one native linking confirmation, then confirms controlled GitHub proof.
  * Administrative calls observe bindings; native AIA owns federation mutations.
@@ -23,75 +24,17 @@ import type { startGithubBrokerFixture } from "./keycloak-social-fixture.js";
 /** Fixture represents the existing controlled provider's public qualification seam. */
 type Fixture = Awaited<ReturnType<typeof startGithubBrokerFixture>>;
 
-/** NativeLocator describes existing Playwright methods used on shipped native controls. */
-interface NativeLocator {
-  readonly click: () => Promise<void>; // Click the actual rendered native control through the existing SDK.
-  readonly waitFor: (options: { state: "visible" }) => Promise<void>; // Require the shipped native element to become visibly rendered.
-}
-
-/** NativeResponse describes the existing browser's private native network response. */
-interface NativeResponse {
-  readonly url: () => string; // Return the observed native request destination without logging its value.
-  readonly status: () => number; // Return the actual native response status for explicit qualification assertions.
-  readonly json: () => Promise<unknown>; // Parse the private native response before field-specific boundary validation.
-}
-
-/** NativeFrame exposes the existing browser's committed document navigation observation. */
-interface NativeFrame {
-  readonly url: () => string; // Return committed document location for in-memory action outcome inspection.
-}
-
-/** NativePage describes the existing browser SDK subset needed for qualification. */
-interface NativePage {
-  readonly mainFrame: () => NativeFrame; // Identify the top-level document that receives the native AIA callback.
-  readonly on: (event: "framenavigated", listener: (frame: NativeFrame) => void) => void; // Observe committed native callbacks without retaining their signed query values.
-  readonly goto: (url: string) => Promise<NativeResponse | null>; // Navigate real documents through redirects to the shipped native interface.
-  readonly locator: (selector: string) => NativeLocator; // Select the shipped native control using its source-owned stable identifier.
-  readonly getByRole: (role: string, options: { name: string; exact: boolean }) => NativeLocator; // Select rendered native navigation by its accessible role and name.
-  readonly waitForResponse: (
-    predicate: (response: NativeResponse) => boolean,
-  ) => Promise<NativeResponse>; // Observe the actual bundled SDK exchange through the existing browser.
-  readonly setDefaultTimeout: (milliseconds: number) => void; // Bound individual browser actions without altering native token freshness policy.
-}
-
-/** NativeRoute describes existing request interception for controlled Google authorization. */
-interface NativeRoute {
-  readonly request: () => { readonly url: () => string }; // Read the original browser authorization destination before exact peer matching.
-  readonly fetch: (options: { url: string; maxRedirects: number }) => Promise<NativeResponse>; // Request the local controlled peer without following its native callback redirect.
-  readonly fulfill: (options: { response: NativeResponse }) => Promise<void>; // Return the controlled peer response through the actual browser navigation.
-}
-
-/** NativeBrowser owns the existing Playwright process and isolated browser context. */
-interface NativeBrowser {
-  readonly newContext: (options: { locale: string }) => Promise<{
-    readonly newPage: () => Promise<NativePage>; // Open an isolated document within the owned native browser context.
-    readonly route: (
-      pattern: string,
-      handler: (route: NativeRoute) => Promise<void>,
-    ) => Promise<void>; // Map only exact controlled authorization requests through the existing SDK.
-  }>;
-  readonly close: () => Promise<void>; // Join the owned browser shutdown before native fixture cleanup continues.
-}
-
-/** NativeChromium describes the consumer runtime's existing pinned browser launcher. */
-interface NativeChromium {
-  readonly launch: (options: {
-    headless: boolean;
-    executablePath?: string;
-  }) => Promise<NativeBrowser>; // Start the installed native browser process owned by this qualification.
-}
-
 /** object validates a JSON object before inspecting native response claims. */
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
- * consumerChromium loads the same pinned Playwright bytes as the GetTok browser.
- * The owning CI job installs that dependency from its frozen consumer lockfile.
- * Its version and callable launcher are checked before using the SDK subset.
+ * consumerChromium checks the declared SDK against the qualified consumer pin.
+ * Both packages come from their normal frozen lockfiles, while the owning CI job
+ * reuses the consumer's already installed Chromium without downloading another browser.
  */
-async function consumerChromium(): Promise<NativeChromium> {
+async function consumerChromium(): Promise<typeof chromium> {
   const repository = process.env.GETTOK_NATIVE_REPOSITORY;
   assert.ok(typeof repository === "string" && isAbsolute(repository));
   const root = resolve(repository, "frontend");
@@ -105,14 +48,16 @@ async function consumerChromium(): Promise<NativeChromium> {
     manifest.devDependencies.playwright,
     "Consumer pinned browser SDK required",
   );
-  const runtime: unknown = await import(
-    pathToFileURL(resolve(root, "node_modules/playwright/index.mjs")).href
+  const identityInstalled: unknown = JSON.parse(
+    await readFile("node_modules/playwright/package.json", "utf8"),
   );
-  assert.ok(
-    object(runtime) && object(runtime.chromium) && typeof runtime.chromium.launch === "function",
+  assert.ok(object(identityInstalled));
+  assert.equal(
+    identityInstalled.version,
+    installed.version,
+    "Declared SDK must match the qualified consumer browser pin",
   );
-  // The installed SDK owns these methods; this structural type names its used public API without adding another browser implementation or dependency.
-  return runtime.chromium as unknown as NativeChromium;
+  return chromium;
 }
 
 /**
@@ -120,9 +65,9 @@ async function consumerChromium(): Promise<NativeChromium> {
  * Bytes remain in memory. Exact subject, account audience and two-role ceiling
  * are required independently of the configured native Admin representations.
  */
-async function consoleCredential(response: NativeResponse, subject: string): Promise<string> {
+async function consoleCredential(response: PlaywrightResponse, subject: string): Promise<string> {
   assert.equal(response.status(), 200);
-  const body = await response.json();
+  const body: unknown = await response.json();
   assert.ok(object(body) && typeof body.access_token === "string");
   const encoded = body.access_token.split(".");
   assert.equal(encoded.length, 3);
@@ -159,7 +104,7 @@ async function consoleCredential(response: NativeResponse, subject: string): Pro
  * The returned status reader observes committed top-level native callbacks,
  * while clearing it separates cancellation from the next confirmed transaction.
  */
-async function consolePage(browser: NativeBrowser, google: Fixture, issuer: URL) {
+async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
   const context = await browser.newContext({ locale: "en-US" });
   await context.route("https://accounts.google.com/o/oauth2/v2/auth**", async (route) => {
     const original = new URL(route.request().url());
@@ -203,7 +148,7 @@ async function consolePage(browser: NativeBrowser, google: Fixture, issuer: URL)
  * It uses a separate product-client authorization transaction; it neither exchanges
  * a product credential nor initiates the native explicit linking action.
  */
-async function ordinaryCollision(page: NativePage, issuer: URL): Promise<void> {
+async function ordinaryCollision(page: Page, issuer: URL): Promise<void> {
   const verifier = randomBytes(48).toString("base64url");
   const collision = new URL(issuer.href + "/protocol/openid-connect/auth");
   collision.search = new URLSearchParams({
@@ -229,12 +174,60 @@ async function ordinaryCollision(page: NativePage, issuer: URL): Promise<void> {
  * Cleanup failure remains fatal to the caller and reports one fixed message
  * instead of exposing browser URLs, captured request details or native state.
  */
-async function closeBrowser(browser: NativeBrowser): Promise<void> {
+async function closeBrowser(browser: Browser): Promise<void> {
   try {
     await browser.close();
   } catch {
     throw new Error("Native Account Console browser cleanup failed");
   }
+}
+
+/**
+ * rejectProtectedMutation requires native unlink and credential-deletion permission refusals.
+ * The caller supplies the tested console bearer for this disposable realm only;
+ * response bodies are closed without logging credentials or native error payloads.
+ */
+async function rejectProtectedMutation(issuer: URL, token: string): Promise<void> {
+  for (const path of [
+    "/linked-accounts/github",
+    "/credentials/nonexistent-qualification-credential",
+  ]) {
+    const denied: Response = await fetch(issuer.href + "/account" + path, {
+      method: "DELETE",
+      redirect: "error",
+      headers: { authorization: "Bearer " + token },
+      signal: AbortSignal.timeout(10_000),
+    });
+    assert.equal(denied.status, 403, "Narrow console bearer cannot unlink or delete credentials");
+    await denied.body?.cancel();
+  }
+}
+
+/**
+ * qualificationFailure retains a finite native phase and owned source location.
+ * Its caller must keep the original SDK exception private because browser errors
+ * can include signed URLs or credentials. Unknown error types remain a fixed label.
+ */
+function qualificationFailure(error: unknown, phase: string): Error {
+  // Only the owned source line and finite error kind survive; SDK messages can contain signed action URLs or credentials.
+  const line =
+    error instanceof Error
+      ? error.stack?.match(/keycloak-account-console\.browser\.(?:ts|js):(\d+):\d+/u)?.[1]
+      : undefined;
+  const kind =
+    error instanceof assert.AssertionError
+      ? "assertion"
+      : error instanceof Error && error.name === "TimeoutError"
+        ? "timeout"
+        : "native-error";
+  return new Error(
+    "Native Account Console qualification failed at " +
+      phase +
+      "; " +
+      kind +
+      "; source-line=" +
+      (line ?? "unknown"),
+  );
 }
 
 /**
@@ -284,9 +277,9 @@ export async function qualifyAccountConsoleLinking(input: {
     name: "Explicit Link",
     email: "google-verify-email@example.test",
   });
-  const chromium = await consumerChromium();
+  const browserType = await consumerChromium();
   const executablePath = process.env.GETTOK_NATIVE_BROWSER_EXECUTABLE;
-  const browser = await chromium.launch({
+  const browser = await browserType.launch({
     headless: true,
     ...(executablePath === undefined ? {} : { executablePath }),
   });
@@ -309,13 +302,18 @@ export async function qualifyAccountConsoleLinking(input: {
       tokenResponse(),
       page.locator("#social-google").click(),
     ]);
+    phase = "console-token-contract";
     let token = await consoleCredential(firstToken, subject);
     assert.equal(
       google.counts.tokens,
       googleBefore + 1,
       "Fresh controlled Google owner proof precedes Link",
     );
+    phase = "console-navigation";
+    // The shipped navigation expands only the active group initially; personal-info landing keeps Account security collapsed until the owner opens it.
+    await page.getByRole("button", { name: "Account security", exact: true }).click();
     await page.getByRole("link", { name: "Linked accounts", exact: true }).click();
+    phase = "unlinked-provider-render";
     await page.locator("#github-idp-link").waitFor({ state: "visible" });
     phase = "native-cancel";
     const githubBeforeCancel = github.counts.tokens;
@@ -361,19 +359,7 @@ export async function qualifyAccountConsoleLinking(input: {
     assert.ok(aliases.every((alias) => typeof alias === "string"));
     assert.deepEqual(aliases.toSorted(), ["github", "google"]);
     phase = "permission-ceiling";
-    for (const path of [
-      "/linked-accounts/github",
-      "/credentials/nonexistent-qualification-credential",
-    ]) {
-      const denied: Response = await fetch(issuer.href + "/account" + path, {
-        method: "DELETE",
-        redirect: "error",
-        headers: { authorization: "Bearer " + token },
-        signal: AbortSignal.timeout(10_000),
-      });
-      assert.equal(denied.status, 403, "Narrow console bearer cannot unlink or delete credentials");
-      await denied.body?.cancel();
-    }
+    await rejectProtectedMutation(issuer, token);
     assert.deepEqual(await admin(bindingPath), bindings);
     const unchanged = await admin("/users/" + subject);
     assert.ok(object(unchanged) && unchanged.id === subject && unchanged.emailVerified === true);
@@ -390,9 +376,8 @@ export async function qualifyAccountConsoleLinking(input: {
         externalOAuth: "not-qualified",
       }) + "\n",
     );
-  } catch {
-    // Browser diagnostics can include action URLs or codes; retain only the fixed qualification phase when reporting a failure.
-    throw new Error("Native Account Console qualification failed at " + phase);
+  } catch (error: unknown) {
+    throw qualificationFailure(error, phase);
   } finally {
     // Joining the owned browser prevents a rejected assertion from leaving authentication or provider requests running against later fixtures.
     await closeBrowser(browser);

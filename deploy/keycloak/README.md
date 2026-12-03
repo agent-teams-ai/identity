@@ -399,7 +399,8 @@ independent-continuity/recovery mechanism. Native linking checks Keycloak's owne
 and role rules; it does not enforce additional Identity lifecycle restrictions.
 Do not infer stronger historical ownership from a newly linked provider.
 
-The `native-gettok` job reuses its pinned installed Playwright and actual shipped
+The `native-gettok` job uses a declared development Playwright SDK matching the
+consumer's exact pin, reuses its installed Chromium and exercises the actual shipped
 Account Console/keycloak-js, with the existing disposable OAuth peers. It requires
 same-email ordinary GitHub collision, fresh previously mail-verified Google owner
 proof, native confirmation cancel without a link, explicit GitHub confirmation,

@@ -15,6 +15,7 @@ policies:
     - "@bufbuild/buf"
     - "@bufbuild/protoc-gen-es"
     - eslint
+    - playwright
   exactRegistryDevelopmentOnlyPackages:
     - "@agent-teams/engineering-foundation"
     - "@agent-teams/feature-module-standard"
