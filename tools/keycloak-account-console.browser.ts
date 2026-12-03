@@ -107,6 +107,7 @@ async function consoleCredential(response: PlaywrightResponse, subject: string):
  */
 function observeNativeFacts(page: Page, issuer: URL) {
   const tokenStatuses: number[] = [];
+  const upstreamStatuses: number[] = [];
   const consoleCategories = new Set<string>();
   const networkErrors = new Map<string, "loopback" | "upstream" | "unknown">();
   // recordNetworkFailure retains only an engine error identifier and destination class; browser message text and addresses remain private.
@@ -157,6 +158,14 @@ function observeNativeFacts(page: Page, issuer: URL) {
   });
   page.on("response", (response) => {
     const location = new URL(response.url());
+    // Bound the synthetic upstream status prefix as well, so repeated browser navigation cannot expand the safe failure record.
+    if (
+      location.origin === "https://accounts.google.com" &&
+      location.pathname === "/o/oauth2/v2/auth" &&
+      upstreamStatuses.length < 8
+    ) {
+      upstreamStatuses.push(response.status());
+    }
     if (location.origin !== issuer.origin) {
       return;
     }
@@ -195,6 +204,7 @@ function observeNativeFacts(page: Page, issuer: URL) {
   });
   return () => ({
     tokenStatuses,
+    upstreamStatuses,
     networkErrors: [...networkErrors].map(([code, destination]) => ({ code, destination })),
     pageErrors,
     consoleErrors,
@@ -221,6 +231,10 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
     const original = new URL(route.request().url());
     assert.equal(original.origin, "https://accounts.google.com");
     assert.equal(original.pathname, "/o/oauth2/v2/auth");
+    assert.ok(
+      route.request().isNavigationRequest(),
+      "Controlled Google authorization is a browser navigation",
+    );
     const response = await route.fetch({
       url: google.origin + original.pathname + original.search,
       maxRedirects: 0,
@@ -238,7 +252,12 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
         callback.pathname === issuer.pathname + "/broker/google/endpoint",
       "Controlled Google redirect targets the fixed native broker callback",
     );
-    await route.fulfill({ response });
+    // Forward the peer's validated redirect explicitly; browser navigation must receive its original Location and opaque state/code without token or cookie injection.
+    await route.fulfill({
+      status: 302,
+      headers: { location, "cache-control": "no-store" },
+      body: "",
+    });
   });
   const page = await context.newPage();
   // Bound each UI action within the native qualification deadline so a stalled document cannot hide its failure phase.
