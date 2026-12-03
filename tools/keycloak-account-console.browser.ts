@@ -239,7 +239,8 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
   // Chromium routing handles the initial request, not its redirect hops; preserve the native broker response's shared cookies and follow its exact Google Location as a separate navigation.
   await context.route(issuer.href + "/broker/google/login**", async (route) => {
     const response = await route.fetch({ maxRedirects: 0 });
-    assert.equal(response.status(), 302);
+    // The pinned OAuth broker's performLogin returns Response.seeOther; require its native 303 before preserving the opaque Google redirect in this context.
+    assert.equal(response.status(), 303);
     const location = response.headers()["location"];
     assert.ok(location !== undefined && googleAuthorization === undefined);
     const authorization = new URL(location);
