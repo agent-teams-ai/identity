@@ -95,6 +95,80 @@ async function consoleCredential(response: PlaywrightResponse, subject: string):
 }
 
 /**
+ * observeNativeFacts records bounded browser outcomes for a failed native login.
+ * Only exact provider endpoint statuses, coarse document categories and error
+ * counts are retained; response bodies, messages and signed URL values remain
+ * private. The caller reads these observations before joining browser shutdown.
+ *
+ * Token status distinguishes a missing SDK exchange from an HTTP refusal, while
+ * document phase and the code-presence flag separate the broker callback from
+ * the console callback. These observations describe the stopped boundary and
+ * never replace token, subject, role or native binding assertions.
+ */
+function observeNativeFacts(page: Page, issuer: URL) {
+  const tokenStatuses: number[] = [];
+  let pageErrors = 0;
+  let consoleErrors = 0;
+  let assetFailures = 0;
+  let documentPhase = "unobserved";
+  let authorizationCodeReturned = false;
+  page.on("pageerror", () => {
+    pageErrors += 1;
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      consoleErrors += 1;
+    }
+  });
+  page.on("response", (response) => {
+    const location = new URL(response.url());
+    if (location.origin !== issuer.origin) {
+      return;
+    }
+    if (/\/protocol\/openid-connect\/token\/?$/u.test(location.pathname)) {
+      // A small retained status prefix distinguishes a missing exchange from repeated failures without allowing SDK retries to expand diagnostic output indefinitely.
+      if (tokenStatuses.length < 8) {
+        tokenStatuses.push(response.status());
+      }
+    }
+    if (location.pathname.startsWith("/resources/") && response.status() >= 400) {
+      assetFailures += 1;
+    }
+  });
+  page.on("framenavigated", (frame) => {
+    if (frame !== page.mainFrame()) {
+      return;
+    }
+    const location = new URL(frame.url());
+    documentPhase =
+      location.origin !== issuer.origin
+        ? "upstream"
+        : location.pathname.startsWith(issuer.pathname + "/account/")
+          ? "account"
+          : location.pathname.startsWith(issuer.pathname + "/login-actions/")
+            ? "required-action"
+            : location.pathname.startsWith(issuer.pathname + "/broker/")
+              ? "broker"
+              : "provider";
+    if (
+      location.origin === issuer.origin &&
+      location.pathname.startsWith(issuer.pathname + "/account/") &&
+      location.searchParams.has("code")
+    ) {
+      authorizationCodeReturned = true;
+    }
+  });
+  return () => ({
+    tokenStatuses,
+    pageErrors,
+    consoleErrors,
+    assetFailures,
+    documentPhase,
+    authorizationCodeReturned,
+  });
+}
+
+/**
  * consolePage opens the shipped console's isolated browser document and observes
  * its native AIA callback status without retaining signed authorization URLs.
  * The caller owns the browser and must join its shutdown after every outcome.
@@ -140,6 +214,7 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
     clearAction: () => {
       actionStatus = undefined;
     },
+    observations: observeNativeFacts(page, issuer),
   };
 }
 
@@ -231,6 +306,29 @@ function qualificationFailure(error: unknown, phase: string): Error {
 }
 
 /**
+ * reportNativeFailure emits only the fixed observations for this disposable case.
+ * The caller retains the original exception privately and supplies already-bound
+ * fixture peers; their synthetic exchange counters contain no identities or credentials.
+ */
+function reportNativeFailure(
+  phase: string,
+  observations: ReturnType<typeof observeNativeFacts> | undefined,
+  google: Fixture,
+  github: Fixture,
+): void {
+  process.stderr.write(
+    JSON.stringify({
+      nativeAccountConsoleFailure: phase,
+      ...observations?.(),
+      googleAuthorizations: google.counts.authorizations,
+      googleTokens: google.counts.tokens,
+      githubAuthorizations: github.counts.authorizations,
+      githubTokens: github.counts.tokens,
+    }) + "\n",
+  );
+}
+
+/**
  * qualifyAccountConsoleLinking executes the shipped Console and native linking AIA.
  * The caller temporarily enables the two disposable brokers with actual fixture
  * credentials and preserves configuration for cleanup. Administrative calls here
@@ -249,6 +347,7 @@ export async function qualifyAccountConsoleLinking(input: {
   readonly github: Fixture; // Controlled new-provider OAuth peer.
 }): Promise<void> {
   let phase = "preflight";
+  let observations: ReturnType<typeof observeNativeFacts> | undefined;
   const { issuer, admin, google, github } = input;
   assert.equal(issuer.href, "http://127.0.0.1:18080/realms/identity-test");
   const users = await admin("/users?email=google-verify-email%40example.test&exact=true");
@@ -284,7 +383,9 @@ export async function qualifyAccountConsoleLinking(input: {
     ...(executablePath === undefined ? {} : { executablePath }),
   });
   try {
-    const { page, actionStatus, clearAction } = await consolePage(browser, google, issuer);
+    const prepared = await consolePage(browser, google, issuer);
+    observations = prepared.observations;
+    const { page, actionStatus, clearAction } = prepared;
     phase = "ordinary-collision";
     await ordinaryCollision(page, issuer);
     assert.deepEqual(await admin(bindingPath), before);
@@ -377,6 +478,7 @@ export async function qualifyAccountConsoleLinking(input: {
       }) + "\n",
     );
   } catch (error: unknown) {
+    reportNativeFailure(phase, observations, google, github);
     throw qualificationFailure(error, phase);
   } finally {
     // Joining the owned browser prevents a rejected assertion from leaving authentication or provider requests running against later fixtures.
