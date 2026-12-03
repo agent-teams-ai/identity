@@ -107,6 +107,25 @@ async function consoleCredential(response: PlaywrightResponse, subject: string):
  */
 function observeNativeFacts(page: Page, issuer: URL) {
   const tokenStatuses: number[] = [];
+  const networkErrors = new Map<string, "loopback" | "upstream" | "unknown">();
+  // recordNetworkFailure retains only an engine error identifier and destination class; browser message text and addresses remain private.
+  const recordNetworkFailure = (
+    text: string | undefined,
+    destination: string | undefined,
+  ): void => {
+    const code = text?.match(/net::ERR_[A-Z_]{1,64}\b/u)?.[0];
+    // A retained prefix of distinct engine failures prevents repeated SDK requests from expanding the private qualification's safe diagnostic record.
+    if (code === undefined || networkErrors.size >= 8) {
+      return;
+    }
+    const loopback =
+      destination !== undefined &&
+      /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:\/|$)/u.test(destination);
+    networkErrors.set(
+      code,
+      loopback ? "loopback" : destination?.startsWith("http") === true ? "upstream" : "unknown",
+    );
+  };
   let pageErrors = 0;
   let consoleErrors = 0;
   let assetFailures = 0;
@@ -118,7 +137,11 @@ function observeNativeFacts(page: Page, issuer: URL) {
   page.on("console", (message) => {
     if (message.type() === "error") {
       consoleErrors += 1;
+      recordNetworkFailure(message.text(), message.location().url);
     }
+  });
+  page.on("requestfailed", (request) => {
+    recordNetworkFailure(request.failure()?.errorText, request.url());
   });
   page.on("response", (response) => {
     const location = new URL(response.url());
@@ -160,6 +183,7 @@ function observeNativeFacts(page: Page, issuer: URL) {
   });
   return () => ({
     tokenStatuses,
+    networkErrors: [...networkErrors].map(([code, destination]) => ({ code, destination })),
     pageErrors,
     consoleErrors,
     assetFailures,
@@ -191,6 +215,7 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
     await route.fulfill({ response });
   });
   const page = await context.newPage();
+  // Bound each UI action within the native qualification deadline so a stalled document cannot hide its failure phase.
   page.setDefaultTimeout(15_000);
   let actionStatus: string | undefined;
   page.on("framenavigated", (frame) => {
