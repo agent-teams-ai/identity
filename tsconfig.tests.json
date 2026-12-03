@@ -4,6 +4,7 @@
     "rootDir": ".",
     "outDir": ".test-build",
     "noEmit": false,
+    "rewriteRelativeImportExtensions": true,
     "lib": ["ES2024", "DOM", "DOM.Iterable"]
   },
   "include": [
@@ -12,6 +13,7 @@
     "apps/*/src/**/*.ts",
     "apps/*/tests/**/*.ts",
     "tools/provision-keycloak-brokers.test.ts",
+    "tools/keycloak-account-console-profile.test.ts",
     "tools/provision-keycloak-brokers.native.ts"
   ]
 }

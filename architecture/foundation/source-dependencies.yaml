@@ -387,6 +387,7 @@ boundaries:
         - "@agent-teams/feature-module-standard"
         - "@get-modular/conformance"
         - yaml
+        - playwright
       builtins:
         - node:assert/strict
         - node:child_process

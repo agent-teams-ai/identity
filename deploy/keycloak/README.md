@@ -361,3 +361,68 @@ consent, registered external callback delivery, production activation,
 organizational proof or the central authority's independent-factor profile.
 Real-provider readiness still needs the authorized existing application
 credentials and test accounts; fixture results cannot satisfy that gate.
+
+## Explicit self-linking with the native Account Console
+
+| Boundary                  | Source-owned configuration                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------- |
+| Browser client            | Existing `account-console`, public code/S256, exact native callbacks, empty web origins |
+| Default / optional scopes | Existing `basic` only / none                                                            |
+| Effective account roles   | Exactly `view-profile` and `manage-account-links`                                       |
+| Token mapper              | Client-owned `self-account-roles`, access token and introspection only                  |
+| Freshness / lifetime      | Preserve native `idp_link` default 300 seconds and realm access lifetime 300 seconds    |
+| Other authority           | Account client, user roles, required actions and Identity RPC registry unchanged        |
+
+`account-console-profile.json` owns this narrow native profile.
+`applyAccountConsoleProfile()` accepts the owning caller's authenticated,
+realm-bound Admin transport. It accepts a complete stock console or verifies a
+complete desired state without writes; unknown or partially applied state needs
+operator reconciliation. It removes the broad composite before granting the two
+selected roles and uses four dedicated subresource operations. A live caller must
+own durable once-only intent, protected credentials, trusted transport and
+response-loss reconciliation before invoking it. This source does not activate
+production account management or grant account-console access to Identity RPC.
+
+For an existing Google owner, sign out of the realm and complete fresh Google
+login immediately before selecting native **Linked accounts > Link** for GitHub.
+Keep the unchanged 300-second action freshness contract. Native confirmation
+precedes GitHub OAuth proof; matching email alone still follows the first-broker
+collision refusal. One account can have one binding per provider alias. Never
+create a federation link through Admin REST or merge owners by matching email.
+
+The console's access token can read the owner's profile and linked providers.
+Native REST unlink and credential deletion require `manage-account` and remain
+outside this tested token ceiling. Other enabled native credential AIAs own
+separate contracts, and the unchanged `account` client includes its own roles in
+model scope. This profile is therefore not a global link-only sandbox or an
+independent-continuity/recovery mechanism. Native linking checks Keycloak's owner
+and role rules; it does not enforce additional Identity lifecycle restrictions.
+Do not infer stronger historical ownership from a newly linked provider.
+
+The `native-gettok` job uses a declared development Playwright SDK matching the
+consumer's exact pin, reuses its installed Chromium and exercises the actual shipped
+Account Console/keycloak-js, with the existing disposable OAuth peers. It requires
+same-email ordinary GitHub collision, fresh previously mail-verified Google owner
+proof, native confirmation cancel without a link, explicit GitHub confirmation,
+unchanged subject with both bindings, exact token role/audience ceiling and 403
+for native unlink/credential deletion.
+
+For controlled Google, the native broker GET retains its browser-context cookies
+and its exact Google redirect becomes a separate owned-page navigation, because
+Chromium routing covers the initial request rather than redirect hops. The harness
+then follows the peer's actual validated callback once in that same context after
+an inert upstream document; Keycloak's provider exchange and bundled SDK grant
+remain real. This does not qualify
+real Google's redirect delivery. The bundled SDK and pinned upstream source
+own state/nonce/S256 behavior; this fixture does not claim a new adversarial
+protocol matrix. Browser failure output contains bounded phases, status codes,
+error classes and counters; tokens and action URLs remain private. Source
+assertions are not executed native evidence until
+that exact-head job succeeds. Real GitHub/Google consent and the same central and
+GetTok local owner after linking require their separate actual acceptance.
+
+Pinned owners: [native Link UI](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/js/apps/account-ui/src/account-security/AccountRow.tsx),
+[confirmation AIA](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/broker/provider/IdpLinkAction.java),
+[linked-account REST roles](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/services/resources/account/LinkedAccountsResource.java)
+and [bundled SDK protocol handling](https://github.com/keycloak/keycloak-js/blob/176bccb99c61350108c908f440ae4d84d45456c9/lib/keycloak.js).
+The deprecated legacy hash/nonce linking endpoint remains disabled.

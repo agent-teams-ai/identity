@@ -1,0 +1,22 @@
+{
+  "clientId": "account-console",
+  "defaultClientScopes": ["basic"],
+  "optionalClientScopes": [],
+  "accountRoleScopes": ["manage-account-links", "view-profile"],
+  "protocolMapper": {
+    "name": "self-account-roles",
+    "protocol": "openid-connect",
+    "protocolMapper": "oidc-usermodel-client-role-mapper",
+    "consentRequired": false,
+    "config": {
+      "usermodel.clientRoleMapping.clientId": "account",
+      "claim.name": "resource_access.account.roles",
+      "jsonType.label": "String",
+      "multivalued": "true",
+      "access.token.claim": "true",
+      "id.token.claim": "false",
+      "userinfo.token.claim": "false",
+      "introspection.token.claim": "true"
+    }
+  }
+}

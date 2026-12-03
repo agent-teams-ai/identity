@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { qualifyAccountConsoleLinking } from "./keycloak-account-console.browser.ts";
+import { applyAccountConsoleProfile } from "./keycloak-account-console-profile.ts";
 import type * as EmailFixture from "./keycloak-email-fixture.js";
 import type { BROKER_LOGIN_FLOW, provisionKeycloakBrokers } from "./provision-keycloak-brokers.js";
 import type { startGithubBrokerFixture } from "./keycloak-social-fixture.js";
@@ -15,6 +17,8 @@ import type { startGithubBrokerFixture } from "./keycloak-social-fixture.js";
  * Qualification installs that complete policy before broker enrollment, then uses
  * a Google identity without a family name to prove that validation reaches the
  * real verification-mail action instead of requiring fabricated personal data.
+ * The console profile is applied through targeted subresources; the consumer
+ * lane additionally runs its shipped UI and SDK before restoring both brokers.
  * Tokens and signed mail links stay inside the disposable qualification process.
  */
 
@@ -23,6 +27,7 @@ type Provider = "github" | "gitlab" | "google";
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** NativeBrokerInput names the launcher-owned disposable provider and qualification prerequisites. */
 interface NativeBrokerInput {
   readonly issuer: string;
   readonly adminClientId: string;
@@ -33,6 +38,7 @@ interface NativeBrokerInput {
   };
   readonly provisionBrokers: typeof provisionKeycloakBrokers;
   readonly firstBrokerLoginFlow: typeof BROKER_LOGIN_FLOW;
+  readonly accountConsoleBrowser: boolean; // Real browser qualification in the consumer-owned CI lane.
 }
 
 const callback = "http://127.0.0.1:18181/callback";
@@ -401,7 +407,9 @@ async function qualifyBrokerLogin(
  * routine accepts only that fixed local realm. Full profile response and readback
  * equality precede enrollment, while existing disabled provisioning, unique-owner
  * rejection, signature validation and central-mail verification remain mandatory
- * observations rather than configuration-only success claims.
+ * observations rather than configuration-only success claims. The consumer lane
+ * additionally runs the shipped console with its pinned browser installation;
+ * both temporary broker enables are restored after success or failure.
  */
 export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<void> {
   const issuer = new URL(input.issuer);
@@ -419,8 +427,13 @@ export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<
     assert.equal(
       response.status,
       // The native user-profile PUT returns the complete configuration with 200;
-      // ordinary realm and provider updates return 204 without a JSON body.
-      method === "GET" || path === "/users/profile" ? 200 : 204,
+      // mapper creation returns 201, while realm, provider and scope updates return
+      // 204 without a JSON body. The native API owns these distinct statuses.
+      method === "GET" || path === "/users/profile"
+        ? 200
+        : method === "POST" && path.endsWith("/protocol-mappers/models")
+          ? 201
+          : 204,
       "Actual TEST admin operation succeeds",
     );
     if (method === "GET" || path === "/users/profile") {
@@ -434,6 +447,8 @@ export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<
   );
   assert.deepEqual(await admin("/users/profile", "PUT", userProfile), userProfile);
   assert.deepEqual(await admin("/users/profile"), userProfile);
+  assert.equal(await applyAccountConsoleProfile(admin), "created");
+  assert.equal(await applyAccountConsoleProfile(admin), "verified");
   const provision = {
     adminBaseUrl: issuer.origin,
     realm: "identity-test",
@@ -467,6 +482,45 @@ export async function qualifyKeycloakBrokers(input: NativeBrokerInput): Promise<
   await assert.rejects(input.provisionBrokers(googleOnly), /Existing broker aliases/);
   for (const provider of ["github", "gitlab", "google"] as const) {
     witnesses[provider] = await qualifyBrokerLogin(input, issuer, admin, provider);
+  }
+  if (input.accountConsoleBrowser) {
+    const baselines: { provider: "google" | "github"; body: Record<string, unknown> }[] = [];
+    try {
+      for (const provider of ["google", "github"] as const) {
+        const stored = await admin("/identity-provider/instances/" + provider);
+        assert.ok(record(stored) && record(stored.config) && stored.enabled === false);
+        const fixture = input.fixtures[provider];
+        const body = {
+          ...stored,
+          config: {
+            ...stored.config,
+            clientId: fixture.clientId,
+            clientSecret: fixture.clientSecret,
+            ...(provider === "github" ? { baseUrl: fixture.origin, apiUrl: fixture.origin } : {}),
+          },
+        };
+        // Register cleanup before enabling: a lost successful response must still restore this disposable provider rather than leave it active for later tests.
+        baselines.push({ provider, body });
+        await admin("/identity-provider/instances/" + provider, "PUT", { ...body, enabled: true });
+      }
+      await qualifyAccountConsoleLinking({
+        issuer,
+        admin,
+        google: input.fixtures.google,
+        github: input.fixtures.github,
+      });
+    } finally {
+      // Join both restorations even if one fails; teardown must not race a remaining provider write or report successful cleanup after a partial failure.
+      const restored = await Promise.allSettled(
+        baselines.map(({ provider, body }) =>
+          admin("/identity-provider/instances/" + provider, "PUT", body),
+        ),
+      );
+      assert.ok(
+        restored.every((result) => result.status === "fulfilled"),
+        "Native console broker cleanup succeeds",
+      );
+    }
   }
   process.stdout.write(
     JSON.stringify({
