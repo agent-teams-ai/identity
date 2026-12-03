@@ -220,13 +220,17 @@ function observeNativeFacts(page: Page, issuer: URL) {
  * its native AIA callback status without retaining signed authorization URLs.
  * The caller owns the browser and must join its shutdown after every outcome.
  *
- * Google authorization alone is fulfilled by the existing controlled peer;
- * Keycloak still performs the provider token and identity exchanges itself.
+ * Google authorization alone reaches the existing controlled peer. Its validated
+ * callback is followed once in this same browser context after an inert upstream
+ * document, separating the artificial Google-origin redirect transport from the
+ * native authentication boundary. Keycloak still performs the actual provider
+ * token, signing-key and identity exchanges, and the bundled SDK owns its grant.
  * The returned status reader observes committed top-level native callbacks,
  * while clearing it separates cancellation from the next confirmed transaction.
  */
 async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
   const context = await browser.newContext({ locale: "en-US" });
+  let googleCallback: URL | undefined;
   await context.route("https://accounts.google.com/o/oauth2/v2/auth**", async (route) => {
     const original = new URL(route.request().url());
     assert.equal(original.origin, "https://accounts.google.com");
@@ -252,11 +256,14 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
         callback.pathname === issuer.pathname + "/broker/google/endpoint",
       "Controlled Google redirect targets the fixed native broker callback",
     );
-    // Forward the peer's validated redirect explicitly; browser navigation must receive its original Location and opaque state/code without token or cookie injection.
+    assert.ok(googleCallback === undefined, "One controlled Google callback is pending");
+    googleCallback = callback;
+    // Keep the artificial upstream document inert; the caller follows this peer-issued callback once in the same browser context, without changing its opaque proof.
     await route.fulfill({
-      status: 302,
-      headers: { location, "cache-control": "no-store" },
-      body: "",
+      status: 200,
+      contentType: "text/html",
+      headers: { "cache-control": "no-store" },
+      body: "<!doctype html><title>Controlled OAuth peer</title>",
     });
   });
   const page = await context.newPage();
@@ -285,6 +292,13 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
       actionStatus = undefined;
     },
     observations: observeNativeFacts(page, issuer),
+    followGoogleCallback: async () => {
+      assert.ok(googleCallback !== undefined, "Controlled Google issued its native callback");
+      const callback = googleCallback;
+      // Consume the harness continuation before navigation; a failed browser response must not automatically replay an upstream one-use authorization code.
+      googleCallback = undefined;
+      await page.goto(callback.href);
+    },
   };
 }
 
@@ -455,7 +469,7 @@ export async function qualifyAccountConsoleLinking(input: {
   try {
     const prepared = await consolePage(browser, google, issuer);
     observations = prepared.observations;
-    const { page, actionStatus, clearAction } = prepared;
+    const { page, actionStatus, clearAction, followGoogleCallback } = prepared;
     phase = "ordinary-collision";
     await ordinaryCollision(page, issuer);
     assert.deepEqual(await admin(bindingPath), before);
@@ -471,7 +485,7 @@ export async function qualifyAccountConsoleLinking(input: {
     phase = "fresh-google";
     const [firstToken] = await Promise.all([
       tokenResponse(),
-      page.locator("#social-google").click(),
+      page.locator("#social-google").click().then(followGoogleCallback),
     ]);
     phase = "console-token-contract";
     let token = await consoleCredential(firstToken, subject);

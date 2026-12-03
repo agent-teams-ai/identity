@@ -405,10 +405,16 @@ Account Console/keycloak-js, with the existing disposable OAuth peers. It requir
 same-email ordinary GitHub collision, fresh previously mail-verified Google owner
 proof, native confirmation cancel without a link, explicit GitHub confirmation,
 unchanged subject with both bindings, exact token role/audience ceiling and 403
-for native unlink/credential deletion. The bundled SDK and pinned upstream source
+for native unlink/credential deletion.
+
+For controlled Google, the harness follows the peer's actual validated callback
+once in that same browser context after an inert upstream document; Keycloak's
+provider exchange and the bundled SDK grant remain real. This does not qualify
+real Google's redirect delivery. The bundled SDK and pinned upstream source
 own state/nonce/S256 behavior; this fixture does not claim a new adversarial
-protocol matrix. Browser failure output contains only the finite phase, with no
-tokens or action URLs. Source assertions are not executed native evidence until
+protocol matrix. Browser failure output contains bounded phases, status codes,
+error classes and counters; tokens and action URLs remain private. Source
+assertions are not executed native evidence until
 that exact-head job succeeds. Real GitHub/Google consent and the same central and
 GetTok local owner after linking require their separate actual acceptance.
 
