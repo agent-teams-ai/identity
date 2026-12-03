@@ -29,7 +29,7 @@ import type { RealmAdmin } from "./keycloak-account-console-profile.js";
  * shared object references. The caller inspects the ordered write list; this
  * fixture owns no network listener, credential or external cleanup obligation.
  */
-async function fixture() {
+async function fixture(audienceConfig: Record<string, string> = {}) {
   const profile = await loadAccountConsoleProfile();
   const roles = ["manage-account", "view-groups", "manage-account-links", "view-profile"].map(
     (name) => ({ id: name, name, composite: name === "manage-account", clientRole: true }),
@@ -59,7 +59,7 @@ async function fixture() {
     protocol: "openid-connect",
     protocolMapper: "oidc-audience-resolve-mapper",
     consentRequired: false,
-    config: {},
+    config: audienceConfig,
   };
   const state = {
     defaults: [] as unknown[], // Native assigned scope representations.
@@ -75,8 +75,9 @@ async function fixture() {
       state.writes.push({ path, method, body: structuredClone(body) });
       if (path.endsWith("/scope-mappings/clients/account-id")) {
         assert.ok(Array.isArray(body));
-        if (method === "DELETE") state.direct = [];
-        else {
+        if (method === "DELETE") {
+          state.direct = [];
+        } else {
           const posted: readonly unknown[] = body;
           state.direct = roles.filter((role) =>
             posted.some(
@@ -88,18 +89,26 @@ async function fixture() {
             ),
           );
         }
-      } else if (path === "/clients/console-id/default-client-scopes/basic-id" && method === "PUT")
+      } else if (
+        path === "/clients/console-id/default-client-scopes/basic-id" &&
+        method === "PUT"
+      ) {
         state.defaults = [scope];
-      else if (path === "/clients/console-id/protocol-mappers/models" && method === "POST")
+      } else if (path === "/clients/console-id/protocol-mappers/models" && method === "POST") {
         state.mappers.push({ ...(body as object), id: "owned-mapper" });
-      else assert.fail("Unexpected mutation outside console subresources");
+      } else {
+        assert.fail("Unexpected mutation outside console subresources");
+      }
       // Persisting before the injected failure models response loss rather than a harmless preflight exception; replay must inspect that changed state.
-      if (state.failAt === state.writes.length)
+      if (state.failAt === state.writes.length) {
         throw new Error("Injected lost response after persisted mutation");
-      return undefined;
+      }
+      return;
     }
     const effective = new Set([...state.direct.map((role) => role.name), ...state.inherited]);
-    if (effective.has("manage-account")) effective.add("manage-account-links");
+    if (effective.has("manage-account")) {
+      effective.add("manage-account-links");
+    }
     const views: Record<string, unknown> = {
       "/clients?clientId=account-console": [console],
       "/clients?clientId=account": [account],
@@ -127,8 +136,9 @@ async function fixture() {
         { alias: "UPDATE_PASSWORD", enabled: true },
       ],
     };
-    if (path.startsWith("/clients/account-id/roles/"))
+    if (path.startsWith("/clients/account-id/roles/")) {
       return structuredClone(roles.find((role) => role.name === path.split("/").at(-1)));
+    }
     assert.ok(Object.hasOwn(views, path), "Unexpected native read");
     return structuredClone(views[path]);
   };
@@ -163,19 +173,24 @@ void test("account console source profile has exact native self-management ceili
 // A complete stock console receives four bounded mutations followed by complete readback.
 // Repeating qualification against the desired state must verify without any mutation.
 void test("account console applies once and verifies without client or action PUT", async () => {
-  const { admin, state } = await fixture();
-  assert.equal(await applyAccountConsoleProfile(admin), "created");
-  assert.deepEqual(
-    state.writes.map(({ path, method }) => [method, path]),
-    [
-      ["DELETE", "/clients/console-id/scope-mappings/clients/account-id"],
-      ["POST", "/clients/console-id/scope-mappings/clients/account-id"],
-      ["PUT", "/clients/console-id/default-client-scopes/basic-id"],
-      ["POST", "/clients/console-id/protocol-mappers/models"],
-    ],
-  );
-  assert.equal(await applyAccountConsoleProfile(admin), "verified");
-  assert.equal(state.writes.length, 4);
+  for (const audienceConfig of [
+    {},
+    { "access.token.claim": "true", "introspection.token.claim": "true" },
+  ]) {
+    const { admin, state } = await fixture(audienceConfig);
+    assert.equal(await applyAccountConsoleProfile(admin), "created");
+    assert.deepEqual(
+      state.writes.map(({ path, method }) => [method, path]),
+      [
+        ["DELETE", "/clients/console-id/scope-mappings/clients/account-id"],
+        ["POST", "/clients/console-id/scope-mappings/clients/account-id"],
+        ["PUT", "/clients/console-id/default-client-scopes/basic-id"],
+        ["POST", "/clients/console-id/protocol-mappers/models"],
+      ],
+    );
+    assert.equal(await applyAccountConsoleProfile(admin), "verified");
+    assert.equal(state.writes.length, 4);
+  }
 });
 
 // Narrow direct mappings can still inherit manage-account through another composite.
@@ -185,7 +200,7 @@ void test("account console refuses inherited own management privilege", async ()
   await applyAccountConsoleProfile(admin);
   state.inherited = ["manage-account"];
   state.writes = [];
-  assert.deepEqual(state.direct.map((role) => role.name).sort(), profile.accountRoleScopes);
+  assert.deepEqual(state.direct.map((role) => role.name).toSorted(), profile.accountRoleScopes);
   await assert.rejects(applyAccountConsoleProfile(admin), /requires reconciliation/u);
   assert.equal(state.writes.length, 0);
 });

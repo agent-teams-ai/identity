@@ -41,6 +41,7 @@ interface ConsoleState {
   readonly basic: JsonObject; // Existing default scope representation.
   readonly actions: unknown; // Unchanged enabled native actions.
   readonly linkConfig: unknown; // Unchanged native freshness configuration.
+  readonly audience: JsonObject; // Untouched existing audience mapper configuration.
   readonly directRoles: readonly JsonObject[]; // Direct account scope representations.
   readonly desiredRoles: readonly JsonObject[]; // Existing native role representations.
 }
@@ -63,7 +64,7 @@ function names(value: unknown): string[] {
       assert.equal(typeof item.name, "string", "Native name required");
       return item.name as string;
     })
-    .sort();
+    .toSorted();
   assert.equal(new Set(result).size, result.length, "Duplicate native names refused");
   return result;
 }
@@ -95,7 +96,7 @@ export async function loadAccountConsoleProfile(): Promise<AccountConsoleProfile
     await readFile("deploy/keycloak/account-console-profile.json", "utf8"),
   );
   assert.ok(object(value));
-  assert.deepEqual(Object.keys(value).sort(), [
+  assert.deepEqual(Object.keys(value).toSorted(), [
     "accountRoleScopes",
     "clientId",
     "defaultClientScopes",
@@ -146,15 +147,17 @@ async function inspectConsole(
   assert.ok(object(console) && object(account));
   assert.equal(console.clientId, "account-console");
   assert.equal(account.clientId, "account");
-  for (const key of ["enabled", "publicClient", "standardFlowEnabled"])
+  for (const key of ["enabled", "publicClient", "standardFlowEnabled"]) {
     assert.equal(console[key], true);
+  }
   for (const key of [
     "implicitFlowEnabled",
     "directAccessGrantsEnabled",
     "serviceAccountsEnabled",
     "fullScopeAllowed",
-  ])
+  ]) {
     assert.equal(console[key], false);
+  }
   assert.equal(console.protocol, "openid-connect");
   assert.equal(console.rootUrl, "${authBaseUrl}");
   assert.equal(typeof console.baseUrl, "string");
@@ -204,12 +207,21 @@ async function inspectConsole(
   const mappers = objects(await admin(base + "/protocol-mappers/models")).map(mapper);
   const audience = mappers.filter((item) => item.name === "audience resolve");
   assert.equal(audience.length, 1);
-  assert.deepEqual(audience[0], {
+  const audienceMapper = audience[0]!;
+  assert.ok(object(audienceMapper.config));
+  // AudienceResolveProtocolMapper defaults both flags to true for backward compatibility; native import may persist that exact effective configuration explicitly.
+  if (Object.keys(audienceMapper.config).length > 0) {
+    assert.deepEqual(audienceMapper.config, {
+      "access.token.claim": "true",
+      "introspection.token.claim": "true",
+    });
+  }
+  assert.deepEqual(audienceMapper, {
     name: "audience resolve",
     protocol: "openid-connect",
     protocolMapper: "oidc-audience-resolve-mapper",
     consentRequired: false,
-    config: {},
+    config: audienceMapper.config,
   });
   const own = mappers.filter((item) => item.name !== "audience resolve");
   const stock =
@@ -227,7 +239,9 @@ async function inspectConsole(
     stock || desired,
     "Incomplete or foreign account-console state requires reconciliation",
   );
-  if (desired) assert.deepEqual(own[0], profile.protocolMapper);
+  if (desired) {
+    assert.deepEqual(own[0], profile.protocolMapper);
+  }
   const desiredRoles = await Promise.all(
     profile.accountRoleScopes.map(async (name) => {
       const role = await admin("/clients/" + identifier(account) + "/roles/" + name);
@@ -254,6 +268,7 @@ async function inspectConsole(
     basic,
     actions,
     linkConfig,
+    audience: audienceMapper,
     directRoles,
     desiredRoles,
   };
@@ -275,7 +290,9 @@ export async function applyAccountConsoleProfile(
 ): Promise<"created" | "verified"> {
   const profile = await loadAccountConsoleProfile();
   const before = await inspectConsole(admin, profile);
-  if (before.kind === "desired") return "verified";
+  if (before.kind === "desired") {
+    return "verified";
+  }
   const base = "/clients/" + identifier(before.console);
   const rolePath = base + "/scope-mappings/clients/" + identifier(before.account);
   // Removing the composite first prevents a successful partial operation from retaining broad account-management token privileges after the narrow mapper appears.
@@ -286,6 +303,7 @@ export async function applyAccountConsoleProfile(
   const after = await inspectConsole(admin, profile);
   assert.equal(after.kind, "desired");
   assert.deepEqual(after.account, before.account, "Account resource client unchanged");
+  assert.deepEqual(after.audience, before.audience, "Existing audience mapper unchanged");
   assert.deepEqual(after.actions, before.actions, "Native action enablement unchanged");
   assert.deepEqual(after.linkConfig, before.linkConfig, "Native link freshness unchanged");
   const {

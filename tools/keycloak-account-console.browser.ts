@@ -135,10 +135,9 @@ async function consoleCredential(response: NativeResponse, subject: string): Pro
   assert.deepEqual(Array.isArray(claims.aud) ? claims.aud : [claims.aud], ["account"]);
   assert.deepEqual(Object.keys(claims.resource_access), ["account"]);
   assert.ok(Array.isArray(claims.resource_access.account.roles));
-  assert.deepEqual(claims.resource_access.account.roles.slice().sort(), [
-    "manage-account-links",
-    "view-profile",
-  ]);
+  const accountRoles: unknown[] = claims.resource_access.account.roles;
+  assert.ok(accountRoles.every((role) => typeof role === "string"));
+  assert.deepEqual(accountRoles.toSorted(), ["manage-account-links", "view-profile"]);
   assert.equal(claims.realm_access, undefined);
   assert.ok(
     typeof claims.exp === "number" &&
@@ -148,6 +147,94 @@ async function consoleCredential(response: NativeResponse, subject: string): Pro
   assert.ok(typeof claims.auth_time === "number" && Date.now() / 1_000 - claims.auth_time <= 300);
   assert.ok(typeof claims.scope === "string" && !claims.scope.includes("identity."));
   return body.access_token;
+}
+
+/**
+ * consolePage opens the shipped console's isolated browser document and observes
+ * its native AIA callback status without retaining signed authorization URLs.
+ * The caller owns the browser and must join its shutdown after every outcome.
+ *
+ * Google authorization alone is fulfilled by the existing controlled peer;
+ * Keycloak still performs the provider token and identity exchanges itself.
+ * The returned status reader observes committed top-level native callbacks,
+ * while clearing it separates cancellation from the next confirmed transaction.
+ */
+async function consolePage(browser: NativeBrowser, google: Fixture, issuer: URL) {
+  const context = await browser.newContext({ locale: "en-US" });
+  await context.route("https://accounts.google.com/o/oauth2/v2/auth**", async (route) => {
+    const original = new URL(route.request().url());
+    assert.equal(original.origin, "https://accounts.google.com");
+    assert.equal(original.pathname, "/o/oauth2/v2/auth");
+    const response = await route.fetch({
+      url: google.origin + original.pathname + original.search,
+      maxRedirects: 0,
+    });
+    await route.fulfill({ response });
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
+  let actionStatus: string | undefined;
+  page.on("framenavigated", (frame) => {
+    if (frame !== page.mainFrame()) {
+      return;
+    }
+    const location = new URL(frame.url());
+    if (
+      location.origin === issuer.origin &&
+      location.pathname.startsWith(issuer.pathname + "/account/")
+    ) {
+      const status = location.searchParams.get("kc_action_status");
+      if (status !== null) {
+        actionStatus = status;
+      }
+    }
+  });
+  return {
+    page,
+    actionStatus: () => actionStatus,
+    clearAction: () => {
+      actionStatus = undefined;
+    },
+  };
+}
+
+/**
+ * ordinaryCollision requires the real browser's same-email GitHub enrollment refusal.
+ * It uses a separate product-client authorization transaction; it neither exchanges
+ * a product credential nor initiates the native explicit linking action.
+ */
+async function ordinaryCollision(page: NativePage, issuer: URL): Promise<void> {
+  const verifier = randomBytes(48).toString("base64url");
+  const collision = new URL(issuer.href + "/protocol/openid-connect/auth");
+  collision.search = new URLSearchParams({
+    client_id: "gettok-test-bff",
+    redirect_uri: "http://127.0.0.1:18181/callback",
+    response_type: "code",
+    scope: "openid email profile",
+    state: randomBytes(24).toString("base64url"),
+    nonce: randomBytes(24).toString("base64url"),
+    code_challenge_method: "S256",
+    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+    kc_idp_hint: "github",
+  }).toString();
+  assert.equal(
+    (await page.goto(collision.href))?.status(),
+    409,
+    "Ordinary same-email GitHub brokerage refuses auto-link",
+  );
+}
+
+/**
+ * closeBrowser joins owned shutdown while suppressing credential-bearing SDK diagnostics.
+ * Cleanup failure remains fatal to the caller and reports one fixed message
+ * instead of exposing browser URLs, captured request details or native state.
+ */
+async function closeBrowser(browser: NativeBrowser): Promise<void> {
+  try {
+    await browser.close();
+  } catch {
+    throw new Error("Native Account Console browser cleanup failed");
+  }
 }
 
 /**
@@ -204,50 +291,9 @@ export async function qualifyAccountConsoleLinking(input: {
     ...(executablePath === undefined ? {} : { executablePath }),
   });
   try {
-    const context = await browser.newContext({ locale: "en-US" });
-    await context.route("https://accounts.google.com/o/oauth2/v2/auth**", async (route) => {
-      const original = new URL(route.request().url());
-      assert.equal(original.origin, "https://accounts.google.com");
-      assert.equal(original.pathname, "/o/oauth2/v2/auth");
-      const response = await route.fetch({
-        url: google.origin + original.pathname + original.search,
-        maxRedirects: 0,
-      });
-      await route.fulfill({ response });
-    });
-    const page = await context.newPage();
-    page.setDefaultTimeout(15_000);
-    let actionStatus: string | undefined;
-    page.on("framenavigated", (frame) => {
-      if (frame !== page.mainFrame()) return;
-      const location = new URL(frame.url());
-      if (
-        location.origin === issuer.origin &&
-        location.pathname.startsWith(issuer.pathname + "/account/")
-      ) {
-        const status = location.searchParams.get("kc_action_status");
-        if (status !== null) actionStatus = status;
-      }
-    });
+    const { page, actionStatus, clearAction } = await consolePage(browser, google, issuer);
     phase = "ordinary-collision";
-    const verifier = randomBytes(48).toString("base64url");
-    const collision = new URL(issuer.href + "/protocol/openid-connect/auth");
-    collision.search = new URLSearchParams({
-      client_id: "gettok-test-bff",
-      redirect_uri: "http://127.0.0.1:18181/callback",
-      response_type: "code",
-      scope: "openid email profile",
-      state: randomBytes(24).toString("base64url"),
-      nonce: randomBytes(24).toString("base64url"),
-      code_challenge_method: "S256",
-      code_challenge: createHash("sha256").update(verifier).digest("base64url"),
-      kc_idp_hint: "github",
-    }).toString();
-    assert.equal(
-      (await page.goto(collision.href))?.status(),
-      409,
-      "Ordinary same-email GitHub brokerage refuses auto-link",
-    );
+    await ordinaryCollision(page, issuer);
     assert.deepEqual(await admin(bindingPath), before);
     // tokenResponse observes the bundled SDK exchange without issuing a replacement authorization request or exposing the returned credential.
     const tokenResponse = () =>
@@ -278,7 +324,7 @@ export async function qualifyAccountConsoleLinking(input: {
     const [cancelToken] = await Promise.all([tokenResponse(), page.locator("#kc-cancel").click()]);
     token = await consoleCredential(cancelToken, subject);
     assert.equal(
-      actionStatus,
+      actionStatus(),
       "cancelled",
       "Actual native AIA cancellation reaches the shipped SDK",
     );
@@ -296,13 +342,13 @@ export async function qualifyAccountConsoleLinking(input: {
     await page.locator("#github-idp-link").click();
     await page.locator("#kc-link-text").waitFor({ state: "visible" });
     phase = "confirmed-link";
-    actionStatus = undefined;
+    clearAction();
     const [linkedToken] = await Promise.all([
       tokenResponse(),
       page.locator("#kc-continue").click(),
     ]);
     token = await consoleCredential(linkedToken, subject);
-    assert.equal(actionStatus, "success", "Actual native AIA success reaches the shipped SDK");
+    assert.equal(actionStatus(), "success", "Actual native AIA success reaches the shipped SDK");
     await page.locator("#github-idp-unlink").waitFor({ state: "visible" });
     assert.equal(
       github.counts.tokens,
@@ -311,10 +357,9 @@ export async function qualifyAccountConsoleLinking(input: {
     );
     const bindings = await admin(bindingPath);
     assert.ok(Array.isArray(bindings) && bindings.every(object));
-    assert.deepEqual(bindings.map((binding) => binding.identityProvider).sort(), [
-      "github",
-      "google",
-    ]);
+    const aliases: unknown[] = bindings.map((binding) => binding.identityProvider);
+    assert.ok(aliases.every((alias) => typeof alias === "string"));
+    assert.deepEqual(aliases.toSorted(), ["github", "google"]);
     phase = "permission-ceiling";
     for (const path of [
       "/linked-accounts/github",
@@ -350,10 +395,6 @@ export async function qualifyAccountConsoleLinking(input: {
     throw new Error("Native Account Console qualification failed at " + phase);
   } finally {
     // Joining the owned browser prevents a rejected assertion from leaving authentication or provider requests running against later fixtures.
-    try {
-      await browser.close();
-    } catch {
-      throw new Error("Native Account Console browser cleanup failed");
-    }
+    await closeBrowser(browser);
   }
 }
