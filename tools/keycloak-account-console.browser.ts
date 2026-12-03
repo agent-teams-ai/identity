@@ -107,6 +107,7 @@ async function consoleCredential(response: PlaywrightResponse, subject: string):
  */
 function observeNativeFacts(page: Page, issuer: URL) {
   const tokenStatuses: number[] = [];
+  const consoleCategories = new Set<string>();
   const networkErrors = new Map<string, "loopback" | "upstream" | "unknown">();
   // recordNetworkFailure retains only an engine error identifier and destination class; browser message text and addresses remain private.
   const recordNetworkFailure = (
@@ -137,7 +138,18 @@ function observeNativeFacts(page: Page, issuer: URL) {
   page.on("console", (message) => {
     if (message.type() === "error") {
       consoleErrors += 1;
-      recordNetworkFailure(message.text(), message.location().url);
+      const text = message.text();
+      const category = /Content Security Policy|Content-Security-Policy/iu.test(text)
+        ? "csp"
+        : /Mixed Content:/iu.test(text)
+          ? "mixed-content"
+          : /blocked by CORS policy|Cross-Origin Request Blocked/iu.test(text)
+            ? "cors"
+            : /more-private address space|local network access|private network access/iu.test(text)
+              ? "local-network"
+              : "other";
+      consoleCategories.add(category);
+      recordNetworkFailure(text, message.location().url);
     }
   });
   page.on("requestfailed", (request) => {
@@ -186,6 +198,7 @@ function observeNativeFacts(page: Page, issuer: URL) {
     networkErrors: [...networkErrors].map(([code, destination]) => ({ code, destination })),
     pageErrors,
     consoleErrors,
+    consoleCategories: [...consoleCategories],
     assetFailures,
     documentPhase,
     authorizationCodeReturned,
@@ -212,6 +225,19 @@ async function consolePage(browser: Browser, google: Fixture, issuer: URL) {
       url: google.origin + original.pathname + original.search,
       maxRedirects: 0,
     });
+    assert.equal(
+      response.status(),
+      302,
+      "Controlled Google authorization returns a native callback redirect",
+    );
+    const location = response.headers()["location"];
+    assert.ok(location !== undefined);
+    const callback = new URL(location);
+    assert.ok(
+      callback.origin === issuer.origin &&
+        callback.pathname === issuer.pathname + "/broker/google/endpoint",
+      "Controlled Google redirect targets the fixed native broker callback",
+    );
     await route.fulfill({ response });
   });
   const page = await context.newPage();
