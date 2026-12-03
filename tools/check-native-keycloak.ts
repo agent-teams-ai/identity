@@ -28,6 +28,21 @@ import { qualifyKeycloakBrokers } from "./provision-keycloak-brokers.native.ts";
 import { BROKER_LOGIN_FLOW, provisionKeycloakBrokers } from "./provision-keycloak-brokers.ts";
 import { prepareTestRuntime } from "./test-runtime.ts";
 
+/**
+ * check-native-keycloak.ts launches pinned native Keycloak and Identity checks
+ * against explicitly disposable databases. It prepares the consumer binary before
+ * starting the provider, tracks the owned Java process, requires real readiness
+ * and joins provider shutdown before closing controlled OAuth peers. Missing
+ * prerequisites and failed named witnesses fail the owning command.
+ *
+ * The consumer lane also uses its already installed browser to qualify the
+ * shipped Account Console and supported explicit-link AIA. That lane requires
+ * the controlled broker fixture instead of silently omitting browser coverage.
+ * Native authentication retains its independent service and process checks;
+ * neither lane supplies production credentials, changes production configuration
+ * or converts controlled peer results into real-provider consent evidence.
+ */
+
 const execute = promisify(execFile);
 assert.ok(
   process.argv.length === 2 ||
@@ -79,6 +94,11 @@ const gettokDatabase = withGetTok
   ? database("GETTOK_NATIVE_DATABASE_URL", "gettok_identity_test")
   : undefined;
 if (withGetTok) {
+  assert.equal(
+    process.env.IDENTITY_TEST_NATIVE_BROKER_ADMIN,
+    "true",
+    "Native GetTok requires actual Console and broker qualification",
+  );
   for (const name of [
     "GETTOK_NATIVE_REPOSITORY",
     "GETTOK_NATIVE_GO",
@@ -402,6 +422,7 @@ try {
         fixtures: { ...socialFixtures, email: emailFixture },
         provisionBrokers: provisionKeycloakBrokers,
         firstBrokerLoginFlow: BROKER_LOGIN_FLOW,
+        accountConsoleBrowser: withGetTok,
       });
     }
     for (const entry of [

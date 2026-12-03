@@ -41,6 +41,7 @@ jobs:
       IDENTITY_TEST_CLIENT_SECRET: disposable-gettok-ci-human-client
       IDENTITY_TEST_WORKLOAD_SECRET: disposable-gettok-ci-workload-client
       IDENTITY_TEST_USER_PASSWORD: disposable-gettok-ci-user-password
+      IDENTITY_TEST_NATIVE_BROKER_ADMIN: "true"
       GETTOK_NATIVE_SCREENSHOT_DIR: ${{ github.workspace }}/native-screenshots
     services:
       postgres:
