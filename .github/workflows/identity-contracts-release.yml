@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: identity-contracts-release
+  group: identity-contracts-publication
   cancel-in-progress: false
 
 jobs:
@@ -248,6 +248,79 @@ jobs:
           ARCHIVE_PATH: ${{ steps.pack.outputs.archive_path }}
         run: npm publish "${ARCHIVE_PATH}" --access public --ignore-scripts
 
+      - name: Wait for the exact registry artifact
+        timeout-minutes: 5
+        env:
+          EVIDENCE_FILE: ${{ runner.temp }}/identity-contracts-release/release-evidence.json
+        run: |
+          set -Eeuo pipefail
+          evidence="$(dirname "${EVIDENCE_FILE}")"
+          expected="$(jq -er '.archiveIntegrity' "${EVIDENCE_FILE}")"
+          version="$(jq -er '.version' "${EVIDENCE_FILE}")"
+          receipt="${evidence}/registry-readiness.json"
+          jq '. + {state: "pending", attempt: 0}' "${EVIDENCE_FILE}" > "${receipt}"
+          # Kernel elapsed time bounds lookup and pause together; the runner deadline also interrupts a stalled native client.
+          deadline="$(( $(cut -d. -f1 /proc/uptime) + 300 ))"
+          state=pending
+          for attempt in {1..31}; do
+            remaining="$(( deadline - $(cut -d. -f1 /proc/uptime) ))"
+            if (( remaining <= 0 )); then break; fi
+            fetch_ms="$(( remaining < 10 ? remaining * 1000 : 10000 ))"
+            observed=""
+            npm_code=OK
+            lookup_status=0
+            if npm view "${PACKAGE_NAME}@${version}" dist.integrity --json \
+              --fetch-retries=0 --fetch-timeout="${fetch_ms}" \
+              > "${RUNNER_TEMP}/registry-readiness-lookup.json" \
+              2> "${RUNNER_TEMP}/registry-readiness-lookup.stderr"; then
+              if observed="$(jq -er 'select(type == "string" and length > 0)' "${RUNNER_TEMP}/registry-readiness-lookup.json")"; then
+                if [[ "${observed}" == "${expected}" ]]; then state=ready; else state=conflict; fi
+              else
+                state=refused
+                npm_code=INVALID_METADATA
+              fi
+            else
+              lookup_status="$?"
+              npm_code="$(jq -r '.error.code // "UNEXPECTED"' "${RUNNER_TEMP}/registry-readiness-lookup.json")" || npm_code=UNEXPECTED
+              case "${npm_code}" in
+                E404|ETARGET) state=pending ;;
+                E401|E403|ENEEDAUTH|EAUTH) state=refused ;;
+                EUSAGE|ECONFIG|EINVALIDPACKAGENAME|EINVALIDTAGNAME) state=refused ;;
+                ETIMEDOUT|EAI_AGAIN|ENOTFOUND|ECONNRESET|ECONNREFUSED) state=refused ;;
+                *)
+                  npm_code=UNEXPECTED
+                  state=refused
+                  ;;
+              esac
+            fi
+            # Replace the snapshot before pausing so an interrupted lookup retains the last completed observation for reconciliation.
+            jq -n --arg source "${GITHUB_SHA}" --arg name "${PACKAGE_NAME}" --arg version "${version}" \
+              --arg expected "${expected}" --arg observed "${observed}" --arg state "${state}" \
+              --arg code "${npm_code}" --argjson attempt "${attempt}" --argjson status "${lookup_status}" \
+              '{sourceRevision:$source,name:$name,version:$version,expectedIntegrity:$expected,
+                observedIntegrity:$observed,state:$state,attempt:$attempt,npmCode:$code,npmExitCode:$status}' \
+              > "${receipt}.tmp"
+            mv "${receipt}.tmp" "${receipt}"
+            jq -c . "${receipt}" >> "${evidence}/registry-readiness.ndjson"
+            case "${state}" in
+              ready) break ;;
+              conflict|refused)
+                echo "Registry readiness refused: ${state} (${npm_code})." >&2
+                exit 1
+                ;;
+            esac
+            remaining="$(( deadline - $(cut -d. -f1 /proc/uptime) ))"
+            if (( remaining <= 0 )); then break; fi
+            sleep "$(( remaining < 10 ? remaining : 10 ))"
+          done
+          if [[ "${state}" != ready ]]; then
+            jq '.state = "timed_out"' "${receipt}" > "${receipt}.tmp"
+            mv "${receipt}.tmp" "${receipt}"
+            jq -c . "${receipt}" >> "${evidence}/registry-readiness.ndjson"
+            echo "Registry artifact is still pending; reconcile the retained archive without republishing." >&2
+            exit 1
+          fi
+
       - name: Verify registry integrity and provenance
         run: |
           set -Eeuo pipefail
@@ -318,6 +391,7 @@ jobs:
           NODE
 
       - name: Retain non-secret release evidence
+        if: ${{ always() && steps.pack.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: identity-contracts-release-${{ github.sha }}
