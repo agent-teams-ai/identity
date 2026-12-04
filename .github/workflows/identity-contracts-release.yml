@@ -3,7 +3,7 @@ name: Publish Identity contracts
 on:
   push:
     tags:
-      - 'identity-contracts-v*'
+      - "identity-contracts-v*"
 
 permissions:
   contents: read
@@ -23,9 +23,9 @@ jobs:
       contents: read
       id-token: write
     env:
-      PACKAGE_NAME: '@agent-teams/identity-contracts'
-      NPM_CONFIG_AUDIT: 'false'
-      NPM_CONFIG_FUND: 'false'
+      PACKAGE_NAME: "@agent-teams/identity-contracts"
+      NPM_CONFIG_AUDIT: "false"
+      NPM_CONFIG_FUND: "false"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
