@@ -59,6 +59,11 @@ jobs:
           registry-url: https://registry.npmjs.org/
           package-manager-cache: false
 
+      - name: Provision the pinned npm bootstrap client
+        run: |
+          npm install --global npm@12.2.3 --ignore-scripts
+          test "$(npm --version)" = "12.2.3"
+
       - name: Guard exact protected source and one-day token window
         env:
           EXPECTED_COMMIT: ${{ inputs.expected_commit }}
@@ -74,7 +79,7 @@ jobs:
             process.env.TOKEN_CREATED_AT,
             process.env.TOKEN_EXPIRES_AT,
           ];
-          const canonical = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/u;
+          const canonical = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/u;
           if (!canonical.test(created ?? '') || !canonical.test(expires ?? '')) {
             throw new Error('Token timestamps must be canonical UTC ISO 8601 values');
           }
@@ -140,7 +145,7 @@ jobs:
           pnpm --filter "${PACKAGE_NAME}" pack \
             --pack-destination "${evidence}" --json \
             --config.ignore-scripts=true > "${evidence}/pack.json"
-          archive="$(jq -er '.[0].filename' "${evidence}/pack.json")"
+          archive="$(jq -er '.filename' "${evidence}/pack.json")"
           test -s "${archive}"
           tar -tzf "${archive}" > "${evidence}/tar-entries.txt"
           tar -xOf "${archive}" package/package.json > "${evidence}/packed-package.json"
@@ -152,7 +157,7 @@ jobs:
           import { join } from 'node:path';
           const [evidence, archive, packageTree] = process.argv.slice(2);
           const manifest = JSON.parse(await readFile(join(evidence, 'packed-package.json'), 'utf8'));
-          const pack = JSON.parse(await readFile(join(evidence, 'pack.json'), 'utf8'))[0];
+          const pack = JSON.parse(await readFile(join(evidence, 'pack.json'), 'utf8'));
           assert.equal(manifest.name, '@agent-teams/identity-contracts');
           assert.equal(manifest.version, '0.0.0');
           assert.equal(manifest.private, false);
