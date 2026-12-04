@@ -540,7 +540,10 @@ jobs:
           consumer="${RUNNER_TEMP}/identity-contracts-bootstrap-consumer"
           mkdir -p "${consumer}"
           npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${BOOTSTRAP_VERSION}" --prefix "${consumer}"
-          npm audit signatures --prefix "${consumer}" > "${evidence}/npm-audit-signatures.txt"
+          (
+            cd "${consumer}"
+            npm audit signatures > "${evidence}/npm-audit-signatures.txt"
+          )
           node --input-type=module - "${evidence}" "${EXPECTED_COMMIT}" "${EXPECTED_INTEGRITY}" <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
           import { join } from 'node:path';
