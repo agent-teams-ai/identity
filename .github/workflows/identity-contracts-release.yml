@@ -232,7 +232,12 @@ jobs:
           cd "${consumer}"
           npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${version}"
           npm pack "${PACKAGE_NAME}@${version}" --pack-destination "${evidence}" --json > "${evidence}/registry-pack.json"
-          registry_archive="$(jq -er '.[0].filename' "${evidence}/registry-pack.json")"
+          registry_filename="$(jq -er '.[0].filename' "${evidence}/registry-pack.json")"
+          if [[ "${registry_filename}" = /* ]]; then
+            registry_archive="${registry_filename}"
+          else
+            registry_archive="${evidence}/${registry_filename}"
+          fi
           registry_integrity="$(node --input-type=module - "${registry_archive}" <<'NODE'
           import { createHash } from 'node:crypto';
           import { readFile } from 'node:fs/promises';
