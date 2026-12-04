@@ -462,6 +462,8 @@ jobs:
       PACKAGE_NAME: "@agent-teams/identity-contracts"
       BOOTSTRAP_VERSION: "0.0.0"
       EXPECTED_DEPRECATION: "Bootstrap-only artifact; do not adopt. Use a supported @agent-teams/identity-contracts release instead."
+      EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+      EXPECTED_INTEGRITY: ${{ inputs.expected_integrity }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
