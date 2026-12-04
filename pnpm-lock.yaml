@@ -101,6 +101,9 @@ importers:
       eslint:
         specifier: 'catalog:'
         version: 10.3.0
+      oxfmt:
+        specifier: 0.74.0
+        version: 0.74.0
       playwright:
         specifier: 'catalog:'
         version: 1.65.1

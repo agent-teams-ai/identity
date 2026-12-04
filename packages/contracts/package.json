@@ -1,25 +1,42 @@
 {
   "name": "@agent-teams/identity-contracts",
   "version": "0.0.0",
-  "private": true,
+  "private": false,
+  "description": "Versioned public protocol contracts and consumer evidence guards for Agent Teams Identity.",
+  "homepage": "https://github.com/agent-teams-ai/identity/tree/main/packages/contracts",
+  "bugs": {
+    "url": "https://github.com/agent-teams-ai/identity/issues"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/agent-teams-ai/identity.git",
+    "directory": "packages/contracts"
+  },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     }
   },
-  "scripts": {
-    "build": "pnpm -w build",
-    "typecheck": "pnpm -w typecheck",
-    "check": "pnpm -w check",
-    "test": "pnpm -w test"
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "registry": "https://registry.npmjs.org/"
   },
   "dependencies": {
     "@bufbuild/protobuf": "catalog:"
+  },
+  "engines": {
+    "node": ">=26.11.1 <27"
   },
   "agentTeamsArchitecture": {
     "role": "contracts",

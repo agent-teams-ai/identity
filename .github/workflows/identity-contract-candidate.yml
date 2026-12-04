@@ -12,6 +12,9 @@ on:
       - "tools/contract-generation.ts"
       - "tools/generate-contracts.ts"
       - "packages/contracts/package.json"
+      - "packages/contracts/CHANGELOG.md"
+      - "packages/contracts/README.md"
+      - "packages/contracts/LICENSE"
       - "packages/contracts/buf.yaml"
       - "packages/contracts/buf.gen.yaml"
       - "packages/contracts/buf.lock"
@@ -78,7 +81,8 @@ jobs:
             .github/workflows/identity-contract-candidate.yml \
             .node-version .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml \
             tools/contract-generation.ts tools/generate-contracts.ts \
-            packages/contracts/package.json \
+            packages/contracts/package.json packages/contracts/CHANGELOG.md \
+            packages/contracts/README.md packages/contracts/LICENSE \
             packages/contracts/buf.yaml packages/contracts/buf.gen.yaml \
             packages/contracts/proto/identity/v1/identity.proto \
             packages/contracts/gen/go/go.mod packages/contracts/gen/go/go.sum \
@@ -88,6 +92,100 @@ jobs:
             cd packages/contracts
             ../../node_modules/.bin/buf lint
             ../../node_modules/.bin/buf build --output "$candidate_dir/descriptor.bin"
+          )
+          # Build the actual package from this immutable source revision and
+          # retain the exact npm tarball/SRI for the Foundation bootstrap review.
+          pnpm build
+          pnpm --filter @agent-teams/identity-contracts pack \
+            --pack-destination "$candidate_dir" --json \
+            --config.ignore-scripts=true > "$candidate_dir/pack.json"
+          archive_path="$(jq -er '.filename' "$candidate_dir/pack.json")"
+          test -s "$archive_path"
+          install -m 0644 "$archive_path" "$candidate_dir/identity-contracts.tgz"
+          node --input-type=module - "$candidate_dir" "$SOURCE_REVISION" <<'NODE'
+          import { createHash } from 'node:crypto';
+          import { execFileSync } from 'node:child_process';
+          import { readFile, writeFile } from 'node:fs/promises';
+          import { join } from 'node:path';
+
+          const [directory, sourceRevision] = process.argv.slice(2);
+          const archive = await readFile(join(directory, 'identity-contracts.tgz'));
+          const packed = JSON.parse(await readFile(join(directory, 'pack.json'), 'utf8'));
+          const packageTree = execFileSync(
+            'git',
+            ['rev-parse', 'HEAD:packages/contracts'],
+            { encoding: 'utf8' },
+          ).trim();
+          const integrity = 'sha512-' + createHash('sha512').update(archive).digest('base64');
+          const packedManifest = JSON.parse(execFileSync(
+            'tar',
+            ['-xOf', join(directory, 'identity-contracts.tgz'), 'package/package.json'],
+            { encoding: 'utf8' },
+          ));
+          const packedPaths = new Set(packed.files.map((file) => file.path));
+          for (const requiredPath of [
+            'CHANGELOG.md',
+            'LICENSE',
+            'README.md',
+            'package.json',
+            'dist/index.js',
+            'dist/index.d.ts',
+          ]) {
+            if (!packedPaths.has(requiredPath)) {
+              throw new Error(`Packed package is missing ${requiredPath}`);
+            }
+          }
+          if (
+            packedManifest.name !== '@agent-teams/identity-contracts' ||
+            packedManifest.version !== '0.0.0' ||
+            packedManifest.private === true ||
+            packedManifest.license !== 'Apache-2.0' ||
+            packedManifest.dependencies?.['@bufbuild/protobuf'] !== '2.17.0' ||
+            packedManifest.publishConfig?.access !== 'public' ||
+            packedManifest.publishConfig?.provenance !== true
+          ) {
+            throw new Error('Packed public package manifest failed closed validation');
+          }
+          await writeFile(
+            join(directory, 'package-candidate-manifest.json'),
+            JSON.stringify({
+              schemaVersion: 1,
+              sourceRevision,
+              packageTree,
+              name: packedManifest.name,
+              version: packedManifest.version,
+              archiveIntegrity: integrity,
+              archiveBytes: archive.length,
+              operation: 'native-build-and-pnpm-pack',
+              qualification: 'candidate-generation-only',
+              pack: packed,
+            }, null, 2) + '\n',
+          );
+          NODE
+          # Verify the packed archive as an ordinary isolated npm consumer.
+          consumer_dir="$RUNNER_TEMP/identity-contract-consumer"
+          mkdir -p "$consumer_dir"
+          (
+            cd "$consumer_dir"
+            npm install --ignore-scripts --no-audit --no-fund \
+              "$candidate_dir/identity-contracts.tgz"
+            node --input-type=module <<'CONSUMER'
+          import {
+            AccountEligibility,
+            IdentityStatusDenied,
+            observeConsumerStatus,
+            pinConsumerSession,
+          } from '@agent-teams/identity-contracts';
+
+          if (
+            AccountEligibility.ACTIVE === undefined ||
+            typeof IdentityStatusDenied !== 'function' ||
+            typeof observeConsumerStatus !== 'function' ||
+            typeof pinConsumerSession !== 'function'
+          ) {
+            throw new Error('Packed consumer public API smoke test failed');
+          }
+          CONSUMER
           )
           for path in \
             packages/contracts/src/features/protocol/contracts/gen/identity/v1/identity_pb.ts \
@@ -120,5 +218,35 @@ jobs:
             ${{ runner.temp }}/identity-contract-candidate/packages/contracts/gen/go/identity/v1/identityv1connect/identity.connect.go
             ${{ runner.temp }}/identity-contract-candidate/descriptor.bin
             ${{ runner.temp }}/identity-contract-candidate/manifest.json
+            ${{ runner.temp }}/identity-contract-candidate/identity-contracts.tgz
+            ${{ runner.temp }}/identity-contract-candidate/pack.json
+            ${{ runner.temp }}/identity-contract-candidate/package-candidate-manifest.json
           if-no-files-found: error
           retention-days: 7
+
+      - name: Produce exact Oxfmt corrections for release files
+        run: |
+          set -Eeuo pipefail
+          empty_ignore="${RUNNER_TEMP}/identity-contract-format-empty.ignore"
+          : > "${empty_ignore}"
+          stack_package="$(node -p "require.resolve('stack-toolchain/package.json')")"
+          format_config="$(dirname "${stack_package}")/presets/format.json"
+          pnpm exec oxfmt --write --config "${format_config}" \
+            --disable-nested-config --ignore-path "${empty_ignore}" -- \
+            .github/workflows/identity-contract-candidate.yml \
+            .github/workflows/identity-contracts-bootstrap.yml \
+            .github/workflows/identity-contracts-release.yml \
+            docs/operations/identity-contracts-npm-release.md
+
+      - name: Retain formatter corrections for exact source update
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: identity-format-corrections-${{ github.sha }}
+          path: |
+            .github/workflows/identity-contract-candidate.yml
+            .github/workflows/identity-contracts-bootstrap.yml
+            .github/workflows/identity-contracts-release.yml
+            docs/operations/identity-contracts-npm-release.md
+          if-no-files-found: error
+          retention-days: 7
+

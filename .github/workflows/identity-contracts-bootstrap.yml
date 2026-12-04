@@ -1,0 +1,278 @@
+name: Identity contracts npm bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_commit:
+        description: Exact protected-main commit containing the reviewed package
+        required: true
+        type: string
+      token_created_at:
+        description: Granular npm token creation time in UTC (ISO 8601)
+        required: true
+        type: string
+      token_expires_at:
+        description: Granular npm token expiry time in UTC (no more than 24 hours after creation)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: identity-contracts-npm-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    name: Bootstrap the exact 0.0.0 package
+    if: ${{ github.ref == 'refs/heads/main' && github.sha == inputs.expected_commit }}
+    environment: npm-package-bootstrap
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      PACKAGE_NAME: "@agent-teams/identity-contracts"
+      PACKAGE_VERSION: "0.0.0"
+      NPM_CONFIG_AUDIT: "false"
+      NPM_CONFIG_FUND: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.expected_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        env:
+          pnpm_config_pm_on_fail: ignore
+        with:
+          version: 11.20.0
+          run_install: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+
+      - name: Provision the pinned npm bootstrap client
+        run: |
+          npm install --global npm@12.2.3 --ignore-scripts
+          test "$(npm --version)" = "12.2.3"
+
+      - name: Guard exact protected source and one-day token window
+        env:
+          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+          TOKEN_CREATED_AT: ${{ inputs.token_created_at }}
+          TOKEN_EXPIRES_AT: ${{ inputs.token_expires_at }}
+        run: |
+          set -Eeuo pipefail
+          test "$(git rev-parse HEAD)" = "${EXPECTED_COMMIT}"
+          git fetch --no-tags origin main
+          test "$(git rev-parse refs/remotes/origin/main)" = "${EXPECTED_COMMIT}"
+          node --input-type=module <<'NODE'
+          const [created, expires] = [
+            process.env.TOKEN_CREATED_AT,
+            process.env.TOKEN_EXPIRES_AT,
+          ];
+          const canonical = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/u;
+          if (!canonical.test(created ?? '') || !canonical.test(expires ?? '')) {
+            throw new Error('Token timestamps must be canonical UTC ISO 8601 values');
+          }
+          const createdMs = Date.parse(created);
+          const expiresMs = Date.parse(expires);
+          const now = Date.now();
+          const maxAge = 24 * 60 * 60 * 1000;
+          if (
+            !Number.isFinite(createdMs) ||
+            !Number.isFinite(expiresMs) ||
+            createdMs > now ||
+            expiresMs <= now ||
+            expiresMs <= createdMs ||
+            expiresMs - createdMs > maxAge ||
+            now - createdMs > maxAge
+          ) {
+            throw new Error('Bootstrap token must be unexpired and no older than 24 hours');
+          }
+          NODE
+
+      - name: Prove required CI passed on this exact main commit
+        env:
+          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          runs="$(gh api --paginate --slurp \
+            "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${EXPECTED_COMMIT}&per_page=100")"
+          for required in \
+            "Identity CI" \
+            "GetTok conformance" \
+            "Identity PostgreSQL Recovery Drill" \
+            "Repository admission"; do
+            jq -e --arg name "${required}" --arg sha "${EXPECTED_COMMIT}" '
+              [ .[][] | select(
+                .name == $name and
+                .head_sha == $sha and
+                .event == "push" and
+                .head_branch == "main" and
+                .status == "completed"
+              ) ] | sort_by(.run_number, .run_attempt) | last | .conclusion == "success"
+            ' <<<"${runs}" >/dev/null || {
+              echo "Required main CI is not green on ${EXPECTED_COMMIT}: ${required}" >&2
+              exit 1
+            }
+          done
+
+      - name: Install the frozen workspace
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build and verify the source contracts
+        run: |
+          set -Eeuo pipefail
+          pnpm build
+          pnpm contracts:check
+
+      - name: Pack and validate the bootstrap archive
+        id: pack
+        run: |
+          set -Eeuo pipefail
+          evidence="${RUNNER_TEMP}/identity-contracts-bootstrap"
+          mkdir -p "${evidence}"
+          pnpm --filter "${PACKAGE_NAME}" pack \
+            --pack-destination "${evidence}" --json \
+            --config.ignore-scripts=true > "${evidence}/pack.json"
+          archive="$(jq -er '.filename' "${evidence}/pack.json")"
+          test -s "${archive}"
+          tar -tzf "${archive}" > "${evidence}/tar-entries.txt"
+          tar -xOf "${archive}" package/package.json > "${evidence}/packed-package.json"
+          package_tree="$(git rev-parse HEAD:packages/contracts)"
+          node --input-type=module - "${evidence}" "${archive}" "${package_tree}" <<'NODE'
+          import assert from 'node:assert/strict';
+          import { createHash } from 'node:crypto';
+          import { readFile, writeFile } from 'node:fs/promises';
+          import { join } from 'node:path';
+          const [evidence, archive, packageTree] = process.argv.slice(2);
+          const manifest = JSON.parse(await readFile(join(evidence, 'packed-package.json'), 'utf8'));
+          const pack = JSON.parse(await readFile(join(evidence, 'pack.json'), 'utf8'));
+          assert.equal(manifest.name, '@agent-teams/identity-contracts');
+          assert.equal(manifest.version, '0.0.0');
+          assert.equal(manifest.private, false);
+          assert.equal(manifest.license, 'Apache-2.0');
+          assert.equal(manifest.publishConfig?.access, 'public');
+          assert.equal(manifest.publishConfig?.provenance, true);
+          assert.equal(manifest.dependencies?.['@bufbuild/protobuf'], '2.17.0');
+          for (const path of [
+            'CHANGELOG.md',
+            'LICENSE',
+            'README.md',
+            'package.json',
+            'dist/index.js',
+            'dist/index.d.ts',
+          ]) assert.ok(pack.files.some((file) => file.path === path), `missing ${path}`);
+          const bytes = await readFile(archive);
+          const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
+          await writeFile(join(evidence, 'bootstrap-evidence.json'), JSON.stringify({
+            schemaVersion: 1,
+            sourceRevision: process.env.GITHUB_SHA,
+            packageTree,
+            name: manifest.name,
+            version: manifest.version,
+            archiveBytes: bytes.length,
+            archiveIntegrity: integrity,
+            operation: 'one-time-bootstrap',
+            tag: 'bootstrap',
+            supportedRelease: false,
+          }, null, 2) + '\n');
+          NODE
+          echo "archive_path=${archive}" >> "$GITHUB_OUTPUT"
+
+      - name: Reconcile registry state before mutation
+        id: registry
+        run: |
+          set -Eeuo pipefail
+          evidence="${RUNNER_TEMP}/identity-contracts-bootstrap"
+          expected="$(jq -er '.archiveIntegrity' "${evidence}/bootstrap-evidence.json")"
+          set +e
+          existing="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist.integrity --json 2>/dev/null)"
+          status="$?"
+          set -e
+          if [[ "${status}" == "0" ]]; then
+            existing="$(node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s)))' <<<"${existing}")"
+            test "${existing}" = "${expected}" || {
+              echo "Registry already contains different bytes for the bootstrap version." >&2
+              exit 1
+            }
+            echo "action=reuse-exact" >> "$GITHUB_OUTPUT"
+          else
+            echo "action=publish-exact" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish or reconcile the exact bootstrap artifact
+        if: ${{ steps.registry.outputs.action == 'publish-exact' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_PACKAGE_BOOTSTRAP_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+          test -n "${NODE_AUTH_TOKEN}"
+          npm publish "${{ steps.pack.outputs.archive_path }}" \
+            --access public --tag bootstrap --provenance --ignore-scripts
+
+      - name: Deprecate and verify the bootstrap-only version
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_PACKAGE_BOOTSTRAP_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+          deprecation="Bootstrap-only artifact; do not adopt. Use a supported @agent-teams/identity-contracts release instead."
+          NODE_AUTH_TOKEN="${NODE_AUTH_TOKEN}" npm deprecate \
+            "${PACKAGE_NAME}@${PACKAGE_VERSION}" "${deprecation}"
+          integrity="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist.integrity --json | tr -d '"')"
+          expected="$(jq -er '.archiveIntegrity' "${RUNNER_TEMP}/identity-contracts-bootstrap/bootstrap-evidence.json")"
+          test "${integrity}" = "${expected}"
+          actual_deprecation="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" deprecated --json | tr -d '"')"
+          test "${actual_deprecation}" = "${deprecation}"
+          bootstrap_tag="$(npm view "${PACKAGE_NAME}" dist-tags.bootstrap --json | tr -d '"')"
+          test "${bootstrap_tag}" = "${PACKAGE_VERSION}"
+          latest_tag="$(npm view "${PACKAGE_NAME}" dist-tags.latest --json 2>/dev/null | tr -d '"' || true)"
+          test "${latest_tag}" != "${PACKAGE_VERSION}"
+          consumer="${RUNNER_TEMP}/identity-contracts-bootstrap-consumer"
+          mkdir -p "${consumer}"
+          cd "${consumer}"
+          cat > package.json <<'JSON'
+          {
+            "name": "identity-contracts-bootstrap-verification",
+            "version": "0.0.0",
+            "private": true,
+            "type": "module"
+          }
+          JSON
+          npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${PACKAGE_VERSION}"
+          npm audit signatures > "${RUNNER_TEMP}/identity-contracts-bootstrap/npm-audit-signatures.txt"
+          printf '%s\n' "${integrity}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/registry-integrity.txt"
+          printf '%s\n' "${actual_deprecation}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/deprecation.txt"
+          printf '%s\n' "${bootstrap_tag}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/bootstrap-tag.txt"
+          node --input-type=module - "${RUNNER_TEMP}/identity-contracts-bootstrap/bootstrap-evidence.json" "${integrity}" "${bootstrap_tag}" <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          const [path, registryIntegrity, bootstrapTag] = process.argv.slice(2);
+          const evidence = JSON.parse(await readFile(path, 'utf8'));
+          evidence.registryIntegrity = registryIntegrity;
+          evidence.bootstrapTag = bootstrapTag;
+          evidence.deprecated = true;
+          await writeFile(path, JSON.stringify(evidence, null, 2) + '\n');
+          NODE
+
+      - name: Retain non-secret bootstrap evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: identity-contracts-bootstrap-${{ inputs.expected_commit }}
+          path: |
+            ${{ runner.temp }}/identity-contracts-bootstrap/bootstrap-evidence.json
+            ${{ runner.temp }}/identity-contracts-bootstrap/pack.json
+            ${{ runner.temp }}/identity-contracts-bootstrap/tar-entries.txt
+            ${{ runner.temp }}/identity-contracts-bootstrap/*.tgz
+            ${{ runner.temp }}/identity-contracts-bootstrap/packed-package.json
+          if-no-files-found: error
+          retention-days: 30

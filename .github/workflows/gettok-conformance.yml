@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 env:
-  GETTOK_REVISION: e1a791f55c7450ca2b439188a5be906bcd80fc83
+  GETTOK_REVISION: fc6e7776331dfb071958668456aaf3aa6aebf3ff
 
 concurrency:
   group: identity-gettok-conformance-${{ github.ref }}
