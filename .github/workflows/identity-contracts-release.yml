@@ -60,7 +60,7 @@ jobs:
           git merge-base --is-ancestor "${SOURCE_COMMIT}" refs/remotes/origin/main
           version="${RELEASE_TAG#identity-contracts-v}"
           [[ "${RELEASE_TAG}" == "identity-contracts-v${version}" ]]
-          [[ "${version}" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]
+          [[ "${version}" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
           package_version="$(node -p "require('./packages/contracts/package.json').version")"
           test "${package_version}" = "${version}"
           test "${version}" != "0.0.0"
@@ -110,7 +110,7 @@ jobs:
           pnpm --filter "${PACKAGE_NAME}" pack \
             --pack-destination "${evidence}" --json \
             --config.ignore-scripts=true > "${evidence}/pack.json"
-          archive="$(jq -er '.[0].filename' "${evidence}/pack.json")"
+          archive="$(jq -er '.filename' "${evidence}/pack.json")"
           test -s "${archive}"
           tar -xOf "${archive}" package/package.json > "${evidence}/packed-package.json"
           node --input-type=module - "${evidence}" "${archive}" <<'NODE'
@@ -120,9 +120,9 @@ jobs:
           import { join } from 'node:path';
           const [evidence, archive] = process.argv.slice(2);
           const manifest = JSON.parse(await readFile(join(evidence, 'packed-package.json'), 'utf8'));
-          const pack = JSON.parse(await readFile(join(evidence, 'pack.json'), 'utf8'))[0];
+          const pack = JSON.parse(await readFile(join(evidence, 'pack.json'), 'utf8'));
           assert.equal(manifest.name, '@agent-teams/identity-contracts');
-          assert.equal(manifest.version, process.env.RELEASE_TAG.slice('identity-contracts-v'.length));
+          assert.equal(manifest.version, process.env.GITHUB_REF_NAME.slice('identity-contracts-v'.length));
           assert.equal(manifest.private, false);
           assert.equal(manifest.license, 'Apache-2.0');
           assert.equal(manifest.publishConfig?.access, 'public');
