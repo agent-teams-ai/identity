@@ -146,6 +146,22 @@ jobs:
           ) {
             throw new Error('Packed public package manifest failed closed validation');
           }
+          await writeFile(
+            join(directory, 'package-candidate-manifest.json'),
+            JSON.stringify({
+              schemaVersion: 1,
+              sourceRevision,
+              packageTree,
+              name: packedManifest.name,
+              version: packedManifest.version,
+              archiveIntegrity: integrity,
+              archiveBytes: archive.length,
+              operation: 'native-build-and-pnpm-pack',
+              qualification: 'candidate-generation-only',
+              pack: packed,
+            }, null, 2) + '\n',
+          );
+          NODE
           # Verify the packed archive as an ordinary isolated npm consumer.
           consumer_dir="$RUNNER_TEMP/identity-contract-consumer"
           mkdir -p "$consumer_dir"
@@ -171,22 +187,6 @@ jobs:
           }
           CONSUMER
           )
-          await writeFile(
-            join(directory, 'package-candidate-manifest.json'),
-            JSON.stringify({
-              schemaVersion: 1,
-              sourceRevision,
-              packageTree,
-              name: packedManifest.name,
-              version: packedManifest.version,
-              archiveIntegrity: integrity,
-              archiveBytes: archive.length,
-              operation: 'native-build-and-pnpm-pack',
-              qualification: 'candidate-generation-only',
-              pack: packed,
-            }, null, 2) + '\n',
-          );
-          NODE
           for path in \
             packages/contracts/src/features/protocol/contracts/gen/identity/v1/identity_pb.ts \
             packages/contracts/gen/go/identity/v1/identity.pb.go \
