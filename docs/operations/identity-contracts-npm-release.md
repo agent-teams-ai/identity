@@ -150,9 +150,11 @@ Also enable **Allow npm dist-tag** for this trusted publisher. This permission
 is opt-in and independent of publishing; npm CLI 12.2.3 supports OIDC dist-tag
 operations. Without it, the tag-repair workflow fails closed.
 
-Create the GitHub environment `npm-publish`, require owner approval, and limit
-deployment to the protected release tag pattern `identity-contracts-v*`.
-Protect that tag pattern so only the owner can create release tags.
+Create the GitHub environment `npm-publish` and require owner approval.
+Allow deployments only from protected `main` (for the guarded one-time
+bootstrap tag repair) and the protected release tag pattern
+`identity-contracts-v*` (for supported releases). Protect that tag pattern so
+only the owner can create release tags.
 
 A newly configured npm trusted publisher must complete its first successful
 publish within two days or the configuration expires. Schedule the first
