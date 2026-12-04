@@ -597,7 +597,7 @@ jobs:
           NODE
 
       - name: Retain non-secret tag repair evidence
-        if: ${{ always() && steps.tags.outcome == 'success' }}
+        if: ${{ always() && steps.verify-bootstrap.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: identity-contracts-bootstrap-tag-repair-${{ inputs.expected_commit }}
