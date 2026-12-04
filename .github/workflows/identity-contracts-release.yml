@@ -7,7 +7,8 @@
 # Owner approval and npm Trusted Publishing authorize publication of those bytes.
 # Registry reconciliation rejects conflicting archives and backwards latest tags.
 # Isolated consumers and registry integrity and signature checks qualify the
-# artifact; publishing does not deploy Identity or activate a product consumer.
+# artifact and its retained dependency SBOM; publishing does not deploy Identity
+# or activate a product consumer.
 name: Publish Identity contracts
 
 on:
@@ -287,10 +288,29 @@ jobs:
           printf '%s\n' "${registry_integrity}" > "${evidence}/registry-integrity.txt"
           printf '%s\n' "${latest}" > "${evidence}/dist-tag-latest.txt"
           npm audit signatures > "${evidence}/npm-audit-signatures.txt"
-          node --input-type=module - "${evidence}/release-evidence.json" "${registry_integrity}" "${latest}" <<'NODE'
+          # Describe the already verified registry installation so the retained dependency inventory identifies the actual published package bytes.
+          npm sbom --sbom-format=cyclonedx > "${evidence}/sbom.cdx.json"
+          node --input-type=module - "${evidence}/release-evidence.json" "${registry_integrity}" "${latest}" "${evidence}/sbom.cdx.json" <<'NODE'
+          import assert from 'node:assert/strict';
+          import { createHash } from 'node:crypto';
           import { readFile, writeFile } from 'node:fs/promises';
-          const [path, registryIntegrity, latestTag] = process.argv.slice(2);
+          const [path, registryIntegrity, latestTag, sbomPath] = process.argv.slice(2);
           const evidence = JSON.parse(await readFile(path, 'utf8'));
+          const sbomBytes = await readFile(sbomPath);
+          const sbom = JSON.parse(sbomBytes);
+          assert.equal(sbom.bomFormat, 'CycloneDX');
+          assert.equal(sbom.specVersion, '1.5');
+          assert.equal(sbom.version, 1);
+          assert.ok(Array.isArray(sbom.components));
+          const component = sbom.components.find((item) =>
+            item.name === evidence.name && item.version === evidence.version);
+          assert.ok(component, 'Released package is absent from the registry SBOM');
+          assert.equal(component.type, 'library');
+          assert.equal(component['bom-ref'], `${evidence.name}@${evidence.version}`);
+          assert.ok(component.hashes.some((hash) =>
+            hash.alg === 'SHA-512' &&
+            hash.content === Buffer.from(registryIntegrity.slice('sha512-'.length), 'base64').toString('hex')));
+          evidence.sbomSha256 = createHash('sha256').update(sbomBytes).digest('hex');
           evidence.registryIntegrity = registryIntegrity;
           evidence.latestTag = latestTag;
           evidence.signaturesVerified = true;

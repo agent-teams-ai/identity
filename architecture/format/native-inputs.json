@@ -12,7 +12,7 @@
     },
     {
       "path": ".github/workflows/identity-contracts-release.yml",
-      "sha256": "e6ab8a1bac2e20adc54a11830267d050a1c39e711ffbcf0172026e59367445c8"
+      "sha256": "1d4e8cffcd35a8c6b06a613d4ba7297c6fa91e63566bc34c851dfe4dbe54ff2e"
     },
     {
       "path": ".gitignore",
