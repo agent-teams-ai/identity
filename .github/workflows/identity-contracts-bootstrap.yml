@@ -241,6 +241,14 @@ jobs:
           consumer="${RUNNER_TEMP}/identity-contracts-bootstrap-consumer"
           mkdir -p "${consumer}"
           cd "${consumer}"
+          cat > package.json <<'JSON'
+          {
+            "name": "identity-contracts-bootstrap-verification",
+            "version": "0.0.0",
+            "private": true,
+            "type": "module"
+          }
+          JSON
           npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${PACKAGE_VERSION}"
           npm audit signatures > "${RUNNER_TEMP}/identity-contracts-bootstrap/npm-audit-signatures.txt"
           printf '%s\n' "${integrity}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/registry-integrity.txt"
