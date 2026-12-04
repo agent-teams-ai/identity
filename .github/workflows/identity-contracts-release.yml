@@ -1,3 +1,13 @@
+# identity-contracts-release.yml publishes the reviewed public contracts package
+# from a protected release tag. The tag must match the source package version and
+# reach protected main, whose required workflows must qualify that exact commit.
+# Frozen workspace dependencies and pinned native generators reproduce the source
+# contracts before the workflow packs the supported release archive.
+#
+# Owner approval and npm Trusted Publishing authorize publication of those bytes.
+# Registry reconciliation rejects conflicting archives and backwards latest tags.
+# Isolated consumers and registry integrity and signature checks qualify the
+# artifact; publishing does not deploy Identity or activate a product consumer.
 name: Publish Identity contracts
 
 on:
@@ -26,6 +36,7 @@ jobs:
       PACKAGE_NAME: "@agent-teams/identity-contracts"
       NPM_CONFIG_AUDIT: "false"
       NPM_CONFIG_FUND: "false"
+      GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -44,6 +55,12 @@ jobs:
           node-version-file: .node-version
           registry-url: https://registry.npmjs.org/
           package-manager-cache: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.4"
+          check-latest: false
+          cache-dependency-path: packages/contracts/gen/go/go.sum
 
       - name: Provision the pinned npm Trusted Publishing client
         run: |
@@ -95,6 +112,11 @@ jobs:
 
       - name: Install the frozen workspace
         run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Install pinned native contract generators
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+          go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.1
 
       - name: Build and verify the source contracts
         run: |
