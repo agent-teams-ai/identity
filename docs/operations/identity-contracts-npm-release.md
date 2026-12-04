@@ -225,7 +225,7 @@ owners; already-bound owners require the central path to be restored.
 | Package preparation PR                     | Merged: [#23](https://github.com/agent-teams-ai/identity/pull/23), main `6727046d621e409317a2a488fbe29d32684840a3` |
 | One-time npm bootstrap `0.0.0`             | Published, exact integrity verified; deprecated |
 | Bootstrap-only `latest` tag removed        | Pending OIDC `manageDistTags` repair |
-| Bootstrap token revoked and secret removed | Pending tag repair      |
+| Bootstrap token revoked and secret removed | Owner cleanup pending; token no longer needed |
 | npm Trusted Publisher configured           | Pending owner setup with `manageDistTags` |
 | First supported release                    | Not published           |
 | Review Router R6 exact registry pin        | Pending publication     |
