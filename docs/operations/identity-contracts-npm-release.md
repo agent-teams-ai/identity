@@ -96,8 +96,11 @@ OIDC identity as supported releases.
    registry state and retains a non-secret evidence artifact.
 4. Compare the repair evidence with the retained bootstrap artifact from run
    [`47445272960`](https://github.com/agent-teams-ai/identity/actions/runs/47445272960),
-   artifact `15899521678`. Both must identify the same source commit, package
-   version and SHA-512 integrity. Do not publish or repack the bootstrap version.
+   artifact `15899521678`. Both must identify the same package version and
+   SHA-512 integrity. Their source revisions intentionally differ: the
+   bootstrap receipt records the package source commit `32fdc1b`, while the
+   repair receipt records the protected-main commit containing this OIDC job.
+   Do not publish or repack the bootstrap version.
 5. The repair workflow uses OIDC and does not need the bootstrap token.
    Since publish/reconciliation and deprecation already succeeded in run
    `47445272960`, immediately delete `NPM_PACKAGE_BOOTSTRAP_TOKEN` from the
