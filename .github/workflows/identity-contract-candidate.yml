@@ -146,6 +146,31 @@ jobs:
           ) {
             throw new Error('Packed public package manifest failed closed validation');
           }
+          # Verify the packed archive as an ordinary isolated npm consumer.
+          consumer_dir="$RUNNER_TEMP/identity-contract-consumer"
+          mkdir -p "$consumer_dir"
+          (
+            cd "$consumer_dir"
+            npm install --ignore-scripts --no-audit --no-fund \
+              "$candidate_dir/identity-contracts.tgz"
+            node --input-type=module <<'CONSUMER'
+          import {
+            AccountEligibility,
+            IdentityStatusDenied,
+            observeConsumerStatus,
+            pinConsumerSession,
+          } from '@agent-teams/identity-contracts';
+
+          if (
+            AccountEligibility.ACTIVE === undefined ||
+            typeof IdentityStatusDenied !== 'function' ||
+            typeof observeConsumerStatus !== 'function' ||
+            typeof pinConsumerSession !== 'function'
+          ) {
+            throw new Error('Packed consumer public API smoke test failed');
+          }
+          CONSUMER
+          )
           await writeFile(
             join(directory, 'package-candidate-manifest.json'),
             JSON.stringify({
