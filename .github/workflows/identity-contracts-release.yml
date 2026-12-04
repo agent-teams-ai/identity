@@ -215,7 +215,7 @@ jobs:
         if: ${{ steps.registry.outputs.action == 'publish-exact' }}
         env:
           ARCHIVE_PATH: ${{ steps.pack.outputs.archive_path }}
-        run: npm publish "${ARCHIVE_PATH}" --access public --tag latest --ignore-scripts
+        run: npm publish "${ARCHIVE_PATH}" --access public --ignore-scripts
 
       - name: Verify registry integrity and provenance
         run: |
@@ -242,6 +242,18 @@ jobs:
           NODE
           )"
           test "${registry_integrity}" = "${expected}"
+          printf '%s\\n' "${registry_integrity}" > "${evidence}/registry-integrity.txt"
+          printf '%s\\n' "${latest}" > "${evidence}/dist-tag-latest.txt"
+          npm audit signatures > "${evidence}/npm-audit-signatures.txt"
+          node --input-type=module - "${evidence}/release-evidence.json" "${registry_integrity}" "${latest}" <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          const [path, registryIntegrity, latestTag] = process.argv.slice(2);
+          const evidence = JSON.parse(await readFile(path, 'utf8'));
+          evidence.registryIntegrity = registryIntegrity;
+          evidence.latestTag = latestTag;
+          evidence.signaturesVerified = true;
+          await writeFile(path, JSON.stringify(evidence, null, 2) + '\\n');
+          NODE
 
       - name: Retain non-secret release evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
