@@ -31,6 +31,10 @@ routes:
       - .node-version
       - .npmrc
       - .gitignore
+      - .github/workflows/identity-contract-candidate.yml
+      - .github/workflows/identity-contracts-bootstrap.yml
+      - .github/workflows/identity-contracts-release.yml
+      - docs/operations/identity-contracts-npm-release.md
       - LICENSE.md
       - packages/contracts/LICENSE
       - packages/contracts/README.md
