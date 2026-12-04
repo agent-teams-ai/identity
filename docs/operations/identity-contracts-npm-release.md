@@ -30,12 +30,19 @@ ref or an earlier candidate revision for bootstrap.
 ## 2. One-time npm bootstrap
 
 The bootstrap workflow is deliberately manual and token-based only for this
-one operation. It publishes `0.0.0` with the `bootstrap` dist-tag, verifies
-the exact archive integrity, and deprecates that version. After building and
-checking the reviewed source, it temporarily changes only the package manifest
-version for packing and restores the original bytes before registry operations.
-The receipt records the source version and both manifest hashes separately from
-the bootstrap artifact version.
+one operation. It publishes or reconciles the unsupported `0.0.0` archive
+under the `bootstrap` dist-tag, verifies the exact archive integrity, and
+deprecates that version. After building and checking the reviewed source, it
+temporarily changes only the package manifest version for packing and restores
+the original bytes before registry operations. The receipt records the source
+version and both manifest hashes separately from the bootstrap artifact version.
+
+The first bootstrap run on main `32fdc1b768f8245f8e38a3e8544671868d205027`
+found the exact same archive already published. Registry integrity matched
+`sha512-1pk2Xsqctd3XSJGFtzv6CR1FOjZ+e6lrLPGGuiejeYZEubDs0GKEqzbyrV7ADGeyvmgy7UXVtpuy7JNaNZMAzw==`,
+and deprecation succeeded. The temporary granular token returned HTTP 403 for
+removing the `latest` dist-tag. The bootstrap artifact is retained; no package
+republish is needed. Complete the one-time tag repair below through npm OIDC.
 
 ### Prepare the temporary credential
 
@@ -63,9 +70,36 @@ the bootstrap artifact version.
    builds the workspace, verifies the native contracts, packs the package,
    checks the packed manifest and contents, and publishes the exact archive
    with `--access public --tag bootstrap --provenance`.
-4. It verifies the registry SHA-512 integrity, the `bootstrap` tag, the
-   deprecation notice and the package signature/provenance. Retain the
+4. It verifies the registry SHA-512 integrity, the `bootstrap` tag,
+   the deprecation notice and the package signature/provenance. Retain the
    `identity-contracts-bootstrap-<commit>` artifact as the bootstrap receipt.
+
+### Repair the bootstrap-only `latest` tag through npm OIDC
+
+The bootstrap granular token can publish and deprecate, but npm may reject
+dist-tag governance writes from a bypass-2FA token. Do not retry publication or
+weaken the tag guard. The release workflow now has a separate manual
+`repair-bootstrap-tags` operation using the same npm Trusted Publisher and
+OIDC identity as supported releases.
+
+1. Configure the npm Trusted Publisher described in section 3, including the
+   explicit **Allow npm dist-tag** permission. npm requires this opt-in for
+   OIDC tag operations; publish permission alone is insufficient.
+2. In Actions → **Publish Identity contracts**, run the workflow from protected
+   `main` with:
+   - operation: `repair-bootstrap-tags`
+   - expected commit: `32fdc1b768f8245f8e38a3e8544671868d205027`
+   - expected integrity: the exact SHA-512 value above
+3. The repair job verifies the exact protected-main revision, published bytes,
+   deprecation notice and `bootstrap` tag. It removes `latest` only if it
+   still points to `0.0.0`, preserves every other tag, then verifies the
+   registry state and retains a non-secret evidence artifact.
+4. Re-run **Identity contracts npm bootstrap** on the same source commit while
+   the temporary token remains valid. Because `latest` is already absent and
+   the archive bytes match, it must reuse the exact registry artifact, perform
+   no publication and complete the remaining consumer/signature checks.
+5. Only after the repair evidence and successful bootstrap receipt agree,
+   delete the GitHub environment secret and revoke the temporary npm token.
 
 If the version already exists, the workflow proceeds only when its registry
 integrity exactly matches the newly built archive. Different bytes fail closed.
@@ -76,10 +110,13 @@ operations. A visibility timeout retains the computed archive and pending
 receipt; reconcile them without repeating publication. Post-pack failures retain
 the existing non-secret evidence artifact.
 
-Bootstrap removes `latest` only when its fresh value equals unsupported `0.0.0`
-and verifies every other tag is unchanged. Both official workflows share one
-publication concurrency group without cancellation. The owner must also serialize
-CLI publication through this repair because npm tag removal has no version-CAS
+The bootstrap workflow removes `latest` only when its fresh value equals
+unsupported `0.0.0` and verifies every other tag is unchanged. If the temporary
+granular token cannot perform that tag mutation, the OIDC repair operation in
+the release workflow performs the same exact-value guard using the opt-in
+`manageDistTags` permission. Both official workflows share one publication
+concurrency group without cancellation. The owner must also serialize CLI
+publication through this repair because npm tag removal has no version-CAS
 option. A supported or foreign `latest` value is preserved.
 
 ### Remove the temporary credential
@@ -107,6 +144,10 @@ npm settings:
 | Workflow filename   | `identity-contracts-release.yml` |
 | Environment         | `npm-publish`                    |
 | Allowed action      | `npm publish`                    |
+
+Also enable **Allow npm dist-tag** for this trusted publisher. This permission
+is opt-in and independent of publishing; npm CLI 12.2.3 supports OIDC dist-tag
+operations. Without it, the tag-repair workflow fails closed.
 
 Create the GitHub environment `npm-publish`, require owner approval, and limit
 deployment to the protected release tag pattern `identity-contracts-v*`.
@@ -174,9 +215,10 @@ owners; already-bound owners require the central path to be restored.
 | Gate                                       | Status                  |
 | ------------------------------------------ | ----------------------- |
 | Package preparation PR                     | Merged: [#23](https://github.com/agent-teams-ai/identity/pull/23), main `6727046d621e409317a2a488fbe29d32684840a3` |
-| One-time npm bootstrap `0.0.0`             | Not run                 |
-| Bootstrap token revoked and secret removed | Not run                 |
-| npm Trusted Publisher configured           | Not configured          |
+| One-time npm bootstrap `0.0.0`             | Published, exact integrity verified; deprecated |
+| Bootstrap-only `latest` tag removed        | Pending OIDC `manageDistTags` repair |
+| Bootstrap token revoked and secret removed | Pending tag repair      |
+| npm Trusted Publisher configured           | Pending owner setup with `manageDistTags` |
 | First supported release                    | Not published           |
 | Review Router R6 exact registry pin        | Pending publication     |
 | Staging rollout and E2E                    | Not run                 |
