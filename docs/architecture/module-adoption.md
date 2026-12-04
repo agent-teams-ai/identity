@@ -26,7 +26,10 @@ added only with an implemented public API and its own qualified surface.
 
 Foundation source, suppression, formatting, gates, agent routes, dependency
 declarations, local links and architecture decisions apply immediately.
-Scaffolding applies to the two real private library boundaries. Publication,
-public API compatibility and protobuf released-baseline evolution activate with
-their first real published subject; there is no manufactured release baseline.
+Scaffolding receipts cover the original private materialization of the account
+and contract boundaries. The contracts package has a public npm release workflow; the account
+implementation remains private.
+
+Publication, public API compatibility and protobuf released-baseline evolution
+activate with their first real published subject; there is no manufactured release baseline.
 Managed Docs admission remains pending the exact eligible central cohort.

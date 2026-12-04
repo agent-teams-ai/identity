@@ -53,6 +53,17 @@ focused tests and native provider/service fixtures have also produced local
 passes. These observations are bounded to their executed source revisions;
 the final aggregate and hosted same-head checks still govern qualification.
 
+The initial supported `0.1.0` release follows manual version review and the
+protected-tag workflow. The first supported publication
+establishes the TypeScript and Protobuf release baseline; unsupported `0.0.0`
+bootstrap bytes are not a compatibility predecessor.
+
+The published [Release Checks contract](https://github.com/agent-teams-ai/engineering-foundation/blob/da1868240b96113582b508b0c15341c477d6334b/packages/release-checks/README.md)
+compares a frozen official Changesets plan with an independently observed
+candidate. This repository has no such engine-plan seam and does not claim
+Release Checks activation for this manual initial release. Reassess its
+applicability when an actual version-planning workflow is adopted.
+
 On 2026-11-28, [central #447](https://github.com/agent-teams-ai/.github/pull/447)
 was accepted as
 [57e3f5b](https://github.com/agent-teams-ai/.github/commit/57e3f5b91a9a0699b50d3553009b13112e0b1823).

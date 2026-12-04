@@ -1,3 +1,14 @@
+# identity-contracts-release.yml publishes the reviewed public contracts package
+# from a protected release tag. The tag must match the source package version and
+# reach protected main, whose required workflows must qualify that exact commit.
+# Frozen workspace dependencies and pinned native generators reproduce the source
+# contracts before the workflow packs the supported release archive.
+#
+# Owner approval and npm Trusted Publishing authorize publication of those bytes.
+# Registry reconciliation rejects conflicting archives and backwards latest tags.
+# Isolated consumers and registry integrity and signature checks qualify the
+# artifact and its retained dependency SBOM; publishing does not deploy Identity
+# or activate a product consumer.
 name: Publish Identity contracts
 
 on:
@@ -26,6 +37,7 @@ jobs:
       PACKAGE_NAME: "@agent-teams/identity-contracts"
       NPM_CONFIG_AUDIT: "false"
       NPM_CONFIG_FUND: "false"
+      GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -44,6 +56,12 @@ jobs:
           node-version-file: .node-version
           registry-url: https://registry.npmjs.org/
           package-manager-cache: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.4"
+          check-latest: false
+          cache-dependency-path: packages/contracts/gen/go/go.sum
 
       - name: Provision the pinned npm Trusted Publishing client
         run: |
@@ -95,6 +113,11 @@ jobs:
 
       - name: Install the frozen workspace
         run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Install pinned native contract generators
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+          go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.1
 
       - name: Build and verify the source contracts
         run: |
@@ -265,10 +288,29 @@ jobs:
           printf '%s\n' "${registry_integrity}" > "${evidence}/registry-integrity.txt"
           printf '%s\n' "${latest}" > "${evidence}/dist-tag-latest.txt"
           npm audit signatures > "${evidence}/npm-audit-signatures.txt"
-          node --input-type=module - "${evidence}/release-evidence.json" "${registry_integrity}" "${latest}" <<'NODE'
+          # Describe the already verified registry installation so the retained dependency inventory identifies the actual published package bytes.
+          npm sbom --sbom-format=cyclonedx > "${evidence}/sbom.cdx.json"
+          node --input-type=module - "${evidence}/release-evidence.json" "${registry_integrity}" "${latest}" "${evidence}/sbom.cdx.json" <<'NODE'
+          import assert from 'node:assert/strict';
+          import { createHash } from 'node:crypto';
           import { readFile, writeFile } from 'node:fs/promises';
-          const [path, registryIntegrity, latestTag] = process.argv.slice(2);
+          const [path, registryIntegrity, latestTag, sbomPath] = process.argv.slice(2);
           const evidence = JSON.parse(await readFile(path, 'utf8'));
+          const sbomBytes = await readFile(sbomPath);
+          const sbom = JSON.parse(sbomBytes);
+          assert.equal(sbom.bomFormat, 'CycloneDX');
+          assert.equal(sbom.specVersion, '1.5');
+          assert.equal(sbom.version, 1);
+          assert.ok(Array.isArray(sbom.components));
+          const component = sbom.components.find((item) =>
+            item.name === evidence.name && item.version === evidence.version);
+          assert.ok(component, 'Released package is absent from the registry SBOM');
+          assert.equal(component.type, 'library');
+          assert.equal(component['bom-ref'], `${evidence.name}@${evidence.version}`);
+          assert.ok(component.hashes.some((hash) =>
+            hash.alg === 'SHA-512' &&
+            hash.content === Buffer.from(registryIntegrity.slice('sha512-'.length), 'base64').toString('hex')));
+          evidence.sbomSha256 = createHash('sha256').update(sbomBytes).digest('hex');
           evidence.registryIntegrity = registryIntegrity;
           evidence.latestTag = latestTag;
           evidence.signaturesVerified = true;
