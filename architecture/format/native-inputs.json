@@ -3,6 +3,18 @@
   "scope": "Reviewed native formats and retained generator/scaffold outputs; actual semantic gates remain required.",
   "inputs": [
     {
+      "path": ".github/workflows/identity-contract-candidate.yml",
+      "sha256": "181f3e95dc0ba1de36b0a67ec673d94856c23f0916ca770f56b64f6f04bf16cc"
+    },
+    {
+      "path": ".github/workflows/identity-contracts-bootstrap.yml",
+      "sha256": "301f7862f8fd06893b9b804a0ec5dcdce40a81dd69323817d13fd219ed4c906e"
+    },
+    {
+      "path": ".github/workflows/identity-contracts-release.yml",
+      "sha256": "6d36b770a06479aa84ab32910c774620b4e806177b930345a5cc6cb5a746bfcc"
+    },
+    {
       "path": ".gitignore",
       "sha256": "e48a3008318e120648b67469739401a8bf81c49b84a3b60908ac2c4607fe4ff0"
     },
@@ -33,6 +45,10 @@
     {
       "path": "architecture/scaffolding/identity-core.receipt.json",
       "sha256": "8ad704831d7d9f2677dee463a95afa9204b8a86ed8d8f75d8057200b8ef61d25"
+    },
+    {
+      "path": "docs/operations/identity-contracts-npm-release.md",
+      "sha256": "2ea9795b01f32a5680d18431715a2225c470c69d85fbbeb82db59069a082f2a6"
     },
     {
       "path": "LICENSE.md",
