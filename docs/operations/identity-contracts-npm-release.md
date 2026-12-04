@@ -155,7 +155,7 @@ owners; already-bound owners require the central path to be restored.
 
 | Gate                                       | Status                  |
 | ------------------------------------------ | ----------------------- |
-| Package preparation PR                     | Pending merge           |
+| Package preparation PR                     | Merged: [#23](https://github.com/agent-teams-ai/identity/pull/23), main `6727046d621e409317a2a488fbe29d32684840a3` |
 | One-time npm bootstrap `0.0.0`             | Not run                 |
 | Bootstrap token revoked and secret removed | Not run                 |
 | npm Trusted Publisher configured           | Not configured          |
