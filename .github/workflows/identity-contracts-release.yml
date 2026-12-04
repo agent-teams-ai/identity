@@ -15,6 +15,22 @@ on:
   push:
     tags:
       - "identity-contracts-v*"
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: One-time repair of the deprecated 0.0.0 bootstrap dist-tag
+        required: true
+        type: choice
+        options:
+          - repair-bootstrap-tags
+      expected_commit:
+        description: Exact protected-main commit to verify before tag repair
+        required: true
+        type: string
+      expected_integrity:
+        description: Exact SHA-512 integrity from the retained bootstrap receipt
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -25,6 +41,7 @@ concurrency:
 
 jobs:
   publish:
+    if: ${{ github.event_name == 'push' }}
     name: Publish the reviewed Identity contracts version
     environment: npm-publish
     runs-on: ubuntu-24.04
@@ -430,5 +447,125 @@ jobs:
         with:
           name: identity-contracts-release-${{ github.sha }}
           path: ${{ runner.temp }}/identity-contracts-release
+          if-no-files-found: error
+          retention-days: 90
+  repair-bootstrap-tags:
+    name: Remove only the unsupported bootstrap latest tag
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.sha == inputs.expected_commit && inputs.operation == 'repair-bootstrap-tags' }}
+    environment: npm-publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PACKAGE_NAME: "@agent-teams/identity-contracts"
+      BOOTSTRAP_VERSION: "0.0.0"
+      EXPECTED_DEPRECATION: "Bootstrap-only artifact; do not adopt. Use a supported @agent-teams/identity-contracts release instead."
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.expected_commit }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+
+      - name: Provision the pinned npm OIDC client
+        run: |
+          npm install --global npm@12.2.3 --ignore-scripts
+          test "$(npm --version)" = "12.2.3"
+
+      - name: Guard exact main source and immutable bootstrap artifact
+        env:
+          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+          EXPECTED_INTEGRITY: ${{ inputs.expected_integrity }}
+        run: |
+          set -Eeuo pipefail
+          test "$(git rev-parse HEAD)" = "${EXPECTED_COMMIT}"
+          git fetch --no-tags origin main
+          test "$(git rev-parse refs/remotes/origin/main)" = "${EXPECTED_COMMIT}"
+          test "$(node -p "require('./packages/contracts/package.json').version")" = "0.1.0"
+          test "$(node -p "require('./packages/contracts/package.json').private ?? false")" = "false"
+          [[ "${EXPECTED_INTEGRITY}" == sha512-* ]]
+          integrity="$(npm view "${PACKAGE_NAME}@${BOOTSTRAP_VERSION}" dist.integrity --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 integrity result") end')"
+          test "${integrity}" = "${EXPECTED_INTEGRITY}"
+          deprecation="$(npm view "${PACKAGE_NAME}@${BOOTSTRAP_VERSION}" deprecated --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 deprecation result") end')"
+          test "${deprecation}" = "${EXPECTED_DEPRECATION}"
+          bootstrap_tag="$(npm view "${PACKAGE_NAME}@${BOOTSTRAP_VERSION}" dist-tags.bootstrap --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 bootstrap tag") end')"
+          test "${bootstrap_tag}" = "${BOOTSTRAP_VERSION}"
+
+      - name: Remove only latest when it points to the deprecated bootstrap
+        id: tags
+        env:
+          EXPECTED_INTEGRITY: ${{ inputs.expected_integrity }}
+        run: |
+          set -Eeuo pipefail
+          evidence="${RUNNER_TEMP}/identity-contracts-bootstrap-tag-repair"
+          mkdir -p "${evidence}"
+          npm view "${PACKAGE_NAME}@${BOOTSTRAP_VERSION}" dist-tags --json > "${evidence}/tags-before-raw.json"
+          jq -e 'if type == "array" and length == 1 and (.[0] | type == "object") then .[0] else error("Expected one npm12 tags object") end' \
+            "${evidence}/tags-before-raw.json" > "${evidence}/tags-before.json"
+          jq -e 'type == "object" and all(.[]; type == "string")' "${evidence}/tags-before.json" >/dev/null
+          latest="$(jq -r '.latest // ""' "${evidence}/tags-before.json")"
+          case "${latest}" in
+            "${BOOTSTRAP_VERSION}")
+              # npm OIDC dist-tag mutation is opt-in; this job requires manageDistTags on the matching trusted publisher.
+              npm dist-tag rm "${PACKAGE_NAME}" latest
+              ;;
+            "")
+              echo "latest is already absent; no mutation required."
+              ;;
+            *)
+              echo "Refusing to move a supported or foreign latest tag: ${latest}" >&2
+              exit 1
+              ;;
+          esac
+          npm view "${PACKAGE_NAME}@${BOOTSTRAP_VERSION}" dist-tags --json > "${evidence}/tags-after-raw.json"
+          jq -e 'if type == "array" and length == 1 and (.[0] | type == "object") then .[0] else error("Expected one npm12 tags object") end' \
+            "${evidence}/tags-after-raw.json" > "${evidence}/tags-after.json"
+          jq -es --arg unsupported "${BOOTSTRAP_VERSION}" '
+            if .[0].latest == $unsupported then .[1] == (.[0] | del(.latest))
+            else .[1] == .[0] end
+          ' "${evidence}/tags-before.json" "${evidence}/tags-after.json" >/dev/null
+          latest_after="$(jq -r '.latest // ""' "${evidence}/tags-after.json")"
+          test "${latest_after}" != "${BOOTSTRAP_VERSION}"
+          integrity_after="$(npm view "${PACKAGE_NAME}@${BOOTSTRAP_VERSION}" dist.integrity --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 integrity result") end')"
+          test "${integrity_after}" = "${EXPECTED_INTEGRITY}"
+          deprecation_after="$(npm view "${PACKAGE_NAME}@${BOOTSTRAP_VERSION}" deprecated --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 deprecation result") end')"
+          test "${deprecation_after}" = "${EXPECTED_DEPRECATION}"
+          npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${BOOTSTRAP_VERSION}" --prefix "${RUNNER_TEMP}/identity-contracts-bootstrap-consumer"
+          npm audit signatures --prefix "${RUNNER_TEMP}/identity-contracts-bootstrap-consumer" > "${evidence}/npm-audit-signatures.txt"
+          node --input-type=module - "${evidence}" "${EXPECTED_COMMIT}" "${EXPECTED_INTEGRITY}" <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          import { join } from 'node:path';
+          const [directory, sourceRevision, archiveIntegrity] = process.argv.slice(2);
+          const before = JSON.parse(await readFile(join(directory, 'tags-before.json'), 'utf8'));
+          const after = JSON.parse(await readFile(join(directory, 'tags-after.json'), 'utf8'));
+          await writeFile(join(directory, 'tag-repair-evidence.json'), JSON.stringify({
+            schemaVersion: 1,
+            operation: 'trusted-publisher-bootstrap-tag-repair',
+            sourceRevision,
+            package: '@agent-teams/identity-contracts',
+            bootstrapVersion: '0.0.0',
+            archiveIntegrity,
+            tagsBefore: before,
+            tagsAfter: after,
+            latestTagAfter: after.latest ?? null,
+            bootstrapTagAfter: after.bootstrap ?? null,
+            deprecated: true,
+            signaturesAudit: true,
+          }, null, 2) + '\n');
+          NODE
+
+      - name: Retain non-secret tag repair evidence
+        if: ${{ always() && steps.tags.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: identity-contracts-bootstrap-tag-repair-${{ inputs.expected_commit }}
+          path: ${{ runner.temp }}/identity-contracts-bootstrap-tag-repair
           if-no-files-found: error
           retention-days: 90
