@@ -32,6 +32,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  format-preview:
+    if: github.event_name == 'pull_request'
+    name: Preview native formatting for changed package metadata
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.20.0
+          run_install: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install the exact dependency graph
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Format only changed formatter-owned metadata
+        run: |
+          pnpm exec oxfmt --write --disable-nested-config \
+            .github/workflows/identity-contract-candidate.yml \
+            architecture/foundation/dependency-declarations.yaml \
+            architecture/foundation/quality-format-coverage.yaml \
+            architecture/format/native-inputs.json \
+            package.json packages/contracts/package.json
+      - name: Preserve formatter output for exact source review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: identity-contract-format-preview-${{ github.event.pull_request.head.sha }}
+          path: |
+            .github/workflows/identity-contract-candidate.yml
+            architecture/foundation/dependency-declarations.yaml
+            architecture/foundation/quality-format-coverage.yaml
+            architecture/format/native-inputs.json
+            package.json
+            packages/contracts/package.json
+          if-no-files-found: error
+          retention-days: 2
+
   candidate:
     name: Generate reviewable contract candidates
     runs-on: ubuntu-24.04
