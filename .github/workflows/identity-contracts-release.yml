@@ -146,7 +146,7 @@ jobs:
             archiveBytes: bytes.length,
             archiveIntegrity: integrity,
             operation: 'trusted-publisher-release',
-          }, null, 2) + '\\n');
+          }, null, 2) + '\n');
           NODE
           echo "archive_path=${archive}" >> "$GITHUB_OUTPUT"
 
