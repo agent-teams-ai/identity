@@ -35,6 +35,14 @@
       "sha256": "8ad704831d7d9f2677dee463a95afa9204b8a86ed8d8f75d8057200b8ef61d25"
     },
     {
+      "path": "LICENSE.md",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "packages/contracts/CHANGELOG.md",
+      "sha256": "8b4c72221460e89d2c13d09ee83a21ac6687f55aef69432c523b8b44f56fcebd"
+    },
+    {
       "path": "packages/contracts/gen/go/go.mod",
       "sha256": "f9c908a0d8ba3c14613d338cc42d08da7565899edbb4ed0080fe8acff891ffae"
     },
@@ -43,20 +51,28 @@
       "sha256": "d7b71b521f7b1daa4a0af9f4d409be38247498eb47e9c9b4e88c8896922e047b"
     },
     {
-      "path": "packages/contracts/gen/go/identity/v1/identity.pb.go",
-      "sha256": "572a8f23353a6ee8042e596eedadd1875a1c8513d74aa6d385edc86b53818cd5"
-    },
-    {
       "path": "packages/contracts/gen/go/identity/v1/identity_vectors_test.go",
       "sha256": "3983ce3b358965f4eb96e8c7b56b9b6f53389b28e919680b30a334ccd0e7a2f5"
+    },
+    {
+      "path": "packages/contracts/gen/go/identity/v1/identity.pb.go",
+      "sha256": "572a8f23353a6ee8042e596eedadd1875a1c8513d74aa6d385edc86b53818cd5"
     },
     {
       "path": "packages/contracts/gen/go/identity/v1/identityv1connect/identity.connect.go",
       "sha256": "853c3341df63e49a925f5b89b6852f50137462199d8582137e8afd4c7bcd2549"
     },
     {
+      "path": "packages/contracts/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
       "path": "packages/contracts/proto/identity/v1/identity.proto",
       "sha256": "1782e82c4f0b3ddbd5ad62d7192a5835f60926c19432229d85c5f5574166270d"
+    },
+    {
+      "path": "packages/contracts/README.md",
+      "sha256": "711c57a0a35707cd6e7e0db8e02215470e5cd5db224de00460bc941effc48a31"
     },
     {
       "path": "packages/contracts/src/features/protocol/contracts/gen/identity/v1/identity_pb.ts",

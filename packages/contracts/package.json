@@ -1,26 +1,43 @@
 {
   "name": "@agent-teams/identity-contracts",
   "version": "0.0.0",
-  "private": true,
-  "files": [
-    "dist"
-  ],
+  "private": false,
+  "description": "Versioned public protocol contracts and consumer evidence guards for Agent Teams Identity.",
+  "license": "Apache-2.0",
   "type": "module",
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     }
   },
-  "scripts": {
-    "build": "pnpm -w build",
-    "typecheck": "pnpm -w typecheck",
-    "check": "pnpm -w check",
-    "test": "pnpm -w test"
-  },
   "dependencies": {
     "@bufbuild/protobuf": "catalog:"
   },
+  "engines": {
+    "node": ">=26.11.1 <27"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/agent-teams-ai/identity.git",
+    "directory": "packages/contracts"
+  },
+  "bugs": {
+    "url": "https://github.com/agent-teams-ai/identity/issues"
+  },
+  "homepage": "https://github.com/agent-teams-ai/identity/tree/main/packages/contracts",
   "agentTeamsArchitecture": {
     "role": "contracts",
     "ownerDocument": "ADR-0001"

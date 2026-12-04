@@ -1,9 +1,7 @@
-# Identity protocol candidate
+# @agent-teams/identity-contracts
 
-This private TEST candidate implements the transport boundary defined by
-[`identity.proto`](proto/identity/v1/identity.proto). It is not a released SDK or
-a promise that the complete account lifecycle and stronger authentication
-profile already run in production. The [consumer handoff](../../docs/contracts/identity-v1-test-candidate.md)
+This package implements the versioned transport boundary defined by
+[`identity.proto`](https://github.com/agent-teams-ai/identity/blob/main/packages/contracts/proto/identity/v1/identity.proto). It exposes versioned protocol contracts and pure consumer evidence guards. It does not claim that the complete account lifecycle or stronger authentication profile is deployed or production-qualified. The [consumer handoff](https://github.com/agent-teams-ai/identity/blob/main/docs/contracts/identity-v1-test-candidate.md)
 defines the required interpretation of these messages.
 
 The schema owns wire messages. Domain and application modules do not import
@@ -33,11 +31,11 @@ vectors without changing tracked files. The shared JSON vector exercises
 timestamps in both languages. Unknown enum values and absent timestamps must
 remain non-authoritative, never silently become ACTIVE or infinite validity.
 
-## Hosted candidate generation
+## Hosted contract candidate generation
 
 Pull requests that change contract inputs and pushes to the dedicated
 `qualification/identity-contract-candidate-20261128` branch run the
-[candidate workflow](../../.github/workflows/identity-contract-candidate.yml)
+[candidate workflow](https://github.com/agent-teams-ai/identity/blob/main/.github/workflows/identity-contract-candidate.yml)
 on their exact source HEAD with the same pinned generators. The dedicated branch
 allows generation before publishing a coherent PR checkpoint. Its
 `identity-contract-candidate-<head>` artifact contains only the three declared
@@ -49,7 +47,7 @@ digests against the extracted files. Review and commit the generated bindings.
 An expanded proto input inventory or a Buf dependency lock requires an explicit
 update to the workflow's digest inventory before it can generate candidates.
 
-This job produces reviewable candidates. The existing `pnpm contracts:check`
+This job produces reviewable generated candidates. The existing `pnpm contracts:check`
 remains read-only and compares committed bindings with an isolated fresh
 generation; the required complete CI route still qualifies the committed result.
 Candidate generation success does not establish parity or native vector success.
@@ -61,7 +59,7 @@ digest and compatibility evidence. A later release must provide the normal
 immutable version and provenance rather than pretending this local candidate
 is already published.
 
-## Pure TypeScript consumer status guard — private TEST candidate
+## Pure TypeScript consumer status guard
 
 The `pinConsumerSession` and `observeConsumerStatus` helpers consume the
 existing versioned protobuf DTOs without provider credentials, network calls,
@@ -110,8 +108,9 @@ The owning BFF/worker must authenticate the actual response channel, persist
 its local revocation high-water mark and closed-owner fences, apply local
 roles/SCM permissions, coordinate concurrent refresh and handle provider
 logout/unknown external effects. No helper call upgrades product access.
-Consumer integration and a published signed SDK artifact remain separate
-qualification gates; this package is still private and version `0.0.0`.
+Consumer integration and publication provenance remain separate qualification
+gates. Consumers must use an exact released version with lockfile integrity;
+a local candidate or moving source reference is not a release.
 
 ## Ordinary lifecycle envelope
 
@@ -127,5 +126,5 @@ The shared `account-lifecycle-v1.json` vector is authored alongside both native
 language tests. Existing pinned generators still own only the three declared
 bindings. Unknown/default fields remain explicit in wire tests; a consumer must
 reject unsupported envelope contracts before changing its state. The
-[ordinary delivery runbook](../../docs/operations/lifecycle-delivery.md) states
+[ordinary delivery runbook](https://github.com/agent-teams-ai/identity/blob/main/docs/operations/lifecycle-delivery.md) states
 the static ownership and qualification limits.

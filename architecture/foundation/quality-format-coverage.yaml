@@ -31,6 +31,10 @@ routes:
       - .node-version
       - .npmrc
       - .gitignore
+      - LICENSE.md
+      - packages/contracts/LICENSE
+      - packages/contracts/README.md
+      - packages/contracts/CHANGELOG.md
       - pnpm-lock.yaml
       - architecture/dependencies/nats-core-3.5.0.patch
       - packages/contracts/proto/identity/v1/identity.proto
