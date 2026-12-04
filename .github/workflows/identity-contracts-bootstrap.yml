@@ -243,9 +243,9 @@ jobs:
           cd "${consumer}"
           npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${PACKAGE_VERSION}"
           npm audit signatures > "${RUNNER_TEMP}/identity-contracts-bootstrap/npm-audit-signatures.txt"
-          printf '%s\\n' "${integrity}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/registry-integrity.txt"
-          printf '%s\\n' "${actual_deprecation}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/deprecation.txt"
-          printf '%s\\n' "${bootstrap_tag}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/bootstrap-tag.txt"
+          printf '%s\n' "${integrity}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/registry-integrity.txt"
+          printf '%s\n' "${actual_deprecation}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/deprecation.txt"
+          printf '%s\n' "${bootstrap_tag}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/bootstrap-tag.txt"
           node --input-type=module - "${RUNNER_TEMP}/identity-contracts-bootstrap/bootstrap-evidence.json" "${integrity}" "${bootstrap_tag}" <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
           const [path, registryIntegrity, bootstrapTag] = process.argv.slice(2);
@@ -253,7 +253,7 @@ jobs:
           evidence.registryIntegrity = registryIntegrity;
           evidence.bootstrapTag = bootstrapTag;
           evidence.deprecated = true;
-          await writeFile(path, JSON.stringify(evidence, null, 2) + '\\n');
+          await writeFile(path, JSON.stringify(evidence, null, 2) + '\n');
           NODE
 
       - name: Retain non-secret bootstrap evidence
