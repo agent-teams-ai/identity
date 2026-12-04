@@ -368,8 +368,16 @@ jobs:
         run: |
           set -Eeuo pipefail
           deprecation="Bootstrap-only artifact; do not adopt. Use a supported @agent-teams/identity-contracts release instead."
-          NODE_AUTH_TOKEN="${NODE_AUTH_TOKEN}" npm deprecate \
-            "${PACKAGE_NAME}@${PACKAGE_VERSION}" "${deprecation}"
+          existing_deprecation="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" deprecated --json | jq -r 'if type == "array" and length == 1 and (.[0] == null or (.[0] | type == "string")) then (.[0] // "") else error("Expected one npm12 deprecation result") end')"
+          if [[ "${existing_deprecation}" == "${deprecation}" ]]; then
+            echo "The exact bootstrap deprecation is already present; no registry mutation is needed."
+          elif [[ -z "${existing_deprecation}" ]]; then
+            NODE_AUTH_TOKEN="${NODE_AUTH_TOKEN}" npm deprecate \
+              "${PACKAGE_NAME}@${PACKAGE_VERSION}" "${deprecation}"
+          else
+            echo "Refusing to overwrite a different package deprecation notice." >&2
+            exit 1
+          fi
           evidence="${RUNNER_TEMP}/identity-contracts-bootstrap"
           # Read and preserve the exact tag state; a bypass-2FA granular token is not relied on for dist-tag governance writes.
           npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist-tags --json > "${evidence}/bootstrap-tags-before-raw.json"
