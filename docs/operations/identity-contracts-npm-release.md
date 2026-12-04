@@ -80,14 +80,14 @@ the recorded bootstrap evidence.
 After the package exists on npm, configure a trusted publisher in the package's
 npm settings:
 
-| Field | Exact value |
-| --- | --- |
-| Provider | GitHub Actions |
-| Organization / user | `agent-teams-ai` |
-| Repository | `identity` |
-| Workflow filename | `identity-contracts-release.yml` |
-| Environment | `npm-publish` |
-| Allowed action | `npm publish` |
+| Field               | Exact value                      |
+| ------------------- | -------------------------------- |
+| Provider            | GitHub Actions                   |
+| Organization / user | `agent-teams-ai`                 |
+| Repository          | `identity`                       |
+| Workflow filename   | `identity-contracts-release.yml` |
+| Environment         | `npm-publish`                    |
+| Allowed action      | `npm publish`                    |
 
 Create the GitHub environment `npm-publish`, require owner approval, and limit
 deployment to the protected release tag pattern `identity-contracts-v*`.
@@ -99,6 +99,7 @@ supported release immediately after configuration. Use npm CLI 11.5.1 or newer;
 the release workflow pins npm 12.2.3.
 
 Official references:
+
 - [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
 - [npm provenance](https://docs.npmjs.com/generating-provenance-statements/)
 - [npm 2FA and publishing](https://docs.npmjs.com/requiring-2fa-for-package-publishing-and-settings-modification/)
@@ -152,13 +153,13 @@ owners; already-bound owners require the central path to be restored.
 
 ## Completion record
 
-| Gate | Status |
-| --- | --- |
-| Package preparation PR | Pending merge |
-| One-time npm bootstrap `0.0.0` | Not run |
-| Bootstrap token revoked and secret removed | Not run |
-| npm Trusted Publisher configured | Not configured |
-| First supported release | Not published |
-| Review Router R6 exact registry pin | Pending publication |
-| Staging rollout and E2E | Not run |
-| Production | Explicitly out of scope |
+| Gate                                       | Status                  |
+| ------------------------------------------ | ----------------------- |
+| Package preparation PR                     | Pending merge           |
+| One-time npm bootstrap `0.0.0`             | Not run                 |
+| Bootstrap token revoked and secret removed | Not run                 |
+| npm Trusted Publisher configured           | Not configured          |
+| First supported release                    | Not published           |
+| Review Router R6 exact registry pin        | Pending publication     |
+| Staging rollout and E2E                    | Not run                 |
+| Production                                 | Explicitly out of scope |
