@@ -368,39 +368,38 @@ jobs:
         run: |
           set -Eeuo pipefail
           deprecation="Bootstrap-only artifact; do not adopt. Use a supported @agent-teams/identity-contracts release instead."
-          NODE_AUTH_TOKEN="${NODE_AUTH_TOKEN}" npm deprecate \
-            "${PACKAGE_NAME}@${PACKAGE_VERSION}" "${deprecation}"
+          existing_deprecation="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" deprecated --json | jq -r 'if type == "array" and length == 1 and (.[0] == null or (.[0] | type == "string")) then (.[0] // "") else error("Expected one npm12 deprecation result") end')"
+          if [[ "${existing_deprecation}" == "${deprecation}" ]]; then
+            echo "The exact bootstrap deprecation is already present; no registry mutation is needed."
+          elif [[ -z "${existing_deprecation}" ]]; then
+            NODE_AUTH_TOKEN="${NODE_AUTH_TOKEN}" npm deprecate \
+              "${PACKAGE_NAME}@${PACKAGE_VERSION}" "${deprecation}"
+          else
+            echo "Refusing to overwrite a different package deprecation notice." >&2
+            exit 1
+          fi
           evidence="${RUNNER_TEMP}/identity-contracts-bootstrap"
-          # The owner serializes publication through this repair because native tag removal has no version compare-and-swap guard.
-          # Exact-version selectors keep metadata readable after latest removal; successful npm12 field responses still contain a singleton array.
+          # Read and preserve the exact tag state; a bypass-2FA granular token is not relied on for dist-tag governance writes.
           npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist-tags --json > "${evidence}/bootstrap-tags-before-raw.json"
           jq -e 'if type == "array" and length == 1 and (.[0] | type == "object") then .[0] else error("Expected one npm12 tags result") end' \
             "${evidence}/bootstrap-tags-before-raw.json" > "${evidence}/bootstrap-tags-before.json"
           jq -e 'type == "object" and all(.[]; type == "string")' "${evidence}/bootstrap-tags-before.json" >/dev/null
-          latest="$(jq -r '.latest // ""' "${evidence}/bootstrap-tags-before.json")"
-          if [[ "${latest}" == "${PACKAGE_VERSION}" ]]; then
-            npm dist-tag rm "${PACKAGE_NAME}" latest
-          fi
-          npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist-tags --json > "${evidence}/bootstrap-tags-after-raw.json"
-          jq -e 'if type == "array" and length == 1 and (.[0] | type == "object") then .[0] else error("Expected one npm12 tags result") end' \
-            "${evidence}/bootstrap-tags-after-raw.json" > "${evidence}/bootstrap-tags-after.json"
-          jq -es --arg unsupported "${PACKAGE_VERSION}" '
-            if .[0].latest == $unsupported then .[1] == (.[0] | del(.latest))
-            else .[1] == .[0] end
-          ' "${evidence}/bootstrap-tags-before.json" "${evidence}/bootstrap-tags-after.json" >/dev/null
-          integrity="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist.integrity --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 string result") end')"
-          expected="$(jq -er '.archiveIntegrity' "${RUNNER_TEMP}/identity-contracts-bootstrap/bootstrap-evidence.json")"
+          latest_tag="$(jq -r '.latest // ""' "${evidence}/bootstrap-tags-before.json")"
+          case "${latest_tag}" in
+            "${PACKAGE_VERSION}") tag_repair_required=true ;;
+            "") tag_repair_required=false ;;
+            *)
+              echo "Preserving supported or foreign latest tag: ${latest_tag}"
+              tag_repair_required=false
+              ;;
+          esac
+          integrity="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist.integrity --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 integrity result") end')"
+          expected="$(jq -er '.archiveIntegrity' "${evidence}/bootstrap-evidence.json")"
           test "${integrity}" = "${expected}"
-          actual_deprecation="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" deprecated --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 string result") end')"
+          actual_deprecation="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" deprecated --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 deprecation result") end')"
           test "${actual_deprecation}" = "${deprecation}"
-          bootstrap_tag="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist-tags.bootstrap --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 string result") end')"
+          bootstrap_tag="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist-tags.bootstrap --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 bootstrap tag") end')"
           test "${bootstrap_tag}" = "${PACKAGE_VERSION}"
-          latest_json="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist-tags.latest --json)"
-          latest_tag=""
-          if [[ -n "${latest_json}" ]]; then
-            latest_tag="$(jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 string result") end' <<<"${latest_json}")"
-          fi
-          test "${latest_tag}" != "${PACKAGE_VERSION}"
           consumer="${RUNNER_TEMP}/identity-contracts-bootstrap-consumer"
           mkdir -p "${consumer}"
           cd "${consumer}"
@@ -413,16 +412,18 @@ jobs:
           }
           JSON
           npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${PACKAGE_VERSION}"
-          npm audit signatures > "${RUNNER_TEMP}/identity-contracts-bootstrap/npm-audit-signatures.txt"
-          printf '%s\n' "${integrity}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/registry-integrity.txt"
-          printf '%s\n' "${actual_deprecation}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/deprecation.txt"
-          printf '%s\n' "${bootstrap_tag}" > "${RUNNER_TEMP}/identity-contracts-bootstrap/bootstrap-tag.txt"
-          node --input-type=module - "${RUNNER_TEMP}/identity-contracts-bootstrap/bootstrap-evidence.json" "${integrity}" "${bootstrap_tag}" <<'NODE'
+          npm audit signatures > "${evidence}/npm-audit-signatures.txt"
+          printf '%s\n' "${integrity}" > "${evidence}/registry-integrity.txt"
+          printf '%s\n' "${actual_deprecation}" > "${evidence}/deprecation.txt"
+          printf '%s\n' "${bootstrap_tag}" > "${evidence}/bootstrap-tag.txt"
+          node --input-type=module - "${evidence}/bootstrap-evidence.json" "${integrity}" "${bootstrap_tag}" "${latest_tag}" "${tag_repair_required}" <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
-          const [path, registryIntegrity, bootstrapTag] = process.argv.slice(2);
+          const [path, registryIntegrity, bootstrapTag, latestTagBefore, tagRepairRequired] = process.argv.slice(2);
           const evidence = JSON.parse(await readFile(path, 'utf8'));
           evidence.registryIntegrity = registryIntegrity;
           evidence.bootstrapTag = bootstrapTag;
+          evidence.latestTagBefore = latestTagBefore || null;
+          evidence.latestTagRepairRequired = tagRepairRequired === 'true';
           evidence.deprecated = true;
           await writeFile(path, JSON.stringify(evidence, null, 2) + '\n');
           NODE
