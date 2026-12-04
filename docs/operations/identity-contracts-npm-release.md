@@ -88,18 +88,19 @@ OIDC identity as supported releases.
 2. In Actions → **Publish Identity contracts**, run the workflow from protected
    `main` with:
    - operation: `repair-bootstrap-tags`
-   - expected commit: `32fdc1b768f8245f8e38a3e8544671868d205027`
+   - expected commit: the exact protected `main` HEAD after this repair PR is merged (copy the full SHA from the Actions ref; it must equal the dispatch ref)
    - expected integrity: the exact SHA-512 value above
 3. The repair job verifies the exact protected-main revision, published bytes,
    deprecation notice and `bootstrap` tag. It removes `latest` only if it
    still points to `0.0.0`, preserves every other tag, then verifies the
    registry state and retains a non-secret evidence artifact.
-4. Re-run **Identity contracts npm bootstrap** on the same source commit while
-   the temporary token remains valid. Because `latest` is already absent and
-   the archive bytes match, it must reuse the exact registry artifact, perform
-   no publication and complete the remaining consumer/signature checks.
-5. Only after the repair evidence and successful bootstrap receipt agree,
-   delete the GitHub environment secret and revoke the temporary npm token.
+4. Compare the repair evidence with the retained bootstrap artifact from run
+   [`47445272960`](https://github.com/agent-teams-ai/identity/actions/runs/47445272960),
+   artifact `15899521678`. Both must identify the same source commit, package
+   version and SHA-512 integrity. Do not publish or repack the bootstrap version.
+5. After the repair evidence confirms that `latest` no longer points to
+   `0.0.0`, delete the GitHub environment secret and revoke the temporary npm
+   token. The repair workflow itself does not need the bootstrap token.
 
 If the version already exists, the workflow proceeds only when its registry
 integrity exactly matches the newly built archive. Different bytes fail closed.
@@ -110,11 +111,11 @@ operations. A visibility timeout retains the computed archive and pending
 receipt; reconcile them without repeating publication. Post-pack failures retain
 the existing non-secret evidence artifact.
 
-The bootstrap workflow removes `latest` only when its fresh value equals
-unsupported `0.0.0` and verifies every other tag is unchanged. If the temporary
-granular token cannot perform that tag mutation, the OIDC repair operation in
-the release workflow performs the same exact-value guard using the opt-in
-`manageDistTags` permission. Both official workflows share one publication
+The bootstrap workflow records the exact current tag state and flags whether
+`latest` points to unsupported `0.0.0`; it does not perform tag governance.
+The OIDC repair operation in the release workflow removes `latest` only when
+it still equals `0.0.0` and verifies every other tag is unchanged, using the
+opt-in `manageDistTags` permission. Both official workflows share one publication
 concurrency group without cancellation. The owner must also serialize CLI
 publication through this repair because npm tag removal has no version-CAS
 option. A supported or foreign `latest` value is preserved.
