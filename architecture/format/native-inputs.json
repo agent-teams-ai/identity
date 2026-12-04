@@ -72,7 +72,7 @@
     },
     {
       "path": "packages/contracts/README.md",
-      "sha256": "711c57a0a35707cd6e7e0db8e02215470e5cd5db224de00460bc941effc48a31"
+      "sha256": "e3ea1c6000f14c4bf10d700e7c0d20c721686a71148ca2984648ff78aca52906"
     },
     {
       "path": "packages/contracts/src/features/protocol/contracts/gen/identity/v1/identity_pb.ts",
