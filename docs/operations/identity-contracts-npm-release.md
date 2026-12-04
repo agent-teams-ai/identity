@@ -1,8 +1,9 @@
 # Identity contracts npm release runbook
 
 Status: release automation is prepared, but the package is not published. The
-current source version `0.0.0` is a bootstrap-only version and must never be
-used by Review Router, GetTok or another production consumer.
+reviewed source version can be prepared before bootstrap. The bootstrap archive
+uses the unsupported version `0.0.0`, which must never be used by Review Router,
+GetTok or another production consumer.
 
 ## Release boundaries
 
@@ -30,14 +31,20 @@ ref or an earlier candidate revision for bootstrap.
 
 The bootstrap workflow is deliberately manual and token-based only for this
 one operation. It publishes `0.0.0` with the `bootstrap` dist-tag, verifies
-the exact archive integrity, and deprecates that version.
+the exact archive integrity, and deprecates that version. After building and
+checking the reviewed source, it temporarily changes only the package manifest
+version for packing and restores the original bytes before registry operations.
+The receipt records the source version and both manifest hashes separately from
+the bootstrap artifact version.
 
 ### Prepare the temporary credential
 
-1. On npmjs.com, create a granular access token limited to write/publish access
-   for `@agent-teams/identity-contracts`. Enable the bypass-2FA option required
-   for a non-interactive publish and set the shortest available expiry, no
-   longer than 24 hours.
+1. On npmjs.com, create a granular access token with write/publish access to
+   `@agent-teams/identity-contracts`. If the unpublished package cannot be
+   selected, use the owner's explicitly approved temporary `@agent-teams`
+   package scope without organization-management permissions. Enable the
+   bypass-2FA option required for a non-interactive publish and set the shortest
+   available expiry, no longer than 24 hours. Revoke this token after bootstrap.
 2. Record the token's creation and expiry timestamps in UTC ISO 8601 format.
    Never paste the token into chat, a workflow input, a source file or a log.
 3. In the Identity repository, configure the GitHub environment
@@ -106,10 +113,9 @@ Official references:
 
 ## 4. Publish the first supported version
 
-1. In a separate reviewed PR, change
-   `packages/contracts/package.json` from `0.0.0` to `0.1.0` and add the
-   corresponding changelog entry. Do not change protocol/runtime behavior in
-   this version-bump PR.
+1. Prepare `packages/contracts/package.json` version `0.1.0` and its changelog
+   in a separate reviewed PR. This source preparation can precede bootstrap.
+   Keep protocol/runtime behavior outside the version-bump PR.
 2. Merge only after the exact required checks pass on the final PR head.
 3. Create the protected tag `identity-contracts-v0.1.0` on that exact main
    commit.

@@ -1,3 +1,13 @@
+# identity-contracts-bootstrap.yml publishes the unsupported bootstrap artifact
+# from an exact reviewed protected-main revision. Source build and native contract
+# checks run before the temporary packaging version is applied. The archive and
+# receipt distinguish that source version from the fixed bootstrap version.
+#
+# Original manifest bytes are restored before registry reconciliation or mutation.
+# Registry reuse requires identical archive integrity, and publication retains the
+# bootstrap tag and deprecation notice. Owner approval and a bounded temporary
+# credential authorize this one-time operation; supported releases use their
+# separate reviewed tag workflow and npm Trusted Publishing.
 name: Identity contracts npm bootstrap
 
 on:
@@ -143,6 +153,25 @@ jobs:
           set -Eeuo pipefail
           evidence="${RUNNER_TEMP}/identity-contracts-bootstrap"
           mkdir -p "${evidence}"
+          git show HEAD:packages/contracts/package.json > "${evidence}/source-package.json"
+          cmp "${evidence}/source-package.json" packages/contracts/package.json
+          # Restore the reviewed source even when packing or validation fails; registry steps require the original manifest bytes.
+          trap 'cp "${evidence}/source-package.json" packages/contracts/package.json' EXIT
+          node --input-type=module - "${evidence}" <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFile, writeFile } from 'node:fs/promises';
+          import { join } from 'node:path';
+          const [evidence] = process.argv.slice(2);
+          const source = JSON.parse(await readFile(join(evidence, 'source-package.json'), 'utf8'));
+          const manifestPath = 'packages/contracts/package.json';
+          assert.deepEqual(JSON.parse(await readFile(manifestPath, 'utf8')), source);
+          // Bootstrap uses an unsupported version while the checked source keeps its independently reviewed release version.
+          const packaging = { ...source, version: '0.0.0' };
+          assert.deepEqual({ ...packaging, version: source.version }, source);
+          const bytes = JSON.stringify(packaging, null, 2) + '\n';
+          await writeFile(join(evidence, 'packaging-package.json'), bytes);
+          await writeFile(manifestPath, bytes);
+          NODE
           pnpm --filter "${PACKAGE_NAME}" pack \
             --pack-destination "${evidence}" --json \
             --config.ignore-scripts=true > "${evidence}/pack.json"
@@ -159,6 +188,12 @@ jobs:
           const [evidence, archive, packageTree] = process.argv.slice(2);
           const manifest = JSON.parse(await readFile(join(evidence, 'packed-package.json'), 'utf8'));
           const pack = JSON.parse(await readFile(join(evidence, 'pack.json'), 'utf8'));
+          const sourceBytes = await readFile(join(evidence, 'source-package.json'));
+          const packagingBytes = await readFile(join(evidence, 'packaging-package.json'));
+          const source = JSON.parse(sourceBytes);
+          const packaging = JSON.parse(packagingBytes);
+          assert.deepEqual(packaging, { ...source, version: '0.0.0' });
+          assert.deepEqual(await readFile('packages/contracts/package.json'), packagingBytes);
           assert.equal(manifest.name, '@agent-teams/identity-contracts');
           assert.equal(manifest.version, '0.0.0');
           assert.equal(manifest.private, false);
@@ -180,6 +215,9 @@ jobs:
             schemaVersion: 1,
             sourceRevision: process.env.GITHUB_SHA,
             packageTree,
+            sourceVersion: source.version,
+            sourceManifestSha256: createHash('sha256').update(sourceBytes).digest('hex'),
+            packagingManifestSha256: createHash('sha256').update(packagingBytes).digest('hex'),
             name: manifest.name,
             version: manifest.version,
             archiveBytes: bytes.length,
@@ -189,6 +227,9 @@ jobs:
             supportedRelease: false,
           }, null, 2) + '\n');
           NODE
+          cp "${evidence}/source-package.json" packages/contracts/package.json
+          cmp "${evidence}/source-package.json" packages/contracts/package.json
+          trap - EXIT
           echo "archive_path=${archive}" >> "$GITHUB_OUTPUT"
 
       - name: Reconcile registry state before mutation
@@ -275,5 +316,7 @@ jobs:
             ${{ runner.temp }}/identity-contracts-bootstrap/tar-entries.txt
             ${{ runner.temp }}/identity-contracts-bootstrap/*.tgz
             ${{ runner.temp }}/identity-contracts-bootstrap/packed-package.json
+            ${{ runner.temp }}/identity-contracts-bootstrap/source-package.json
+            ${{ runner.temp }}/identity-contracts-bootstrap/packaging-package.json
           if-no-files-found: error
           retention-days: 30
