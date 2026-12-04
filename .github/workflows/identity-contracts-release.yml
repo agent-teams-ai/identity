@@ -237,6 +237,14 @@ jobs:
           consumer="${RUNNER_TEMP}/identity-contracts-registry-consumer"
           mkdir -p "${consumer}"
           cd "${consumer}"
+          cat > package.json <<'JSON'
+          {
+            "name": "identity-contracts-registry-verification",
+            "version": "0.0.0",
+            "private": true,
+            "type": "module"
+          }
+          JSON
           npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${version}"
           npm pack "${PACKAGE_NAME}@${version}" --pack-destination "${evidence}" --json > "${evidence}/registry-pack.json"
           registry_filename="$(jq -er '.[0].filename' "${evidence}/registry-pack.json")"
