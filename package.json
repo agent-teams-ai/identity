@@ -48,7 +48,8 @@
     "eslint": "catalog:",
     "playwright": "catalog:",
     "stack-toolchain": "0.3.1",
-    "yaml": "catalog:"
+    "yaml": "catalog:",
+    "oxfmt": "catalog:"
   },
   "engines": {
     "node": ">=26.11.1 <27",
