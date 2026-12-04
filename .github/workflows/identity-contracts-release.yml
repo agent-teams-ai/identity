@@ -242,8 +242,8 @@ jobs:
           NODE
           )"
           test "${registry_integrity}" = "${expected}"
-          printf '%s\\n' "${registry_integrity}" > "${evidence}/registry-integrity.txt"
-          printf '%s\\n' "${latest}" > "${evidence}/dist-tag-latest.txt"
+          printf '%s\n' "${registry_integrity}" > "${evidence}/registry-integrity.txt"
+          printf '%s\n' "${latest}" > "${evidence}/dist-tag-latest.txt"
           npm audit signatures > "${evidence}/npm-audit-signatures.txt"
           node --input-type=module - "${evidence}/release-evidence.json" "${registry_integrity}" "${latest}" <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
@@ -252,7 +252,7 @@ jobs:
           evidence.registryIntegrity = registryIntegrity;
           evidence.latestTag = latestTag;
           evidence.signaturesVerified = true;
-          await writeFile(path, JSON.stringify(evidence, null, 2) + '\\n');
+          await writeFile(path, JSON.stringify(evidence, null, 2) + '\n');
           NODE
 
       - name: Retain non-secret release evidence
