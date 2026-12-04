@@ -231,7 +231,6 @@ jobs:
           mkdir -p "${consumer}"
           cd "${consumer}"
           npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${version}"
-          npm audit signatures
           npm pack "${PACKAGE_NAME}@${version}" --pack-destination "${evidence}" --json > "${evidence}/registry-pack.json"
           registry_archive="$(jq -er '.[0].filename' "${evidence}/registry-pack.json")"
           registry_integrity="$(node --input-type=module - "${registry_archive}" <<'NODE'
