@@ -8,11 +8,11 @@
     },
     {
       "path": ".github/workflows/identity-contracts-bootstrap.yml",
-      "sha256": "301f7862f8fd06893b9b804a0ec5dcdce40a81dd69323817d13fd219ed4c906e"
+      "sha256": "06868032704f21685fa46620926d60aa033ea02620d7f787ad6448d0efa386e1"
     },
     {
       "path": ".github/workflows/identity-contracts-release.yml",
-      "sha256": "6d36b770a06479aa84ab32910c774620b4e806177b930345a5cc6cb5a746bfcc"
+      "sha256": "67b6cf2cf3d6c184b4dd83aec1c5a47ba920deedeef30e95f66d8879c4e336c0"
     },
     {
       "path": ".gitignore",
