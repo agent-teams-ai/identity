@@ -186,7 +186,7 @@ jobs:
             operation: 'one-time-bootstrap',
             tag: 'bootstrap',
             supportedRelease: false,
-          }, null, 2) + '\\n');
+          }, null, 2) + '\n');
           NODE
           echo "archive_path=${archive}" >> "$GITHUB_OUTPUT"
 
@@ -247,5 +247,7 @@ jobs:
             ${{ runner.temp }}/identity-contracts-bootstrap/bootstrap-evidence.json
             ${{ runner.temp }}/identity-contracts-bootstrap/pack.json
             ${{ runner.temp }}/identity-contracts-bootstrap/tar-entries.txt
+            ${{ runner.temp }}/identity-contracts-bootstrap/*.tgz
+            ${{ runner.temp }}/identity-contracts-bootstrap/packed-package.json
           if-no-files-found: error
           retention-days: 30
