@@ -537,8 +537,10 @@ jobs:
           test "${integrity_after}" = "${EXPECTED_INTEGRITY}"
           deprecation_after="$(npm view "${PACKAGE_NAME}@${BOOTSTRAP_VERSION}" deprecated --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 deprecation result") end')"
           test "${deprecation_after}" = "${EXPECTED_DEPRECATION}"
-          npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${BOOTSTRAP_VERSION}" --prefix "${RUNNER_TEMP}/identity-contracts-bootstrap-consumer"
-          npm audit signatures --prefix "${RUNNER_TEMP}/identity-contracts-bootstrap-consumer" > "${evidence}/npm-audit-signatures.txt"
+          consumer="${RUNNER_TEMP}/identity-contracts-bootstrap-consumer"
+          mkdir -p "${consumer}"
+          npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${BOOTSTRAP_VERSION}" --prefix "${consumer}"
+          npm audit signatures --prefix "${consumer}" > "${evidence}/npm-audit-signatures.txt"
           node --input-type=module - "${evidence}" "${EXPECTED_COMMIT}" "${EXPECTED_INTEGRITY}" <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
           import { join } from 'node:path';
