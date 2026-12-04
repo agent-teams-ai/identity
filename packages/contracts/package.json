@@ -1,6 +1,6 @@
 {
   "name": "@agent-teams/identity-contracts",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": false,
   "description": "Versioned public protocol contracts and consumer evidence guards for Agent Teams Identity.",
   "homepage": "https://github.com/agent-teams-ai/identity/tree/main/packages/contracts",

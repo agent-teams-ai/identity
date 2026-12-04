@@ -4,7 +4,7 @@
   "inputs": [
     {
       "path": ".github/workflows/identity-contract-candidate.yml",
-      "sha256": "181f3e95dc0ba1de36b0a67ec673d94856c23f0916ca770f56b64f6f04bf16cc"
+      "sha256": "95f977a13178dbd3e87619afee12f4e1a3be32595bb2fcb2fbf6b2d99bd584a7"
     },
     {
       "path": ".github/workflows/identity-contracts-bootstrap.yml",
@@ -56,7 +56,7 @@
     },
     {
       "path": "packages/contracts/CHANGELOG.md",
-      "sha256": "8b4c72221460e89d2c13d09ee83a21ac6687f55aef69432c523b8b44f56fcebd"
+      "sha256": "e6f00aaf164ef2a5e1b31aecbbaedd2c127df4213bdf498fabe363de02025d4a"
     },
     {
       "path": "packages/contracts/gen/go/go.mod",
