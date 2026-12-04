@@ -98,9 +98,11 @@ OIDC identity as supported releases.
    [`47445272960`](https://github.com/agent-teams-ai/identity/actions/runs/47445272960),
    artifact `15899521678`. Both must identify the same source commit, package
    version and SHA-512 integrity. Do not publish or repack the bootstrap version.
-5. After the repair evidence confirms that `latest` no longer points to
-   `0.0.0`, delete the GitHub environment secret and revoke the temporary npm
-   token. The repair workflow itself does not need the bootstrap token.
+5. The repair workflow uses OIDC and does not need the bootstrap token.
+   Since publish/reconciliation and deprecation already succeeded in run
+   `47445272960`, immediately delete `NPM_PACKAGE_BOOTSTRAP_TOKEN` from the
+   `npm-package-bootstrap` GitHub environment and revoke the granular npm token.
+   Do not keep a package-write token active while waiting for tag repair.
 
 If the version already exists, the workflow proceeds only when its registry
 integrity exactly matches the newly built archive. Different bytes fail closed.
