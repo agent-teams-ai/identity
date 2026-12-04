@@ -38,14 +38,20 @@ Pull requests that change contract inputs and pushes to the dedicated
 [candidate workflow](https://github.com/agent-teams-ai/identity/blob/main/.github/workflows/identity-contract-candidate.yml)
 on their exact source HEAD with the same pinned generators. The dedicated branch
 allows generation before publishing a coherent PR checkpoint. Its
-`identity-contract-candidate-<head>` artifact contains only the three declared
-TypeScript/Go bindings, the compiled descriptor and a JSON manifest with the
-source revision and SHA-256 digests of explicit source inputs and candidate
-artifacts. Before using the bytes, verify the manifest's revision against the
-intended checkout, its input digests against that checkout and its artifact
-digests against the extracted files. Review and commit the generated bindings.
-An expanded proto input inventory or a Buf dependency lock requires an explicit
-update to the workflow's digest inventory before it can generate candidates.
+`identity-contract-candidate-<head>` artifact contains the three declared
+TypeScript/Go bindings, the compiled descriptor, the source-input manifest,
+the exact `pnpm pack` tarball, the pack file list and a package-candidate
+manifest. The latter binds the source revision and package-tree SHA to the
+archive byte count and SHA-512 integrity. Before using the bytes, verify the
+manifest's revision against the intended checkout, its input digests against
+that checkout, its generated-artifact digests against the extracted files and
+the tarball's SHA-512 against the package-candidate manifest. The workflow also
+installs that tarball into an isolated npm consumer with lifecycle scripts
+disabled and smoke-tests the public ESM exports. Review and commit generated
+bindings; this candidate artifact is not a registry publication or a supported
+release. An expanded proto input inventory or a Buf dependency lock requires
+an explicit update to the workflow's digest inventory before it can generate
+candidates.
 
 This job produces reviewable generated candidates. The existing `pnpm contracts:check`
 remains read-only and compares committed bindings with an isolated fresh
