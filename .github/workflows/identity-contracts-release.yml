@@ -1,0 +1,213 @@
+name: Publish Identity contracts
+
+on:
+  push:
+    tags:
+      - 'identity-contracts-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: identity-contracts-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish the reviewed Identity contracts version
+    environment: npm-publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      PACKAGE_NAME: '@agent-teams/identity-contracts'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        env:
+          pnpm_config_pm_on_fail: ignore
+        with:
+          version: 11.20.0
+          run_install: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+
+      - name: Provision the pinned npm Trusted Publishing client
+        run: |
+          npm install --global npm@12.2.3 --ignore-scripts
+          test "$(npm --version)" = "12.2.3"
+
+      - name: Guard the tag, package version and protected-main ancestry
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "${SOURCE_COMMIT}" refs/remotes/origin/main
+          version="${RELEASE_TAG#identity-contracts-v}"
+          [[ "${RELEASE_TAG}" == "identity-contracts-v${version}" ]]
+          [[ "${version}" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]
+          package_version="$(node -p "require('./packages/contracts/package.json').version")"
+          test "${package_version}" = "${version}"
+          test "${version}" != "0.0.0"
+
+      - name: Prove required main CI passed on this exact source commit
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          runs="$(gh api --paginate --slurp \
+            "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${SOURCE_COMMIT}&per_page=100")"
+          for required in \
+            "Identity CI" \
+            "GetTok conformance" \
+            "Identity PostgreSQL Recovery Drill" \
+            "Repository admission"; do
+            jq -e --arg name "${required}" --arg sha "${SOURCE_COMMIT}" '
+              [ .[][] | select(
+                .name == $name and
+                .head_sha == $sha and
+                .event == "push" and
+                .head_branch == "main" and
+                .status == "completed"
+              ) ] | sort_by(.run_number, .run_attempt) | last | .conclusion == "success"
+            ' <<<"${runs}" >/dev/null || {
+              echo "Required main CI is not green on ${SOURCE_COMMIT}: ${required}" >&2
+              exit 1
+            }
+          done
+
+      - name: Install the frozen workspace
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build and verify the source contracts
+        run: |
+          set -Eeuo pipefail
+          pnpm build
+          pnpm contracts:check
+
+      - name: Pack and validate the exact release archive
+        id: pack
+        run: |
+          set -Eeuo pipefail
+          evidence="${RUNNER_TEMP}/identity-contracts-release"
+          mkdir -p "${evidence}"
+          pnpm --filter "${PACKAGE_NAME}" pack \
+            --pack-destination "${evidence}" --json \
+            --config.ignore-scripts=true > "${evidence}/pack.json"
+          archive="$(jq -er '.[0].filename' "${evidence}/pack.json")"
+          test -s "${archive}"
+          tar -xOf "${archive}" package/package.json > "${evidence}/packed-package.json"
+          node --input-type=module - "${evidence}" "${archive}" <<'NODE'
+          import assert from 'node:assert/strict';
+          import { createHash } from 'node:crypto';
+          import { readFile, writeFile } from 'node:fs/promises';
+          import { join } from 'node:path';
+          const [evidence, archive] = process.argv.slice(2);
+          const manifest = JSON.parse(await readFile(join(evidence, 'packed-package.json'), 'utf8'));
+          const pack = JSON.parse(await readFile(join(evidence, 'pack.json'), 'utf8'))[0];
+          assert.equal(manifest.name, '@agent-teams/identity-contracts');
+          assert.equal(manifest.version, process.env.RELEASE_TAG.slice('identity-contracts-v'.length));
+          assert.equal(manifest.private, false);
+          assert.equal(manifest.license, 'Apache-2.0');
+          assert.equal(manifest.publishConfig?.access, 'public');
+          assert.equal(manifest.publishConfig?.provenance, true);
+          assert.equal(manifest.dependencies?.['@bufbuild/protobuf'], '2.17.0');
+          for (const path of [
+            'CHANGELOG.md',
+            'LICENSE',
+            'README.md',
+            'package.json',
+            'dist/index.js',
+            'dist/index.d.ts',
+          ]) assert.ok(pack.files.some((file) => file.path === path), `missing ${path}`);
+          const bytes = await readFile(archive);
+          const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
+          await writeFile(join(evidence, 'release-evidence.json'), JSON.stringify({
+            schemaVersion: 1,
+            sourceRevision: process.env.GITHUB_SHA,
+            name: manifest.name,
+            version: manifest.version,
+            archiveBytes: bytes.length,
+            archiveIntegrity: integrity,
+            operation: 'trusted-publisher-release',
+          }, null, 2) + '\\n');
+          NODE
+          echo "archive_path=${archive}" >> "$GITHUB_OUTPUT"
+
+      - name: Install the packed archive in an isolated consumer
+        run: |
+          set -Eeuo pipefail
+          consumer="${RUNNER_TEMP}/identity-contracts-consumer"
+          mkdir -p "${consumer}"
+          cd "${consumer}"
+          npm install --ignore-scripts --no-audit --no-fund \
+            "${{ steps.pack.outputs.archive_path }}"
+          node --input-type=module <<'NODE'
+          import {
+            AccountEligibility,
+            IdentityStatusDenied,
+            observeConsumerStatus,
+            pinConsumerSession,
+          } from '@agent-teams/identity-contracts';
+          if (
+            AccountEligibility.ACTIVE === undefined ||
+            typeof IdentityStatusDenied !== 'function' ||
+            typeof observeConsumerStatus !== 'function' ||
+            typeof pinConsumerSession !== 'function'
+          ) throw new Error('Packed release consumer smoke test failed');
+          NODE
+
+      - name: Publish with npm Trusted Publishing (OIDC)
+        env:
+          ARCHIVE_PATH: ${{ steps.pack.outputs.archive_path }}
+        run: npm publish "${ARCHIVE_PATH}" --access public --tag latest --ignore-scripts
+
+      - name: Verify registry integrity and provenance
+        run: |
+          set -Eeuo pipefail
+          evidence="${RUNNER_TEMP}/identity-contracts-release"
+          expected="$(jq -er '.archiveIntegrity' "${evidence}/release-evidence.json")"
+          version="$(jq -er '.version' "${evidence}/release-evidence.json")"
+          integrity="$(npm view "${PACKAGE_NAME}@${version}" dist.integrity --json | tr -d '"')"
+          test "${integrity}" = "${expected}"
+          latest="$(npm view "${PACKAGE_NAME}" dist-tags.latest --json | tr -d '"')"
+          test "${latest}" = "${version}"
+          consumer="${RUNNER_TEMP}/identity-contracts-registry-consumer"
+          mkdir -p "${consumer}"
+          cd "${consumer}"
+          npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${version}"
+          npm audit signatures
+          npm pack "${PACKAGE_NAME}@${version}" --pack-destination "${evidence}" --json > "${evidence}/registry-pack.json"
+          registry_archive="$(jq -er '.[0].filename' "${evidence}/registry-pack.json")"
+          registry_integrity="$(node --input-type=module - "${registry_archive}" <<'NODE'
+          import { createHash } from 'node:crypto';
+          import { readFile } from 'node:fs/promises';
+          const bytes = await readFile(process.argv[2]);
+          process.stdout.write('sha512-' + createHash('sha512').update(bytes).digest('base64'));
+          NODE
+          )"
+          test "${registry_integrity}" = "${expected}"
+
+      - name: Retain non-secret release evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: identity-contracts-release-${{ github.sha }}
+          path: ${{ runner.temp }}/identity-contracts-release
+          if-no-files-found: error
+          retention-days: 90
