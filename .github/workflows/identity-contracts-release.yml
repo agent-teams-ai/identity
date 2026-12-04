@@ -150,6 +150,44 @@ jobs:
           NODE
           echo "archive_path=${archive}" >> "$GITHUB_OUTPUT"
 
+      - name: Reconcile registry state before publishing
+        id: registry
+        run: |
+          set -Eeuo pipefail
+          evidence="${RUNNER_TEMP}/identity-contracts-release"
+          expected="$(jq -er '.archiveIntegrity' "${evidence}/release-evidence.json")"
+          version="$(jq -er '.version' "${evidence}/release-evidence.json")"
+          set +e
+          existing="$(npm view "${PACKAGE_NAME}@${version}" dist.integrity --json 2>/dev/null)"
+          status="$?"
+          set -e
+          latest="$(npm view "${PACKAGE_NAME}" dist-tags.latest --json 2>/dev/null | tr -d '"' || true)"
+          if [[ "${status}" == "0" ]]; then
+            existing="$(node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s)))' <<<"${existing}")"
+            test "${existing}" = "${expected}" || {
+              echo "Registry already contains different bytes for this release version." >&2
+              exit 1
+            }
+            test "${latest}" = "${version}" || {
+              echo "Existing exact version is not the latest dist-tag; reconcile manually." >&2
+              exit 1
+            }
+            echo "action=reuse-exact" >> "$GITHUB_OUTPUT"
+          else
+            node --input-type=module - "${latest}" "${version}" <<'NODE'
+          const [current, next] = process.argv.slice(2);
+          const tuple = (value) => value.split('.').map(Number);
+          if (current) {
+            const a = tuple(current);
+            const b = tuple(next);
+            const comparison = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+            if (comparison > 0) throw new Error('Refusing to move latest backwards');
+            if (comparison === 0) throw new Error('Latest version exists but registry version lookup failed');
+          }
+          NODE
+            echo "action=publish-exact" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install the packed archive in an isolated consumer
         run: |
           set -Eeuo pipefail
@@ -174,6 +212,7 @@ jobs:
           NODE
 
       - name: Publish with npm Trusted Publishing (OIDC)
+        if: ${{ steps.registry.outputs.action == 'publish-exact' }}
         env:
           ARCHIVE_PATH: ${{ steps.pack.outputs.archive_path }}
         run: npm publish "${ARCHIVE_PATH}" --access public --tag latest --ignore-scripts
