@@ -73,13 +73,14 @@ jobs:
           set -Eeuo pipefail
           runs="$(gh api --paginate --slurp \
             "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${SOURCE_COMMIT}&per_page=100")"
+          # Each paginated API response wraps runs in workflow_runs; select exact-main evidence from that array.
           for required in \
             "Identity CI" \
             "GetTok conformance" \
             "Identity PostgreSQL Recovery Drill" \
             "Repository admission"; do
             jq -e --arg name "${required}" --arg sha "${SOURCE_COMMIT}" '
-              [ .[][] | select(
+              [ .[].workflow_runs[] | select(
                 .name == $name and
                 .head_sha == $sha and
                 .event == "push" and

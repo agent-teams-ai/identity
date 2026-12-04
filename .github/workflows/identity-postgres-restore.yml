@@ -1,6 +1,9 @@
 name: Identity PostgreSQL Recovery Drill
 
 on:
+  # Publication requires actual recovery evidence for each exact protected-main commit.
+  push:
+    branches: ["main"]
   pull_request:
     paths:
       - ".github/workflows/identity-postgres-restore.yml"
