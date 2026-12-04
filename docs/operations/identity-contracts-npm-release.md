@@ -70,6 +70,18 @@ the bootstrap artifact version.
 If the version already exists, the workflow proceeds only when its registry
 integrity exactly matches the newly built archive. Different bytes fail closed.
 
+Publication acceptance can precede registry visibility. Both workflows wait up
+to five minutes for the exact version and archive integrity before metadata
+operations. A visibility timeout retains the computed archive and pending
+receipt; reconcile them without repeating publication. Post-pack failures retain
+the existing non-secret evidence artifact.
+
+Bootstrap removes `latest` only when its fresh value equals unsupported `0.0.0`
+and verifies every other tag is unchanged. Both official workflows share one
+publication concurrency group without cancellation. The owner must also serialize
+CLI publication through this repair because npm tag removal has no version-CAS
+option. A supported or foreign `latest` value is preserved.
+
 ### Remove the temporary credential
 
 Immediately after successful bootstrap:

@@ -30,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: identity-contracts-npm-bootstrap
+  group: identity-contracts-publication
   cancel-in-progress: false
 
 jobs:
@@ -275,6 +275,79 @@ jobs:
           npm publish "${{ steps.pack.outputs.archive_path }}" \
             --access public --tag bootstrap --provenance --ignore-scripts
 
+      - name: Wait for the exact registry artifact
+        timeout-minutes: 5
+        env:
+          EVIDENCE_FILE: ${{ runner.temp }}/identity-contracts-bootstrap/bootstrap-evidence.json
+        run: |
+          set -Eeuo pipefail
+          evidence="$(dirname "${EVIDENCE_FILE}")"
+          expected="$(jq -er '.archiveIntegrity' "${EVIDENCE_FILE}")"
+          version="$(jq -er '.version' "${EVIDENCE_FILE}")"
+          receipt="${evidence}/registry-readiness.json"
+          jq '. + {state: "pending", attempt: 0}' "${EVIDENCE_FILE}" > "${receipt}"
+          # Kernel elapsed time bounds lookup and pause together; the runner deadline also interrupts a stalled native client.
+          deadline="$(( $(cut -d. -f1 /proc/uptime) + 300 ))"
+          state=pending
+          for attempt in {1..31}; do
+            remaining="$(( deadline - $(cut -d. -f1 /proc/uptime) ))"
+            if (( remaining <= 0 )); then break; fi
+            fetch_ms="$(( remaining < 10 ? remaining * 1000 : 10000 ))"
+            observed=""
+            npm_code=OK
+            lookup_status=0
+            if npm view "${PACKAGE_NAME}@${version}" dist.integrity --json \
+              --fetch-retries=0 --fetch-timeout="${fetch_ms}" \
+              > "${RUNNER_TEMP}/registry-readiness-lookup.json" \
+              2> "${RUNNER_TEMP}/registry-readiness-lookup.stderr"; then
+              if observed="$(jq -er 'select(type == "string" and length > 0)' "${RUNNER_TEMP}/registry-readiness-lookup.json")"; then
+                if [[ "${observed}" == "${expected}" ]]; then state=ready; else state=conflict; fi
+              else
+                state=refused
+                npm_code=INVALID_METADATA
+              fi
+            else
+              lookup_status="$?"
+              npm_code="$(jq -r '.error.code // "UNEXPECTED"' "${RUNNER_TEMP}/registry-readiness-lookup.json")" || npm_code=UNEXPECTED
+              case "${npm_code}" in
+                E404|ETARGET) state=pending ;;
+                E401|E403|ENEEDAUTH|EAUTH) state=refused ;;
+                EUSAGE|ECONFIG|EINVALIDPACKAGENAME|EINVALIDTAGNAME) state=refused ;;
+                ETIMEDOUT|EAI_AGAIN|ENOTFOUND|ECONNRESET|ECONNREFUSED) state=refused ;;
+                *)
+                  npm_code=UNEXPECTED
+                  state=refused
+                  ;;
+              esac
+            fi
+            # Replace the snapshot before pausing so an interrupted lookup retains the last completed observation for reconciliation.
+            jq -n --arg source "${GITHUB_SHA}" --arg name "${PACKAGE_NAME}" --arg version "${version}" \
+              --arg expected "${expected}" --arg observed "${observed}" --arg state "${state}" \
+              --arg code "${npm_code}" --argjson attempt "${attempt}" --argjson status "${lookup_status}" \
+              '{sourceRevision:$source,name:$name,version:$version,expectedIntegrity:$expected,
+                observedIntegrity:$observed,state:$state,attempt:$attempt,npmCode:$code,npmExitCode:$status}' \
+              > "${receipt}.tmp"
+            mv "${receipt}.tmp" "${receipt}"
+            jq -c . "${receipt}" >> "${evidence}/registry-readiness.ndjson"
+            case "${state}" in
+              ready) break ;;
+              conflict|refused)
+                echo "Registry readiness refused: ${state} (${npm_code})." >&2
+                exit 1
+                ;;
+            esac
+            remaining="$(( deadline - $(cut -d. -f1 /proc/uptime) ))"
+            if (( remaining <= 0 )); then break; fi
+            sleep "$(( remaining < 10 ? remaining : 10 ))"
+          done
+          if [[ "${state}" != ready ]]; then
+            jq '.state = "timed_out"' "${receipt}" > "${receipt}.tmp"
+            mv "${receipt}.tmp" "${receipt}"
+            jq -c . "${receipt}" >> "${evidence}/registry-readiness.ndjson"
+            echo "Registry artifact is still pending; reconcile the retained archive without republishing." >&2
+            exit 1
+          fi
+
       - name: Deprecate and verify the bootstrap-only version
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_PACKAGE_BOOTSTRAP_TOKEN }}
@@ -283,6 +356,19 @@ jobs:
           deprecation="Bootstrap-only artifact; do not adopt. Use a supported @agent-teams/identity-contracts release instead."
           NODE_AUTH_TOKEN="${NODE_AUTH_TOKEN}" npm deprecate \
             "${PACKAGE_NAME}@${PACKAGE_VERSION}" "${deprecation}"
+          evidence="${RUNNER_TEMP}/identity-contracts-bootstrap"
+          # The owner serializes publication through this repair because native tag removal has no version compare-and-swap guard.
+          npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist-tags --json > "${evidence}/bootstrap-tags-before.json"
+          jq -e 'type == "object" and all(.[]; type == "string")' "${evidence}/bootstrap-tags-before.json" >/dev/null
+          latest="$(jq -r '.latest // ""' "${evidence}/bootstrap-tags-before.json")"
+          if [[ "${latest}" == "${PACKAGE_VERSION}" ]]; then
+            npm dist-tag rm "${PACKAGE_NAME}" latest
+          fi
+          npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist-tags --json > "${evidence}/bootstrap-tags-after.json"
+          jq -es --arg unsupported "${PACKAGE_VERSION}" '
+            if .[0].latest == $unsupported then .[1] == (.[0] | del(.latest))
+            else .[1] == .[0] end
+          ' "${evidence}/bootstrap-tags-before.json" "${evidence}/bootstrap-tags-after.json" >/dev/null
           integrity="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist.integrity --json | tr -d '"')"
           expected="$(jq -er '.archiveIntegrity' "${RUNNER_TEMP}/identity-contracts-bootstrap/bootstrap-evidence.json")"
           test "${integrity}" = "${expected}"
@@ -319,6 +405,7 @@ jobs:
           NODE
 
       - name: Retain non-secret bootstrap evidence
+        if: ${{ always() && steps.pack.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: identity-contracts-bootstrap-${{ inputs.expected_commit }}
@@ -330,5 +417,8 @@ jobs:
             ${{ runner.temp }}/identity-contracts-bootstrap/packed-package.json
             ${{ runner.temp }}/identity-contracts-bootstrap/source-package.json
             ${{ runner.temp }}/identity-contracts-bootstrap/packaging-package.json
+            ${{ runner.temp }}/identity-contracts-bootstrap/registry-readiness.json
+            ${{ runner.temp }}/identity-contracts-bootstrap/registry-readiness.ndjson
+            ${{ runner.temp }}/identity-contracts-bootstrap/bootstrap-tags-*.json
           if-no-files-found: error
           retention-days: 30
