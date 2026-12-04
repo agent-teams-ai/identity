@@ -4,7 +4,7 @@
   "inputs": [
     {
       "path": ".github/workflows/identity-contract-candidate.yml",
-      "sha256": "cc8bd10ccb2c2929067930e9947a91a27976222251fc20772a42b8fe72a226a1"
+      "sha256": "95f977a13178dbd3e87619afee12f4e1a3be32595bb2fcb2fbf6b2d99bd584a7"
     },
     {
       "path": ".github/workflows/identity-contracts-bootstrap.yml",
