@@ -188,13 +188,37 @@ jobs:
           evidence="${RUNNER_TEMP}/identity-contracts-release"
           expected="$(jq -er '.archiveIntegrity' "${evidence}/release-evidence.json")"
           version="$(jq -er '.version' "${evidence}/release-evidence.json")"
+          # npm12 wraps successful fields in singleton arrays; missing versions use a structured error object that must be classified separately.
           set +e
           existing="$(npm view "${PACKAGE_NAME}@${version}" dist.integrity --json 2>/dev/null)"
           status="$?"
           set -e
-          latest="$(npm view "${PACKAGE_NAME}" dist-tags.latest --json 2>/dev/null | tr -d '"' || true)"
+          if [[ "${status}" != "0" ]]; then
+            npm_code="$(jq -r '.error.code // "UNEXPECTED"' <<<"${existing}")" || npm_code=UNEXPECTED
+            case "${npm_code}" in
+              E404|ETARGET) ;;
+              E401|E403|ENEEDAUTH|EAUTH|EUSAGE|ECONFIG|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|ECONNRESET|ECONNREFUSED)
+                echo "Registry lookup refused (${npm_code}); publication is not attempted." >&2
+                exit 1
+                ;;
+              *)
+                echo "Registry lookup refused (UNEXPECTED); publication is not attempted." >&2
+                exit 1
+                ;;
+            esac
+          fi
+          # Explicit version selection keeps global-tag reads independent of a default latest pointer that bootstrap deliberately removes.
+          latest_json="$(npm view "${PACKAGE_NAME}@>=0.0.0" dist-tags.latest --json)"
+          latest=""
+          if [[ -n "${latest_json}" ]]; then
+            latest="$(jq -er '
+              if type == "array" and length > 0 and all(.[]; type == "string" and length > 0)
+                and (unique | length) == 1
+              then .[0] else error("Expected one consistent npm12 global latest value") end
+            ' <<<"${latest_json}")"
+          fi
           if [[ "${status}" == "0" ]]; then
-            existing="$(node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s)))' <<<"${existing}")"
+            existing="$(jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 string result") end' <<<"${existing}")"
             test "${existing}" = "${expected}" || {
               echo "Registry already contains different bytes for this release version." >&2
               exit 1
@@ -273,7 +297,8 @@ jobs:
               --fetch-retries=0 --fetch-timeout="${fetch_ms}" \
               > "${RUNNER_TEMP}/registry-readiness-lookup.json" \
               2> "${RUNNER_TEMP}/registry-readiness-lookup.stderr"; then
-              if observed="$(jq -er 'select(type == "string" and length > 0)' "${RUNNER_TEMP}/registry-readiness-lookup.json")"; then
+              # Unwrap exactly one native field result so malformed or ambiguous responses cannot become registry readiness evidence.
+              if observed="$(jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 string result") end' "${RUNNER_TEMP}/registry-readiness-lookup.json")"; then
                 if [[ "${observed}" == "${expected}" ]]; then state=ready; else state=conflict; fi
               else
                 state=refused
@@ -327,9 +352,10 @@ jobs:
           evidence="${RUNNER_TEMP}/identity-contracts-release"
           expected="$(jq -er '.archiveIntegrity' "${evidence}/release-evidence.json")"
           version="$(jq -er '.version' "${evidence}/release-evidence.json")"
-          integrity="$(npm view "${PACKAGE_NAME}@${version}" dist.integrity --json | tr -d '"')"
+          # Read the exact published version independently of latest, and require each native field response to identify one value.
+          integrity="$(npm view "${PACKAGE_NAME}@${version}" dist.integrity --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 string result") end')"
           test "${integrity}" = "${expected}"
-          latest="$(npm view "${PACKAGE_NAME}" dist-tags.latest --json | tr -d '"')"
+          latest="$(npm view "${PACKAGE_NAME}@${version}" dist-tags.latest --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 string result") end')"
           test "${latest}" = "${version}"
           consumer="${RUNNER_TEMP}/identity-contracts-registry-consumer"
           mkdir -p "${consumer}"
@@ -343,12 +369,20 @@ jobs:
           }
           JSON
           npm install --ignore-scripts --no-audit --no-fund "${PACKAGE_NAME}@${version}"
-          npm pack "${PACKAGE_NAME}@${version}" --pack-destination "${evidence}" --json > "${evidence}/registry-pack.json"
-          registry_filename="$(jq -er '.[0].filename' "${evidence}/registry-pack.json")"
+          registry_directory="${evidence}/registry"
+          mkdir -p "${registry_directory}"
+          # Keep the registry download separate so verification cannot overwrite the original computed archive before comparing its integrity.
+          npm pack "${PACKAGE_NAME}@${version}" --pack-destination "${registry_directory}" --json --ignore-scripts > "${evidence}/registry-pack.json"
+          # Native npm12 keys its report by package name; verify that exact identity before resolving the downloaded archive path.
+          registry_filename="$(jq -er --arg name "${PACKAGE_NAME}" --arg version "${version}" '
+            if type == "object" and keys == [$name] and .[$name].name == $name and .[$name].version == $version
+              and (.[$name].filename | type == "string" and length > 0)
+            then .[$name].filename else error("Unexpected npm12 registry pack result") end
+          ' "${evidence}/registry-pack.json")"
           if [[ "${registry_filename}" = /* ]]; then
             registry_archive="${registry_filename}"
           else
-            registry_archive="${evidence}/${registry_filename}"
+            registry_archive="${registry_directory}/${registry_filename}"
           fi
           registry_integrity="$(node --input-type=module - "${registry_archive}" <<'NODE'
           import { createHash } from 'node:crypto';
