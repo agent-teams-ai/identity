@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/identity-contract-candidate.yml"
       - ".github/scripts/diagnose-format-coverage.mjs"
+      - "architecture/format/native-inputs.json"
       - "tools/check-contracts.ts"
       - ".node-version"
       - ".npmrc"
