@@ -15,7 +15,7 @@ bootstrap pass.
 
 ## Current implementation record
 
-The implementation adopts Foundation 4.0.2, Stack 0.3.1, FMS 0.4.3 and the
+The implementation adopts Foundation 4.2.2, Stack 0.3.1, FMS 0.4.3 and the
 Get Modular packages recorded in the native workspace catalog. Node 26.11.1
 and pnpm 11.20.0 are the exact consumer runtime pins. The published Foundation
 engine requires pnpm below 12; a different product's package-manager pin does
@@ -366,3 +366,39 @@ The central static result `configured_not_qualified` alone is insufficient.
 
 Tracked proposals and policy changes may inform sequencing. Only qualified public contracts and
 explicit consumer adoption become actual dependencies.
+
+## Universal SDK Service profile
+
+Identity implements the **S — service SDK** profile from the
+[organization Universal SDK engineering standard](https://github.com/agent-teams-ai/.github/blob/main/docs/universal-sdk-standard.md).
+This adoption record is the local owner decision and evidence map; it does not
+make Engineering Foundation a production dependency.
+
+- **Contract owner:** Identity owns `identity.proto`, versioning, compatibility,
+  authentication semantics, domain/application mapping and the TS/Go public
+  contract package.
+- **Native generation owner:** Identity retains Buf 1.75.0,
+  `protoc-gen-es` 2.17.0, `protoc-gen-go` 1.36.12 and
+  `protoc-gen-connect-go` 1.21.1. Its exact TypeScript normalization remains
+  reviewed and fail-closed in `tools/contract-generation.ts`.
+- **Shared development mechanism:** `@agent-teams/engineering-foundation`
+  is pinned exactly at 4.2.2 as a root development dependency. The read-only
+  `contracts:check` calls its public
+  `@agent-teams/engineering-foundation/sdk-generation` API to compare the
+  complete committed TS/Go output roots with independently regenerated output.
+  Foundation does not run generators, own the schema, or enter the published
+  `@agent-teams/identity-contracts` dependency closure.
+- **Native semantics remain local:** Buf lint/build, exact generator identity,
+  six Go wire/absence/unknown-value vectors, TypeScript strict compilation,
+  and actual Keycloak/PostgreSQL/Connect/Chromium consumer qualification remain
+  required. Shared output drift and Protobuf compatibility are separate claims.
+- **Existing commands:** `contracts:generate` is the explicit native
+  generation operation; `contracts:check` is the read-only SDK generation
+  and native semantic check. No second SDK task runner or empty wrapper is
+  introduced.
+
+The intended validation is the existing required `pnpm check` route plus
+`pnpm test:native-gettok` in the separate hosted provider/consumer job. The
+packed `@agent-teams/identity-contracts` remains an independent public
+artifact and must not import Engineering Foundation. Source adoption, installed
+consumer behavior, and production rollout remain separate evidence states.
