@@ -71,7 +71,7 @@ const checkSharedComparatorControls = async (
     throw new Error("Identity generated artifact inventory is empty.");
   }
   const changedFile = join(changedRoot, changedPath);
-  await writeFile(changedFile, Buffer.concat([await readFile(changedFile), Buffer.from("\\\\n")]));
+  await writeFile(changedFile, Buffer.concat([await readFile(changedFile), Buffer.from("\\n")]));
   const changed = await compareGeneratedSdkDirectories({
     expectedRoot,
     regeneratedRoot: changedRoot,
@@ -93,7 +93,7 @@ const checkSharedComparatorControls = async (
 
   const unexpectedRoot = join(temporary, "unexpected");
   await cp(expectedRoot, unexpectedRoot, { recursive: true });
-  await writeFile(join(unexpectedRoot, "unexpected-sdk-output.ts"), "export {};\\\\n");
+  await writeFile(join(unexpectedRoot, "unexpected-sdk-output.ts"), "export {};\\n");
   const unexpected = await compareGeneratedSdkDirectories({
     expectedRoot,
     regeneratedRoot: unexpectedRoot,
