@@ -369,8 +369,8 @@ explicit consumer adoption become actual dependencies.
 
 ## Universal SDK Service profile
 
-Identity implements the **S — service SDK** profile from the
-[organization Universal SDK engineering standard](https://github.com/agent-teams-ai/.github/blob/main/docs/universal-sdk-standard.md).
+Identity implements the **S — service SDK** profile proposed in the
+[organization Universal SDK standard (central PR #555)](https://github.com/agent-teams-ai/.github/pull/555).
 This adoption record is the local owner decision and evidence map; it does not
 make Engineering Foundation a production dependency.
 
