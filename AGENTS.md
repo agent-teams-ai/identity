@@ -69,6 +69,8 @@ The required routes are:
 | `pnpm format:check`               | Complete physical formatting census and read-only native authorities after a real build                       |
 | `pnpm format:qualify`             | Positive and independent rejecting controls for the native format authority and build input custody           |
 | `pnpm contracts:check`            | Buf validation, isolated deterministic regeneration and native Go wire vectors                                |
+| `pnpm sdk:check`                   | Shared Foundation generated-output comparison plus Identity's native contract and semantic checks             |
+| `pnpm sdk:generate`                | Explicit Identity-owned Buf/TypeScript/Go regeneration; never part of check mode                               |
 | `pnpm specifications:mutation`    | Actual bounded account invariant properties and targeted production mutations                                 |
 | `pnpm test`                       | Mandatory named Node tests, including real PostgreSQL and TCP transport                                       |
 | `pnpm test:native-authentication` | Real pinned Keycloak and production Identity service with fresh disposable PostgreSQL databases               |
