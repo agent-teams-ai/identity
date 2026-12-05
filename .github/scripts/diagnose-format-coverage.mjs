@@ -5,7 +5,7 @@ import { parse } from "yaml";
 
 const profile = parse(await readFile("architecture/foundation/quality-format-coverage.yaml", "utf8"));
 const paths = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
-  .split("\\0")
+  .split("\0")
   .filter(Boolean)
   .toSorted();
 const routes = profile.routes;
@@ -32,4 +32,4 @@ process.stdout.write(JSON.stringify({
   status: report.status,
   exitCode: report.exitCode,
   details: report.details,
-}, null, 2) + "\\n");
+}, null, 2) + "\n");
