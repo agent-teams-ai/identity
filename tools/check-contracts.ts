@@ -100,6 +100,31 @@ const checkGenerated = async (temporary: string): Promise<void> => {
     drift.generationDrift.observedGeneratedOutputDigest,
     "Foundation SDK generation digests differ",
   );
+
+  // Negative controls use the actual Identity output tree, not synthetic fixture strings.
+  const generatedTypeScript = join(
+    regeneratedRoot,
+    "typescript/identity/v1/identity_pb.ts",
+  );
+  const originalTypeScript = await readFile(generatedTypeScript);
+  await writeFile(generatedTypeScript, Buffer.concat([originalTypeScript, Buffer.from("\n// drift\n")]));
+  const changed = await compareGeneratedSdkDirectories({ expectedRoot, regeneratedRoot });
+  assert.deepEqual(changed.changedPaths, ["typescript/identity/v1/identity_pb.ts"]);
+  assert.deepEqual(changed.missingPaths, []);
+  assert.deepEqual(changed.unexpectedPaths, []);
+  await writeFile(generatedTypeScript, originalTypeScript);
+
+  const generatedGo = join(regeneratedRoot, "go/identity/v1/identity.pb.go");
+  const originalGo = await readFile(generatedGo);
+  await rm(generatedGo);
+  const missing = await compareGeneratedSdkDirectories({ expectedRoot, regeneratedRoot });
+  assert.deepEqual(missing.missingPaths, ["go/identity/v1/identity.pb.go"]);
+  await writeFile(generatedGo, originalGo);
+
+  const unexpectedGo = join(regeneratedRoot, "go/unexpected.pb.go");
+  await writeFile(unexpectedGo, "// unexpected generated file\n");
+  const unexpected = await compareGeneratedSdkDirectories({ expectedRoot, regeneratedRoot });
+  assert.deepEqual(unexpected.unexpectedPaths, ["go/unexpected.pb.go"]);
 };
 
 const before = await inputBytes();
