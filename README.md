@@ -28,6 +28,17 @@ a completed service rollout or claim that later recovery, independent-factor,
 durable delivery and operational phases have shipped. The Keycloak ordinary
 login profile cannot be used as independent continuity evidence.
 
+## Universal SDK
+
+Identity adopts the organization **S — Service SDK** profile. Identity owns
+the service contract and native Buf/TypeScript/Go generators; the shared,
+development-only Engineering Foundation API owns generated-output observation.
+Read the [organization standard](https://github.com/agent-teams-ai/.github/blob/main/docs/universal-sdk-standard.md)
+and the [Identity adoption record](BOOTSTRAP.md#universal-sdk-service-profile).
+Run `pnpm sdk:check` for shared and native checks, and `pnpm sdk:generate`
+only for explicit generation. The published Identity contracts package has no
+Foundation runtime dependency.
+
 ## Architecture and implementation
 
 - [Architecture and phased implementation plan](docs/plans/identity-service-implementation-plan.md)
