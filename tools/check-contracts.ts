@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { compareGeneratedSdkDirectories } from "@agent-teams/engineering-foundation/sdk-generation";
 import { filesBelow } from "./build-evidence.ts";
 import {
   contractRoot as contracts,
@@ -65,36 +64,13 @@ const checkGenerated = async (temporary: string): Promise<void> => {
     .map((path) => relative(temporary, path).replaceAll("\\", "/"))
     .toSorted();
   assert.deepEqual(actual, generated, "Native generator artifact inventory differs");
-
-  // Identity retains Buf and its language-specific generators. Foundation owns
-  // only the shared, deterministic comparison of generated-only output trees.
-  // Snapshot the committed and freshly generated files into disjoint roots so
-  // the common comparator never observes authored sources or generator inputs.
-  const expectedRoot = join(temporary, "expected-generated");
-  const regeneratedRoot = join(temporary, "regenerated-generated");
-  await mkdir(expectedRoot, { recursive: true });
-  await mkdir(regeneratedRoot, { recursive: true });
-  for (const path of ["src/features/protocol/contracts/gen", "gen/go"]) {
-    await cp(join(contracts, path), join(expectedRoot, path), {
-      recursive: true,
-      errorOnExist: true,
-    });
-    await cp(join(temporary, path), join(regeneratedRoot, path), {
-      recursive: true,
-      errorOnExist: true,
-    });
+  for (const path of generated) {
+    assert.deepEqual(
+      await readFile(join(temporary, path)),
+      await readFile(join(contracts, path)),
+      `Generated protocol artifact drift: ${path}`,
+    );
   }
-  const drift = await compareGeneratedSdkDirectories({ expectedRoot, regeneratedRoot });
-  assert.deepEqual(
-    [drift.missingPaths, drift.unexpectedPaths, drift.changedPaths],
-    [[], [], []],
-    "Shared Foundation SDK generation comparison found drift",
-  );
-  assert.equal(
-    drift.generationDrift.expectedGeneratedOutputDigest,
-    drift.generationDrift.observedGeneratedOutputDigest,
-    "Shared Foundation SDK generation digests differ",
-  );
 };
 
 const before = await inputBytes();
