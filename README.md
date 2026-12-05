@@ -36,6 +36,7 @@ login profile cannot be used as independent continuity evidence.
 - [Module adoption and native contract ownership](docs/architecture/module-adoption.md)
 - [Single FMS/CMS source profile](architecture/foundation/feature-modules.json)
 - [Versioned public contract](packages/contracts/README.md)
+- [Universal SDK Service profile adoption](BOOTSTRAP.md#universal-sdk-service-profile)
 - [Source audit: module contracts and Discord HTTP boundary](docs/research/modules-and-http-source-audit-2026-11-26.md)
 - [Plan source refresh](docs/research/modules-source-freshness-2026-11-26.md)
 - [Plan review record and its limits](docs/reviews/identity-plan-review-2026-11-26.md)
