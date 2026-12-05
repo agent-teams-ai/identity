@@ -40,7 +40,7 @@
     "sdk:check": "pnpm foundation:check && pnpm contracts:check"
   },
   "devDependencies": {
-    "@agent-teams/engineering-foundation": "4.2.2",
+    "@agent-teams/engineering-foundation": "4.0.2",
     "@agent-teams/feature-module-standard": "0.4.3",
     "@bufbuild/buf": "catalog:",
     "@bufbuild/protoc-gen-es": "catalog:",
