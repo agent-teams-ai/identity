@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - ".github/workflows/identity-contract-candidate.yml"
+      - ".github/scripts/diagnose-format-coverage.mjs"
+      - "tools/check-contracts.ts"
       - ".node-version"
       - ".npmrc"
       - "package.json"
@@ -224,7 +226,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Produce exact Oxfmt corrections for release files
+      - name: Produce exact Oxfmt corrections for SDK and release files
         run: |
           set -Eeuo pipefail
           empty_ignore="${RUNNER_TEMP}/identity-contract-format-empty.ignore"
@@ -236,7 +238,9 @@ jobs:
             .github/workflows/identity-contract-candidate.yml \
             .github/workflows/identity-contracts-bootstrap.yml \
             .github/workflows/identity-contracts-release.yml \
-            docs/operations/identity-contracts-npm-release.md
+            docs/operations/identity-contracts-npm-release.md \
+            .github/scripts/diagnose-format-coverage.mjs \
+            tools/check-contracts.ts
 
       - name: Retain formatter corrections for exact source update
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -247,6 +251,8 @@ jobs:
             .github/workflows/identity-contracts-bootstrap.yml
             .github/workflows/identity-contracts-release.yml
             docs/operations/identity-contracts-npm-release.md
+            .github/scripts/diagnose-format-coverage.mjs
+            tools/check-contracts.ts
           if-no-files-found: error
           retention-days: 7
 
