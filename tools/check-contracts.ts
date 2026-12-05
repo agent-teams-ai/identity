@@ -34,7 +34,7 @@ const requireNativeTests = (output: string): void => {
     "TestLifecycleEventWireVector",
     "TestLifecycleEventUnknownAndAbsentValuesRemainExplicit",
   ]);
-  for (const line of output.split("\n")) {
+  for (const line of output.split("\\n")) {
     const event: unknown = JSON.parse(line);
     assert.ok(typeof event === "object" && event !== null, "Invalid native Go test event");
     if (
@@ -71,7 +71,7 @@ const checkSharedComparatorControls = async (
     throw new Error("Identity generated artifact inventory is empty.");
   }
   const changedFile = join(changedRoot, changedPath);
-  await writeFile(changedFile, Buffer.concat([await readFile(changedFile), Buffer.from("\\n")]));
+  await writeFile(changedFile, Buffer.concat([await readFile(changedFile), Buffer.from("\\\\n")]));
   const changed = await compareGeneratedSdkDirectories({
     expectedRoot,
     regeneratedRoot: changedRoot,
@@ -93,7 +93,7 @@ const checkSharedComparatorControls = async (
 
   const unexpectedRoot = join(temporary, "unexpected");
   await cp(expectedRoot, unexpectedRoot, { recursive: true });
-  await writeFile(join(unexpectedRoot, "unexpected-sdk-output.ts"), "export {};\\n");
+  await writeFile(join(unexpectedRoot, "unexpected-sdk-output.ts"), "export {};\\\\n");
   const unexpected = await compareGeneratedSdkDirectories({
     expectedRoot,
     regeneratedRoot: unexpectedRoot,
@@ -116,7 +116,7 @@ const checkGenerated = async (temporary: string): Promise<void> => {
     ...(await filesBelow(join(temporary, "src/features/protocol/contracts/gen"))),
     ...(await filesBelow(join(temporary, "gen/go"))),
   ]
-    .map((path) => relative(temporary, path).replaceAll("\\", "/"))
+    .map((path) => relative(temporary, path).replaceAll("\\\\", "/"))
     .toSorted();
   assert.deepEqual(actual, generated, "Native generator artifact inventory differs");
 
@@ -126,7 +126,11 @@ const checkGenerated = async (temporary: string): Promise<void> => {
   await stageGenerated(temporary, regeneratedRoot);
   const drift = await compareGeneratedSdkDirectories({ expectedRoot, regeneratedRoot });
   assert.deepEqual(drift.missingPaths, [], "Shared SDK observer found missing generated files");
-  assert.deepEqual(drift.unexpectedPaths, [], "Shared SDK observer found unexpected generated files");
+  assert.deepEqual(
+    drift.unexpectedPaths,
+    [],
+    "Shared SDK observer found unexpected generated files",
+  );
   assert.deepEqual(drift.changedPaths, [], "Shared SDK observer found changed generated files");
   assert.equal(
     drift.generationDrift.expectedGeneratedOutputDigest,
@@ -156,7 +160,7 @@ try {
     "Contract sources changed during the read-only check",
   );
   process.stdout.write(
-    "Identity contracts: native schema, deterministic bindings and required Go vectors passed.\n",
+    "Identity contracts: native schema, deterministic bindings and required Go vectors passed.\\n",
   );
 } finally {
   await rm(temporary, { recursive: true, force: true });
