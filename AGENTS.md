@@ -25,7 +25,7 @@ them with the exact adoption revisions in BOOTSTRAP:
 - [New repository bootstrap](https://github.com/agent-teams-ai/.github/blob/main/docs/repository-admission.md#new-repository-bootstrap)
 - [Backend stack](https://github.com/agent-teams-ai/.github/blob/main/docs/backend-stack.md)
 - [Engineering Foundation adoption](https://github.com/agent-teams-ai/engineering-foundation/blob/main/docs/development/consumer-adoption.md)
-- [Universal SDK engineering standard](https://github.com/agent-teams-ai/.github/blob/main/docs/universal-sdk-standard.md)
+- [Proposed Universal SDK engineering standard (central PR #555)](https://github.com/agent-teams-ai/.github/pull/555)
   and this repository's [Service profile adoption record](BOOTSTRAP.md#universal-sdk-service-profile)
 - [Commit and PR authorship](https://github.com/agent-teams-ai/.github/blob/main/GOVERNANCE.md#commit-and-pull-request-authorship)
 
