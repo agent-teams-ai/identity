@@ -2,7 +2,9 @@
   "schemaVersion": 1,
   "profile": "typescript-node",
   "typecheck": {
-    "projects": ["tsconfig.quality.json"]
+    "projects": [
+      "tsconfig.quality.json"
+    ]
   },
   "lint": {
     "config": ".oxlintrc.type-aware.json",
@@ -29,7 +31,10 @@
       "apps",
       "tools",
       "scripts",
-      "deploy"
+      "deploy",
+      "!LICENSE.md",
+      "!packages/contracts/LICENSE",
+      "!architecture/scaffolding/**"
     ]
   }
 }
