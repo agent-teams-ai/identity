@@ -4,7 +4,7 @@
   "inputs": [
     {
       "path": ".github/workflows/identity-contract-candidate.yml",
-      "sha256": "95f977a13178dbd3e87619afee12f4e1a3be32595bb2fcb2fbf6b2d99bd584a7"
+      "sha256": "7342601ed49d7e041894930a2fe07fea0180a9ce306b8cdb970fea6261d93a3c"
     },
     {
       "path": ".github/workflows/identity-contracts-bootstrap.yml",
@@ -48,7 +48,7 @@
     },
     {
       "path": "docs/operations/identity-contracts-npm-release.md",
-      "sha256": "e6e9374130c06ae6ce281a8e7225eb7e98fcdf2f70c21f8d35b6943cf3ea2ecc"
+      "sha256": "7b955964ad9af717f69109cbc00bc449dbf28ba2ce652c7f38e72c1c1a7ee0ce"
     },
     {
       "path": "LICENSE.md",
@@ -100,7 +100,7 @@
     },
     {
       "path": "pnpm-lock.yaml",
-      "sha256": "3719dbe8e510133d4ed451915b67543b651b89d230f2262d6e9fb806681e8efc"
+      "sha256": "b77a86e43a94e3c358919acd71e2facb6123c15ad2646df1a234fcda0d462aeb"
     }
   ]
 }
