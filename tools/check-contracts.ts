@@ -34,7 +34,7 @@ const requireNativeTests = (output: string): void => {
     "TestLifecycleEventWireVector",
     "TestLifecycleEventUnknownAndAbsentValuesRemainExplicit",
   ]);
-  for (const line of output.split("\\n")) {
+  for (const line of output.split("\n")) {
     const event: unknown = JSON.parse(line);
     assert.ok(typeof event === "object" && event !== null, "Invalid native Go test event");
     if (
@@ -116,7 +116,7 @@ const checkGenerated = async (temporary: string): Promise<void> => {
     ...(await filesBelow(join(temporary, "src/features/protocol/contracts/gen"))),
     ...(await filesBelow(join(temporary, "gen/go"))),
   ]
-    .map((path) => relative(temporary, path).replaceAll("\\\\", "/"))
+    .map((path) => relative(temporary, path).replaceAll("\\", "/"))
     .toSorted();
   assert.deepEqual(actual, generated, "Native generator artifact inventory differs");
 
@@ -160,7 +160,7 @@ try {
     "Contract sources changed during the read-only check",
   );
   process.stdout.write(
-    "Identity contracts: native schema, deterministic bindings and required Go vectors passed.\\n",
+    "Identity contracts: native schema, deterministic bindings and required Go vectors passed.\n",
   );
 } finally {
   await rm(temporary, { recursive: true, force: true });
