@@ -76,6 +76,24 @@ passed. Identity's same-head hosted admission and required-check enforcement
 remain separate evidence; configuration recognition does not qualify production
 rollout or managed Docs enrollment.
 
+### Shared SDK adoption: central admission status (2026-12-05)
+
+Identity now pins Engineering Foundation 4.2.2 and calls its public
+`sdk-generation` observer from the native contract check. This is newer than
+the graph recognized by accepted central #447 (Foundation 4.0.2 / FMS 0.4.3 /
+Stack 0.3.1). Central [#559](https://github.com/agent-teams-ai/.github/pull/559)
+proposes admitting the exact 4.2.2 / 0.4.3 / 0.3.1 tuple while continuing to
+reject partial and mixed graphs. Until that owner-reviewed policy change is
+qualified and merged, Identity's hosted `Repository admission` check correctly
+fails closed on the unsupported graph and its dependent preset recognition.
+Do not weaken local coverage, replace the shared API with a local copy, or add
+Foundation to the published runtime package to work around this boundary.
+
+The organization-wide discoverability standard is separately proposed in
+[central #555](https://github.com/agent-teams-ai/.github/pull/555). This local
+Service profile is implemented, but neither proposal is represented as merged
+or as production admission evidence.
+
 The earlier implementation checkpoint checked central
 [89b5d7c](https://github.com/agent-teams-ai/.github/commit/89b5d7c512d9c4b5ae63709857a0d71cb2e6d178)
 and Foundation
