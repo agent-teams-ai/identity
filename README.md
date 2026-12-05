@@ -33,7 +33,7 @@ login profile cannot be used as independent continuity evidence.
 Identity adopts the organization **S — Service SDK** profile. Identity owns
 the service contract and native Buf/TypeScript/Go generators; the shared,
 development-only Engineering Foundation API owns generated-output observation.
-Read the [organization standard](https://github.com/agent-teams-ai/.github/blob/main/docs/universal-sdk-standard.md)
+Read the [proposed organization standard (central PR #555)](https://github.com/agent-teams-ai/.github/pull/555)
 and the [Identity adoption record](BOOTSTRAP.md#universal-sdk-service-profile).
 Run `pnpm sdk:check` for shared and native checks, and `pnpm sdk:generate`
 only for explicit generation. The published Identity contracts package has no
