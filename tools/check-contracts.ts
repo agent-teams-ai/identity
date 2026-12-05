@@ -67,6 +67,9 @@ const checkSharedComparatorControls = async (
   const changedRoot = join(temporary, "changed");
   await cp(expectedRoot, changedRoot, { recursive: true });
   const changedPath = generated[0];
+  if (changedPath === undefined) {
+    throw new Error("Identity generated artifact inventory is empty.");
+  }
   const changedFile = join(changedRoot, changedPath);
   await writeFile(changedFile, Buffer.concat([await readFile(changedFile), Buffer.from("\\n")]));
   const changed = await compareGeneratedSdkDirectories({
