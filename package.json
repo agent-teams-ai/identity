@@ -32,14 +32,13 @@
     "test:native-gettok": "node tools/check-native-keycloak.ts --consumer=gettok",
     "test:postgresql-recovery": "node tools/check-postgresql-recovery.ts",
     "check:static": "pnpm toolchain:doctor && pnpm foundation:assert-dev-only && pnpm foundation:assert-registry && pnpm topology:check && pnpm architecture:check && pnpm quality:coverage:scope && pnpm typecheck && pnpm lint:typed && pnpm quality:coverage",
-    "check": "pnpm build && pnpm check:static && pnpm sdk:check && pnpm specifications:mutation && pnpm test && pnpm format:qualify && pnpm format:check && pnpm format:diagnose && pnpm foundation:format:check",
+    "check": "pnpm build && pnpm check:static && pnpm sdk:check && pnpm specifications:mutation && pnpm test && pnpm format:qualify && pnpm format:check && pnpm foundation:format:check",
     "check:fast": "pnpm check",
     "check:changed": "agent-teams-foundation agent-workflow check-changed --consumer .",
     "check:changed:repository": "pnpm check",
     "sdk:generate": "pnpm contracts:generate",
     "sdk:check": "pnpm foundation:check && pnpm contracts:check",
-    "foundation:format:check": "agent-teams-foundation quality format --consumer .",
-    "format:diagnose": "node .github/scripts/diagnose-format-coverage.mjs"
+    "foundation:format:check": "agent-teams-foundation quality format --consumer ."
   },
   "devDependencies": {
     "@agent-teams/engineering-foundation": "4.2.2",

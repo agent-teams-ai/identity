@@ -67,7 +67,8 @@ The required routes are:
 | `pnpm lint:typed`                 | Actual literal source, test and tool roots; protected semantic and maintainability rules                      |
 | `pnpm architecture:check`         | Actual FMS/CMS source graph and published conformance fixtures                                                |
 | `pnpm check:static`               | Stack, registry/development-only, topology, architecture, coverage and configured Foundation capabilities     |
-| `pnpm format:check`               | Complete physical formatting census and read-only native authorities after a real build                       |
+| `pnpm format:check`               | Pinned Stack formatter checks for its owned source files                                                      |
+| `pnpm foundation:format:check`    | Complete physical formatting census and read-only native authorities after a real build                       |
 | `pnpm format:qualify`             | Positive and independent rejecting controls for the native format authority and build input custody           |
 | `pnpm contracts:check`            | Buf validation, isolated deterministic regeneration and native Go wire vectors                                |
 | `pnpm sdk:check`                  | Shared Foundation generated-output comparison plus Identity's native contract and semantic checks             |

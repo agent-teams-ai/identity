@@ -12,6 +12,17 @@ import {
   verifyContractTools,
 } from "./contract-generation.ts";
 
+const generatedRoots = ["src/features/protocol/contracts/gen", "gen/go"];
+// These exact handwritten Go files remain owned by the native module and vector tests.
+const nativeSupportPaths = [
+  "gen/go/go.mod",
+  "gen/go/go.sum",
+  "gen/go/identity/v1/identity_vectors_test.go",
+  "gen/go/testdata/status-v1.json",
+  "gen/go/testdata/closure-receipt-v1.json",
+  "gen/go/testdata/account-lifecycle-v1.json",
+];
+
 const inputBytes = async (): Promise<readonly { path: string; content: string }[]> => {
   const paths = [
     join(contracts, "buf.yaml"),
@@ -50,12 +61,43 @@ const requireNativeTests = (output: string): void => {
 };
 
 const stageGenerated = async (sourceRoot: string, destinationRoot: string): Promise<void> => {
-  await mkdir(destinationRoot, { recursive: true });
-  for (const path of generated) {
+  for (const path of generatedRoots) {
     const destination = join(destinationRoot, path);
     await mkdir(dirname(destination), { recursive: true });
-    await cp(join(sourceRoot, path), destination, { errorOnExist: true });
+    await cp(join(sourceRoot, path), destination, {
+      recursive: true,
+      errorOnExist: true,
+      force: false,
+    });
   }
+  for (const path of nativeSupportPaths) {
+    await rm(join(destinationRoot, path), { force: true });
+  }
+};
+
+const checkCommittedInventoryControl = async (
+  expectedRoot: string,
+  temporary: string,
+): Promise<void> => {
+  const sourceRoot = join(temporary, "unexpected-committed-source");
+  await cp(expectedRoot, sourceRoot, { recursive: true });
+  await cp(join(contracts, "gen/go"), join(sourceRoot, "gen/go"), { recursive: true });
+  const unexpectedPaths = [
+    "src/features/protocol/contracts/gen/identity/v1/unexpected_sdk_output.ts",
+    "gen/go/identity/v1/unexpected_sdk_output.go",
+  ].toSorted();
+  for (const path of unexpectedPaths) {
+    await writeFile(join(sourceRoot, path), "unexpected generated output\n");
+  }
+  const stagedRoot = join(temporary, "unexpected-committed");
+  await stageGenerated(sourceRoot, stagedRoot);
+  const drift = await compareGeneratedSdkDirectories({
+    expectedRoot: stagedRoot,
+    regeneratedRoot: expectedRoot,
+  });
+  assert.deepEqual(drift.missingPaths, unexpectedPaths);
+  assert.deepEqual(drift.changedPaths, []);
+  assert.deepEqual(drift.unexpectedPaths, []);
 };
 
 const checkSharedComparatorControls = async (
@@ -71,7 +113,7 @@ const checkSharedComparatorControls = async (
     throw new Error("Identity generated artifact inventory is empty.");
   }
   const changedFile = join(changedRoot, changedPath);
-  await writeFile(changedFile, Buffer.concat([await readFile(changedFile), Buffer.from("\\n")]));
+  await writeFile(changedFile, Buffer.concat([await readFile(changedFile), Buffer.from("\n")]));
   const changed = await compareGeneratedSdkDirectories({
     expectedRoot,
     regeneratedRoot: changedRoot,
@@ -93,7 +135,7 @@ const checkSharedComparatorControls = async (
 
   const unexpectedRoot = join(temporary, "unexpected");
   await cp(expectedRoot, unexpectedRoot, { recursive: true });
-  await writeFile(join(unexpectedRoot, "unexpected-sdk-output.ts"), "export {};\\n");
+  await writeFile(join(unexpectedRoot, "unexpected-sdk-output.ts"), "export {};\n");
   const unexpected = await compareGeneratedSdkDirectories({
     expectedRoot,
     regeneratedRoot: unexpectedRoot,
@@ -101,6 +143,7 @@ const checkSharedComparatorControls = async (
   assert.deepEqual(unexpected.unexpectedPaths, ["unexpected-sdk-output.ts"]);
   assert.deepEqual(unexpected.missingPaths, []);
   assert.deepEqual(unexpected.changedPaths, []);
+  await checkCommittedInventoryControl(expectedRoot, temporary);
 };
 
 const checkGenerated = async (temporary: string): Promise<void> => {
