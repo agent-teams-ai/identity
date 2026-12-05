@@ -78,11 +78,11 @@ importers:
   .:
     devDependencies:
       '@agent-teams/engineering-foundation':
-        specifier: 4.0.2
-        version: 4.0.2(@types/node@26.6.11)
+        specifier: 4.2.2
+        version: 4.2.2
       '@agent-teams/feature-module-standard':
         specifier: 0.4.3
-        version: 0.4.3(@agent-teams/engineering-foundation@4.0.2(@types/node@26.6.11))
+        version: 0.4.3(@agent-teams/engineering-foundation@4.2.2)
       '@bufbuild/buf':
         specifier: 'catalog:'
         version: 1.75.0
@@ -205,8 +205,8 @@ packages:
     resolution: {integrity: sha512-a6SOuytNOoKJVW+pp51AUMhrjzTvbYvro6nUuAFqmu0l0G63xkSAnhpwlaPJbHSbSBvoIawm8z+nL8OVMFIY3A==}
     engines: {node: ^24.18.0 || ^26.0.0, pnpm: '>=11.17.0 <12'}
 
-  '@agent-teams/engineering-foundation@4.0.2':
-    resolution: {integrity: sha512-OVnEi7aN/dQWpt5feF2gb92Nnic9YlXWeuTEf3tdDgyTEsVTs+lwiLHo1rS+ScdGnB+vK3WbkilnZiOJkHLJBQ==}
+  '@agent-teams/engineering-foundation@4.2.2':
+    resolution: {integrity: sha512-9kn3vOqPyiENER+ymrJjhcMhDo5PhpA/FZ3s5+iBvhaR2IREzj0isRsQESvMVPO9YqldJ6mHek+tQvlCMglbuA==}
     engines: {node: ^24.18.0 || ^26.0.0, pnpm: '>=11.17.0 <12'}
     hasBin: true
 
@@ -1855,12 +1855,13 @@ snapshots:
       ajv: 8.20.0
       yaml: 2.9.0
 
-  '@agent-teams/engineering-foundation@4.0.2(@types/node@26.6.11)':
+  '@agent-teams/engineering-foundation@4.2.2':
     dependencies:
       '@agent-teams/document-authoring': 0.3.9
       '@agent-teams/repository-mutation': 0.5.2
-      '@microsoft/api-extractor-model': 7.33.10(@types/node@26.6.11)
+      '@microsoft/api-extractor-model': 7.33.10(@types/node@24.13.3)
       '@microsoft/tsdoc': 0.16.0
+      '@types/node': 24.13.3
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       jsonc-parser: 3.3.1
@@ -1869,12 +1870,10 @@ snapshots:
       proper-lockfile: 4.1.2
       typescript: 7.0.2
       yaml: 2.9.0
-    transitivePeerDependencies:
-      - '@types/node'
 
-  '@agent-teams/feature-module-standard@0.4.3(@agent-teams/engineering-foundation@4.0.2(@types/node@26.6.11))':
+  '@agent-teams/feature-module-standard@0.4.3(@agent-teams/engineering-foundation@4.2.2)':
     optionalDependencies:
-      '@agent-teams/engineering-foundation': 4.0.2(@types/node@26.6.11)
+      '@agent-teams/engineering-foundation': 4.2.2
 
   '@agent-teams/repository-mutation@0.5.2': {}
 
