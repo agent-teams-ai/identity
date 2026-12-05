@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { compareGeneratedSdkDirectories } from "@agent-teams/engineering-foundation/sdk-generation";
 import { filesBelow } from "./build-evidence.ts";
 import {
   contractRoot as contracts,
@@ -65,66 +64,13 @@ const checkGenerated = async (temporary: string): Promise<void> => {
     .map((path) => relative(temporary, path).replaceAll("\\", "/"))
     .toSorted();
   assert.deepEqual(actual, generated, "Native generator artifact inventory differs");
-
-  // Foundation owns the shared generated-output observation semantics.
-  // Identity still owns Buf, exact generators, source normalization and wire vectors.
-  const expectedRoot = join(temporary, "sdk-expected");
-  const regeneratedRoot = join(temporary, "sdk-regenerated");
-  await mkdir(expectedRoot);
-  await mkdir(regeneratedRoot);
-  await cp(
-    join(contracts, "src/features/protocol/contracts/gen"),
-    join(expectedRoot, "typescript"),
-    { recursive: true },
-  );
-  await cp(join(contracts, "gen/go"), join(expectedRoot, "go"), { recursive: true });
-  await cp(
-    join(temporary, "src/features/protocol/contracts/gen"),
-    join(regeneratedRoot, "typescript"),
-    { recursive: true },
-  );
-  await cp(join(temporary, "gen/go"), join(regeneratedRoot, "go"), { recursive: true });
-
-  const drift = await compareGeneratedSdkDirectories({ expectedRoot, regeneratedRoot });
-  assert.deepEqual(
-    {
-      missingPaths: drift.missingPaths,
-      unexpectedPaths: drift.unexpectedPaths,
-      changedPaths: drift.changedPaths,
-    },
-    { missingPaths: [], unexpectedPaths: [], changedPaths: [] },
-    "Foundation SDK generation observer reported Identity output drift",
-  );
-  assert.equal(
-    drift.generationDrift.expectedGeneratedOutputDigest,
-    drift.generationDrift.observedGeneratedOutputDigest,
-    "Foundation SDK generation digests differ",
-  );
-
-  // Negative controls use the actual Identity output tree, not synthetic fixture strings.
-  const generatedTypeScript = join(
-    regeneratedRoot,
-    "typescript/identity/v1/identity_pb.ts",
-  );
-  const originalTypeScript = await readFile(generatedTypeScript);
-  await writeFile(generatedTypeScript, Buffer.concat([originalTypeScript, Buffer.from("\n// drift\n")]));
-  const changed = await compareGeneratedSdkDirectories({ expectedRoot, regeneratedRoot });
-  assert.deepEqual(changed.changedPaths, ["typescript/identity/v1/identity_pb.ts"]);
-  assert.deepEqual(changed.missingPaths, []);
-  assert.deepEqual(changed.unexpectedPaths, []);
-  await writeFile(generatedTypeScript, originalTypeScript);
-
-  const generatedGo = join(regeneratedRoot, "go/identity/v1/identity.pb.go");
-  const originalGo = await readFile(generatedGo);
-  await rm(generatedGo);
-  const missing = await compareGeneratedSdkDirectories({ expectedRoot, regeneratedRoot });
-  assert.deepEqual(missing.missingPaths, ["go/identity/v1/identity.pb.go"]);
-  await writeFile(generatedGo, originalGo);
-
-  const unexpectedGo = join(regeneratedRoot, "go/unexpected.pb.go");
-  await writeFile(unexpectedGo, "// unexpected generated file\n");
-  const unexpected = await compareGeneratedSdkDirectories({ expectedRoot, regeneratedRoot });
-  assert.deepEqual(unexpected.unexpectedPaths, ["go/unexpected.pb.go"]);
+  for (const path of generated) {
+    assert.deepEqual(
+      await readFile(join(temporary, path)),
+      await readFile(join(contracts, path)),
+      `Generated protocol artifact drift: ${path}`,
+    );
+  }
 };
 
 const before = await inputBytes();
