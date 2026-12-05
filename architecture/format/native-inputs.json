@@ -8,7 +8,7 @@
     },
     {
       "path": ".github/workflows/identity-contracts-bootstrap.yml",
-      "sha256": "bfffa7be2ea547a6ee796a84c768cbffdd431b5a0040561ad0fc16e5671d32f3"
+      "sha256": "dbfc0803b167e73f3eb985eb1c6654e0c7c80bf946ec7c7de269a96cc62e39e2"
     },
     {
       "path": ".github/workflows/identity-contracts-release.yml",
@@ -48,7 +48,7 @@
     },
     {
       "path": "docs/operations/identity-contracts-npm-release.md",
-      "sha256": "c9bfc63757b701e448432e68778cb8a0ff4b4d3e420c7126b9aa3327d2b844da"
+      "sha256": "e6e9374130c06ae6ce281a8e7225eb7e98fcdf2f70c21f8d35b6943cf3ea2ecc"
     },
     {
       "path": "LICENSE.md",

@@ -6,8 +6,9 @@
 # Original manifest bytes are restored before registry reconciliation or mutation.
 # Registry reuse requires identical archive integrity, and publication retains the
 # bootstrap tag and deprecation notice. Owner approval and a bounded temporary
-# credential authorize this one-time operation; supported releases use their
-# separate reviewed tag workflow and npm Trusted Publishing.
+# credential authorize required mutations; already matching registry state can
+# be verified without that credential. Supported releases use their separate
+# reviewed tag workflow and npm Trusted Publishing.
 name: Identity contracts npm bootstrap
 
 on:
@@ -81,11 +82,12 @@ jobs:
           npm install --global npm@12.2.3 --ignore-scripts
           test "$(npm --version)" = "12.2.3"
 
-      - name: Guard exact protected source and one-day token window
+      - name: Guard exact protected source and recorded token window
         env:
           EXPECTED_COMMIT: ${{ inputs.expected_commit }}
           TOKEN_CREATED_AT: ${{ inputs.token_created_at }}
           TOKEN_EXPIRES_AT: ${{ inputs.token_expires_at }}
+          BOOTSTRAP_CREDENTIAL_PRESENT: ${{ secrets.NPM_PACKAGE_BOOTSTRAP_TOKEN != '' }}
         run: |
           set -Eeuo pipefail
           test "$(git rev-parse HEAD)" = "${EXPECTED_COMMIT}"
@@ -108,12 +110,14 @@ jobs:
             !Number.isFinite(createdMs) ||
             !Number.isFinite(expiresMs) ||
             createdMs > now ||
-            expiresMs <= now ||
             expiresMs <= createdMs ||
-            expiresMs - createdMs > maxAge ||
-            now - createdMs > maxAge
+            expiresMs - createdMs > maxAge
           ) {
-            throw new Error('Bootstrap token must be unexpired and no older than 24 hours');
+            throw new Error('Recorded token window must be valid and no longer than 24 hours');
+          }
+          // Historical timestamps remain truthful after revocation; only an available mutation credential requires a currently valid window.
+          if (process.env.BOOTSTRAP_CREDENTIAL_PRESENT === 'true' && (expiresMs <= now || now - createdMs > maxAge)) {
+            throw new Error('Available bootstrap token must be unexpired and no older than 24 hours');
           }
           NODE
 
@@ -368,11 +372,20 @@ jobs:
         run: |
           set -Eeuo pipefail
           deprecation="Bootstrap-only artifact; do not adopt. Use a supported @agent-teams/identity-contracts release instead."
-          existing_deprecation="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" deprecated --json | jq -r 'if type == "array" and length == 1 and (.[0] == null or (.[0] | type == "string")) then (.[0] // "") else error("Expected one npm12 deprecation result") end')"
+          # Reuse an exact existing notice without another PUT; successful empty output alone represents an absent npm12 optional field.
+          deprecation_json="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" deprecated --json)"
+          existing_deprecation=""
+          if [[ -n "${deprecation_json}" ]]; then
+            existing_deprecation="$(jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 deprecation result") end' <<<"${deprecation_json}")"
+          fi
           if [[ "${existing_deprecation}" == "${deprecation}" ]]; then
             echo "The exact bootstrap deprecation is already present; no registry mutation is needed."
           elif [[ -z "${existing_deprecation}" ]]; then
-            NODE_AUTH_TOKEN="${NODE_AUTH_TOKEN}" npm deprecate \
+            test -n "${NODE_AUTH_TOKEN:-}" || {
+              echo "Bootstrap deprecation requires the temporary mutation credential." >&2
+              exit 1
+            }
+            npm deprecate \
               "${PACKAGE_NAME}@${PACKAGE_VERSION}" "${deprecation}"
           else
             echo "Refusing to overwrite a different package deprecation notice." >&2
@@ -393,6 +406,10 @@ jobs:
               tag_repair_required=false
               ;;
           esac
+          test "${latest_tag}" != "${PACKAGE_VERSION}" || {
+            echo "Unsupported bootstrap version must not be latest; no tag mutation is attempted." >&2
+            exit 1
+          }
           integrity="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" dist.integrity --json | jq -er 'if type == "array" and length == 1 and (.[0] | type == "string" and length > 0) then .[0] else error("Expected one npm12 integrity result") end')"
           expected="$(jq -er '.archiveIntegrity' "${evidence}/bootstrap-evidence.json")"
           test "${integrity}" = "${expected}"
