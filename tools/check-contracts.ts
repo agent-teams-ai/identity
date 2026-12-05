@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { compareGeneratedSdkDirectories } from "@agent-teams/engineering-foundation/sdk-generation";
 import { filesBelow } from "./build-evidence.ts";
 import {
@@ -53,7 +53,7 @@ const stageGenerated = async (sourceRoot: string, destinationRoot: string): Prom
   await mkdir(destinationRoot, { recursive: true });
   for (const path of generated) {
     const destination = join(destinationRoot, path);
-    await mkdir(join(destination, ".."), { recursive: true });
+    await mkdir(dirname(destination), { recursive: true });
     await cp(join(sourceRoot, path), destination, { errorOnExist: true });
   }
 };
@@ -113,7 +113,7 @@ const checkGenerated = async (temporary: string): Promise<void> => {
     ...(await filesBelow(join(temporary, "src/features/protocol/contracts/gen"))),
     ...(await filesBelow(join(temporary, "gen/go"))),
   ]
-    .map((path) => relative(temporary, path).replaceAll("\\\\", "/"))
+    .map((path) => relative(temporary, path).replaceAll("\\", "/"))
     .toSorted();
   assert.deepEqual(actual, generated, "Native generator artifact inventory differs");
 
