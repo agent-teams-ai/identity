@@ -1,9 +1,12 @@
 # Identity contracts npm release runbook
 
-Status: supported version `0.1.0` is published with verified archive integrity,
-signatures, provenance and SBOM. Final bootstrap reconciliation remains pending.
-The unsupported `0.0.0` artifact must never be used by Review Router, GetTok or
-another production consumer.
+Supported version `0.1.0` is published with verified archive integrity,
+signatures, provenance and SBOM. Registry metadata identifies `latest=0.1.0`,
+`bootstrap=0.0.0` and the exact bootstrap deprecation notice. The unsupported
+`0.0.0` artifact must never be used by Review Router, GetTok or another
+production consumer. Retain the exact-revision workflow artifacts alongside
+these registry observations; an accepted publication does not make a failed
+bootstrap run successful.
 
 ## Release boundaries
 
@@ -29,13 +32,22 @@ ref or an earlier candidate revision for bootstrap.
 
 ## 2. One-time npm bootstrap
 
-The bootstrap workflow is deliberately manual and token-based only for this
-one operation. It publishes `0.0.0` with the `bootstrap` dist-tag, verifies
-the exact archive integrity, and deprecates that version. After building and
-checking the reviewed source, it temporarily changes only the package manifest
-version for packing and restores the original bytes before registry operations.
-The receipt records the source version and both manifest hashes separately from
-the bootstrap artifact version.
+The bootstrap workflow is deliberately manual. A temporary token authorizes
+required package mutations; matching published state can be verified without it.
+It publishes or reconciles the unsupported `0.0.0` archive
+under the `bootstrap` dist-tag, verifies the exact archive integrity, and
+deprecates that version. After building and checking the reviewed source, it
+temporarily changes only the package manifest version for packing and restores
+the original bytes before registry operations. The receipt records the source
+version and both manifest hashes separately from the bootstrap artifact version.
+
+The first bootstrap run on main `32fdc1b768f8245f8e38a3e8544671868d205027`
+found the exact same archive already published. Registry integrity matched
+`sha512-1pk2Xsqctd3XSJGFtzv6CR1FOjZ+e6lrLPGGuiejeYZEubDs0GKEqzbyrV7ADGeyvmgy7UXVtpuy7JNaNZMAzw==`,
+and deprecation succeeded. The temporary granular token returned HTTP 403 for
+removing the `latest` dist-tag. The bootstrap artifact is retained; no package
+republish is needed. The normal supported `0.1.0` publication subsequently
+assigned `latest` without a separate tag-governance operation.
 
 ### Prepare the temporary credential
 
@@ -65,17 +77,26 @@ the bootstrap artifact version.
    builds the workspace, verifies the native contracts, packs the package,
    checks the packed manifest and contents, and publishes the exact archive
    with `--access public --tag bootstrap --provenance`.
-4. It verifies the registry SHA-512 integrity, the `bootstrap` tag, the
-   deprecation notice and the package signature/provenance. Retain the
+4. It verifies the registry SHA-512 integrity, the `bootstrap` tag,
+   the deprecation notice and the package signature/provenance. Retain the
    `identity-contracts-bootstrap-<commit>` artifact as the bootstrap receipt.
+
+### Optional bootstrap tag repair
+
+The release workflow contains a separate manual `repair-bootstrap-tags`
+operation. It is unused and unconfigured: `npm-publish` permits protected release
+tags only, and the npm Trusted Publisher allows publishing without
+`manageDistTags`. Standard tagged releases do not require that permission or a
+`main` deployment exception. Enabling or dispatching the manual repair requires
+a separate reviewed operator decision; it is unnecessary for the current
+supported `latest` value.
 
 If the version already exists, the workflow proceeds only when its registry
 integrity exactly matches the newly built archive. Different bytes fail closed.
-An exact existing deprecation notice is verified without another write. Public
-read-only reconciliation needs no npm secret when the artifact and metadata
-already match; publication, a changed notice or removal of unsupported `latest`
-requires a nonempty temporary credential. Lookup errors and malformed responses
-refuse before the corresponding mutation.
+An exact existing deprecation notice is verified without another PUT. A missing
+notice requires a nonempty temporary credential before writing; a different
+notice, failed lookup or malformed response refuses without overwriting it.
+Matching artifact and metadata verification needs no npm secret.
 
 Publication acceptance can precede registry visibility. Both workflows wait up
 to five minutes for the exact version and archive integrity before metadata
@@ -83,16 +104,16 @@ operations. A visibility timeout retains the computed archive and pending
 receipt; reconcile them without repeating publication. Post-pack failures retain
 the existing non-secret evidence artifact.
 
-Bootstrap removes `latest` only when its fresh value equals unsupported `0.0.0`
-and verifies every other tag is unchanged. Both official workflows share one
-publication concurrency group without cancellation. The owner must also serialize
-CLI publication through this repair because npm tag removal has no version-CAS
-option. A supported or foreign `latest` value is preserved.
+The bootstrap workflow records the exact current tag state and refuses success
+when `latest` points to unsupported `0.0.0`; it performs no tag mutation.
+Both official workflows share one publication concurrency group without
+cancellation. Preserve every unrelated tag and serialize owner CLI publication
+with these workflows.
 
 ### Remove the temporary credential
 
-Immediately after the required package mutations, including when final read-only
-verification is still pending:
+Immediately after the required package mutations, including when further
+read-only verification remains:
 
 - Delete `NPM_PACKAGE_BOOTSTRAP_TOKEN` from the GitHub environment.
 - Revoke the granular npm token on npmjs.com.
@@ -101,26 +122,6 @@ verification is still pending:
 
 Do not proceed if the registry bytes, dist-tag or deprecation state differ from
 the recorded bootstrap evidence.
-
-### Recover metadata after accepted publication
-
-Retain the original failed run and its archive integrity. An accepted publication
-must not be repeated to repair metadata. If standalone removal of unsupported
-`latest` is denied but the supported release is fully qualified, its normal OIDC
-publication can assign the supported `latest` value. Reconcile the unchanged
-bootstrap archive afterward, preserving that supported tag and an already exact
-deprecation notice without writes. Credential revocation does not prevent this
-read-only verification; retain its original creation and expiry timestamps.
-
-The initial bootstrap publication was accepted in run
-[47432000095](https://github.com/agent-teams-ai/identity/actions/runs/47432000095).
-The supported release completed in run
-[47446146373](https://github.com/agent-teams-ai/identity/actions/runs/47446146373)
-before final bootstrap closure. Run
-[47447016552](https://github.com/agent-teams-ai/identity/actions/runs/47447016552)
-then refused an unchanged deprecation PUT with E422 before tag or signature
-verification. The published bytes and existing metadata remain the reconciliation
-inputs; that failed run is not a successful bootstrap receipt.
 
 ## 3. Configure npm Trusted Publishing
 
@@ -138,7 +139,9 @@ npm settings:
 
 Create the GitHub environment `npm-publish`, require owner approval, and limit
 deployment to the protected release tag pattern `identity-contracts-v*`.
-Protect that tag pattern so only the owner can create release tags.
+Protect that tag pattern so only the owner can create release tags. Publishing
+and standalone tag governance have separate npm permissions; the normal tagged
+release requires only publish permission.
 
 A newly configured npm trusted publisher must complete its first successful
 publish within two days or the configuration expires. Schedule the first
@@ -199,13 +202,16 @@ owners; already-bound owners require the central path to be restored.
 
 ## Completion record
 
-| Gate                                       | Status                  |
-| ------------------------------------------ | ----------------------- |
-| Package preparation PR                     | Merged: [#23](https://github.com/agent-teams-ai/identity/pull/23), main `6727046d621e409317a2a488fbe29d32684840a3` |
-| One-time npm bootstrap `0.0.0`             | Published and deprecated; final read-only verification pending |
-| Bootstrap token revoked and secret removed | Not run                 |
-| npm Trusted Publisher configured           | Validated by supported OIDC release |
-| First supported release                    | `0.1.0`, run [47446146373](https://github.com/agent-teams-ai/identity/actions/runs/47446146373); archive, registry, signatures, provenance and SBOM verified |
-| Review Router R6 exact registry pin        | Separate consumer adoption pending |
-| Staging rollout and E2E                    | Not run                 |
-| Production                                 | Explicitly out of scope |
+| Gate | Recorded evidence |
+| --- | --- |
+| Package preparation | Merged [#23](https://github.com/agent-teams-ai/identity/pull/23), main `6727046d621e409317a2a488fbe29d32684840a3` |
+| Unsupported `0.0.0` | Original accepted publication [47432000095](https://github.com/agent-teams-ai/identity/actions/runs/47432000095); exact registry integrity and deprecation verified |
+| Bootstrap reconciliation | [47447016552](https://github.com/agent-teams-ai/identity/actions/runs/47447016552) failed at an unchanged deprecation PUT with E422 before tag or signature checks; retain exact-revision verification runs and artifacts separately |
+| Supported `latest` | `0.1.0`; `bootstrap` remains `0.0.0` |
+| Temporary credential cleanup | GitHub environment secret absent and npm token deletion verified, `2026-12-04T23:44:15Z` |
+| npm Trusted Publisher | Status Valid after the supported OIDC publication; standalone tag permission disabled |
+| First supported release | `0.1.0`, source `32fdc1b768f8245f8e38a3e8544671868d205027`, [47446146373](https://github.com/agent-teams-ai/identity/actions/runs/47446146373); original and registry archives, signatures, provenance and SBOM verified |
+| Optional manual tag repair | Unused and unconfigured |
+| Review Router R6 registry pin | Separate consumer adoption |
+| Staging rollout and E2E | Not run |
+| Production | Explicitly out of scope |
