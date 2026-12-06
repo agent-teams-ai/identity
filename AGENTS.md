@@ -104,3 +104,19 @@ protection or invent an exemption to turn a consumer check green.
 Publish authorized work using the actual contributor's author and committer identity, preserve
 contributor attribution, and verify remote bytes and PR state. A request for a
 Draft PR alone does not request merge or deployment.
+
+## Required persistence stack
+
+Follow the organization [MikroORM-first rule](https://github.com/agent-teams-ai/.github/blob/main/docs/backend-stack.md#orm-first-persistence-and-direct-driver-exceptions)
+and its [stable family and qualification evidence](https://github.com/agent-teams-ai/.github/blob/main/docs/backend-stack-versions.md#mikroorm--selected-stable-orm).
+**All new TypeScript/PostgreSQL application persistence uses MikroORM**, not
+Drizzle, Prisma, TypeORM, a standalone query builder or direct pg CRUD.
+Qualify and pin the newest compatible stable package family. Keep ORM types
+and explicit metadata inside the owning persistence adapter, with an
+operation-scoped EntityManager and Host-owned connections. Existing legacy
+adapters remain for essential maintenance only until their qualified
+replacement; do not expand them or broaden source-policy permissions for new
+features. Direct driver operations require a narrow owner-approved exception
+with evidence and an exit condition. Follow [adoption issue #36](https://github.com/agent-teams-ai/identity/issues/36).
+Preserve migrations, ports, behavior and required tests. No unrelated implementation
+or toolchain upgrades are authorized by this instruction.
