@@ -51,7 +51,7 @@
     "eslint": "catalog:",
     "oxfmt": "0.74.0",
     "playwright": "catalog:",
-    "stack-toolchain": "0.3.1",
+    "stack-toolchain": "0.5.0",
     "yaml": "catalog:"
   },
   "engines": {

@@ -72,7 +72,7 @@ export async function captureBuildEvidence() {
   outputs.push(...(await filesBelow(".test-build")).filter((path) => path !== evidencePath));
   return {
     schemaVersion: 1,
-    producer: "stack-toolchain@0.3.1/compile",
+    producer: "stack-toolchain@0.5.0/compile",
     inputs,
     outputs: await digestFiles(outputs),
   };

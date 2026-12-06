@@ -15,12 +15,35 @@ bootstrap pass.
 
 ## Current implementation record
 
-The implementation adopts Foundation 4.2.2, Stack 0.3.1, FMS 0.4.3 and the
-Get Modular packages recorded in the native workspace catalog. Node 26.11.1
-and pnpm 11.20.0 are the exact consumer runtime pins. The published Foundation
-engine requires pnpm below 12; a different product's package-manager pin does
-not override this installed package contract. Stack remains the sole owner of
-TypeScript 7.0.2, Oxlint 1.83.0, its typed companion and Oxfmt 0.74.0.
+Identity selects Foundation 4.2.2, FMS 0.4.3, the Get Modular packages in
+the native workspace catalog, published
+[Stack 0.5.0](https://registry.npmjs.org/stack-toolchain/0.5.0) and ESLint
+10.16.0. The [release source](https://github.com/agent-teams-ai/engineering-foundation/blob/bac7c27527dca1d88d57f2301734fee11145c17a/packages/stack-toolchain/README.md)
+declares that exact optional ESLint host peer; the
+[protected publication](https://github.com/agent-teams-ai/engineering-foundation/actions/runs/47583555348)
+completed successfully.
+
+On 2026-12-06, the pinned pnpm regenerated the lockfile successfully, changing
+only that file. An offline frozen-lockfile consistency check then passed
+without changing any source. Independent review verified all four workspace
+importers, all 21 declared catalog entries, the new registry integrity records
+and unchanged runtime dependency closures. The tooling graph now resolves
+minimatch 11.0.10 and cross-spawn 7.1.2, with Stack's exact ESLint peer satisfied.
+These observations do not replace a real frozen installation or native checks
+on the updated commit.
+
+The matching central adapter is prepared in
+[#566](https://github.com/agent-teams-ai/.github/pull/566). Its Source V24
+transition and the resulting qualified central admission revision remain
+pending. The local admission caller retains the previous qualified revision
+until that transition completes; the new consumer graph is not yet admitted.
+Published package evidence does not replace these consumer gates.
+
+Node 26.11.1 and pnpm 11.20.0 remain the exact consumer runtime pins. The
+published Foundation engine requires pnpm below 12; a different product's
+package-manager pin does not override this installed package contract. Stack
+remains the sole owner of TypeScript 7.0.2, Oxlint 1.83.0, its typed companion
+and Oxfmt 0.74.0.
 
 The two private library boundaries were created with the actual published
 Foundation recipe, reviewed plans and successful applied receipts:
