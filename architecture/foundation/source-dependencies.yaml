@@ -70,6 +70,8 @@ boundaries:
       runtimeReferences: []
   - id: identity.adapters
     roots:
+      # Preserve the existing SQL migration asset's semantic owner.
+      - packages/identity/src/features/account/adapters/outbound/migrations
       - packages/identity/src/features/account/adapters/inbound/direct-api.ts
       - packages/identity/src/features/account/adapters/inbound/direct-closure-api.ts
       - packages/identity/src/features/account/adapters/inbound/direct-event-delivery.ts
