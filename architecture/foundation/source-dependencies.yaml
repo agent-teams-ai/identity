@@ -70,7 +70,17 @@ boundaries:
       runtimeReferences: []
   - id: identity.adapters
     roots:
-      - packages/identity/src/features/account/adapters
+      - packages/identity/src/features/account/adapters/inbound/direct-api.ts
+      - packages/identity/src/features/account/adapters/inbound/direct-closure-api.ts
+      - packages/identity/src/features/account/adapters/inbound/direct-event-delivery.ts
+      - packages/identity/src/features/account/adapters/inbound/keycloak-authentication.ts
+      - packages/identity/src/features/account/adapters/inbound/keycloak-jwks.ts
+      - packages/identity/src/features/account/adapters/inbound/keycloak-profile.ts
+      - packages/identity/src/features/account/adapters/outbound/jetstream-events.ts
+      - packages/identity/src/features/account/adapters/outbound/postgres-closures.ts
+      - packages/identity/src/features/account/adapters/outbound/postgres-codecs.ts
+      - packages/identity/src/features/account/adapters/outbound/postgres-outbox.ts
+      - packages/identity/src/features/account/adapters/outbound/postgres-store.ts
     entrypoints:
       - packages/identity/src/features/account/adapters/inbound/direct-api.ts
       - packages/identity/src/features/account/adapters/inbound/direct-closure-api.ts
@@ -103,7 +113,10 @@ boundaries:
       runtimeReferences: []
   - id: identity.feature-composition
     roots:
-      - packages/identity/src/features/account/composition
+      - packages/identity/src/features/account/composition/account.contracts.ts
+      - packages/identity/src/features/account/composition/account.declaration.ts
+      - packages/identity/src/features/account/composition/account.group.ts
+      - packages/identity/src/features/account/composition/account.module.ts
     entrypoints:
       - packages/identity/src/features/account/composition/account.contracts.ts
       - packages/identity/src/features/account/composition/account.declaration.ts
@@ -247,7 +260,12 @@ boundaries:
   - id: server.host
     roots:
       - apps/server/src/main.ts
-      - apps/server/src/composition
+      - apps/server/src/composition/configuration.ts
+      - apps/server/src/composition/event-delivery.ts
+      - apps/server/src/composition/server.contracts.ts
+      - apps/server/src/composition/server.declaration.ts
+      - apps/server/src/composition/server.module.ts
+      - apps/server/src/composition/server.root.ts
     entrypoints:
       - apps/server/src/main.ts
       - apps/server/src/composition/configuration.ts
