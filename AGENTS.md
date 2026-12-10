@@ -27,6 +27,8 @@ them with the exact adoption revisions in BOOTSTRAP:
 - [New repository bootstrap](https://github.com/agent-teams-ai/.github/blob/main/docs/repository-admission.md#new-repository-bootstrap)
 - [Backend stack](https://github.com/agent-teams-ai/.github/blob/main/docs/backend-stack.md)
 - [Engineering Foundation adoption](https://github.com/agent-teams-ai/engineering-foundation/blob/main/docs/development/consumer-adoption.md)
+- [Proposed Universal SDK engineering standard (central PR #555)](https://github.com/agent-teams-ai/.github/pull/555)
+  and this repository's [Service profile adoption record](BOOTSTRAP.md#universal-sdk-service-profile)
 - [Commit and PR authorship](https://github.com/agent-teams-ai/.github/blob/main/GOVERNANCE.md#commit-and-pull-request-authorship)
 
 The [single FMS profile](architecture/foundation/feature-modules.json) maps actual
@@ -44,6 +46,9 @@ continuity or recovery authority merely through a claim label.
 Use the public Foundation recipe for eligible real library boundaries. Preserve
 the reviewed plans and applied receipts; subsequent ordinary source changes do
 not rewrite that history. Create no empty SDK, adapter or module to imply adoption.
+For Identity's Service SDK, reuse Foundation's public `sdk-generation` observer
+from the development-only package; Identity remains the owner of Buf, its exact
+native generators, normalization and protocol semantics.
 
 ## Native tooling and checks
 
@@ -64,9 +69,12 @@ The required routes are:
 | `pnpm lint:typed`                 | Actual literal source, test and tool roots; protected semantic and maintainability rules                      |
 | `pnpm architecture:check`         | Actual FMS/CMS source graph and published conformance fixtures                                                |
 | `pnpm check:static`               | Stack, registry/development-only, topology, architecture, coverage and configured Foundation capabilities     |
-| `pnpm format:check`               | Complete physical formatting census and read-only native authorities after a real build                       |
+| `pnpm format:check`               | Pinned Stack formatter checks for its owned source files                                                      |
+| `pnpm foundation:format:check`    | Complete physical formatting census and read-only native authorities after a real build                       |
 | `pnpm format:qualify`             | Positive and independent rejecting controls for the native format authority and build input custody           |
 | `pnpm contracts:check`            | Buf validation, isolated deterministic regeneration and native Go wire vectors                                |
+| `pnpm sdk:check`                  | Shared Foundation generated-output comparison plus Identity's native contract and semantic checks             |
+| `pnpm sdk:generate`               | Explicit Identity-owned Buf/TypeScript/Go regeneration; never part of check mode                              |
 | `pnpm specifications:mutation`    | Actual bounded account invariant properties and targeted production mutations                                 |
 | `pnpm test`                       | Mandatory named Node tests, including real PostgreSQL and TCP transport                                       |
 | `pnpm test:native-authentication` | Real pinned Keycloak and production Identity service with fresh disposable PostgreSQL databases               |

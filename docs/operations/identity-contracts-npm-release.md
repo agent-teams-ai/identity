@@ -202,16 +202,14 @@ owners; already-bound owners require the central path to be restored.
 
 ## Completion record
 
-| Gate | Recorded evidence |
-| --- | --- |
-| Package preparation | Merged [#23](https://github.com/agent-teams-ai/identity/pull/23), main `6727046d621e409317a2a488fbe29d32684840a3` |
-| Unsupported `0.0.0` | Original accepted publication [47432000095](https://github.com/agent-teams-ai/identity/actions/runs/47432000095); exact registry integrity and deprecation verified |
-| Bootstrap reconciliation | [47447016552](https://github.com/agent-teams-ai/identity/actions/runs/47447016552) failed at an unchanged deprecation PUT with E422 before tag or signature checks; retain exact-revision verification runs and artifacts separately |
-| Supported `latest` | `0.1.0`; `bootstrap` remains `0.0.0` |
-| Temporary credential cleanup | GitHub environment secret absent and npm token deletion verified, `2026-12-04T23:44:15Z` |
-| npm Trusted Publisher | Status Valid after the supported OIDC publication; standalone tag permission disabled |
-| First supported release | `0.1.0`, source `32fdc1b768f8245f8e38a3e8544671868d205027`, [47446146373](https://github.com/agent-teams-ai/identity/actions/runs/47446146373); original and registry archives, signatures, provenance and SBOM verified |
-| Optional manual tag repair | Unused and unconfigured |
-| Review Router R6 registry pin | Separate consumer adoption |
-| Staging rollout and E2E | Not run |
-| Production | Explicitly out of scope |
+- **Package preparation:** Merged [#23](https://github.com/agent-teams-ai/identity/pull/23), main commit `6727046d621e409317a2a488fbe29d32684840a3`
+- **Unsupported `0.0.0`:** Original accepted publication [47432000095](https://github.com/agent-teams-ai/identity/actions/runs/47432000095); exact registry integrity and deprecation verified
+- **Bootstrap reconciliation:** [47447016552](https://github.com/agent-teams-ai/identity/actions/runs/47447016552) failed at an unchanged deprecation PUT with E422 before tag or signature checks; exact-revision verification runs and artifacts are retained separately
+- **Supported `latest`:** `0.1.0`; `bootstrap` remains `0.0.0`
+- **Temporary credential cleanup:** GitHub environment secret absent and npm token deletion verified, `2026-12-04T23:44:15Z`
+- **npm Trusted Publisher:** Status Valid after the supported OIDC publication; standalone tag permission disabled
+- **First supported release:** `0.1.0`, source `32fdc1b768f8245f8e38a3e8544671868d205027`, [47446146373](https://github.com/agent-teams-ai/identity/actions/runs/47446146373); original and registry archives, signatures, provenance and SBOM verified
+- **Optional manual tag repair:** Unused and unconfigured
+- **Review Router R6 registry pin:** Separate consumer adoption
+- **Staging rollout and E2E:** Not run
+- **Production:** Explicitly out of scope
