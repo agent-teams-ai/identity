@@ -201,6 +201,7 @@ jobs:
     timeout-minutes: 40
     env:
       GOFLAGS: -count=1
+      GOMAXPROCS: "2"
       GOTOOLCHAIN: local
     steps:
       - name: Check out the same pinned consumer

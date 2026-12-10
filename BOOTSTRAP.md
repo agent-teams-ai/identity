@@ -15,12 +15,35 @@ bootstrap pass.
 
 ## Current implementation record
 
-The implementation adopts Foundation 4.0.2, Stack 0.3.1, FMS 0.4.3 and the
-Get Modular packages recorded in the native workspace catalog. Node 26.11.1
-and pnpm 11.20.0 are the exact consumer runtime pins. The published Foundation
-engine requires pnpm below 12; a different product's package-manager pin does
-not override this installed package contract. Stack remains the sole owner of
-TypeScript 7.0.2, Oxlint 1.83.0, its typed companion and Oxfmt 0.74.0.
+Identity selects Foundation 4.2.2, FMS 0.4.3, the Get Modular packages in
+the native workspace catalog, published
+[Stack 0.5.0](https://registry.npmjs.org/stack-toolchain/0.5.0) and ESLint
+10.16.0. The [release source](https://github.com/agent-teams-ai/engineering-foundation/blob/bac7c27527dca1d88d57f2301734fee11145c17a/packages/stack-toolchain/README.md)
+declares that exact optional ESLint host peer; the
+[protected publication](https://github.com/agent-teams-ai/engineering-foundation/actions/runs/47583555348)
+completed successfully.
+
+On 2026-12-06, the pinned pnpm regenerated the lockfile successfully, changing
+only that file. An offline frozen-lockfile consistency check then passed
+without changing any source. Independent review verified all four workspace
+importers, all 21 declared catalog entries, the new registry integrity records
+and unchanged runtime dependency closures. The tooling graph now resolves
+minimatch 11.0.10 and cross-spawn 7.1.2, with Stack's exact ESLint peer satisfied.
+These observations do not replace a real frozen installation or native checks
+on the updated commit.
+
+The matching central adapter is prepared in
+[#566](https://github.com/agent-teams-ai/.github/pull/566). Its Source V24
+transition and the resulting qualified central admission revision remain
+pending. The local admission caller retains the previous qualified revision
+until that transition completes; the new consumer graph is not yet admitted.
+Published package evidence does not replace these consumer gates.
+
+Node 26.11.1 and pnpm 11.20.0 remain the exact consumer runtime pins. The
+published Foundation engine requires pnpm below 12; a different product's
+package-manager pin does not override this installed package contract. Stack
+remains the sole owner of TypeScript 7.0.2, Oxlint 1.83.0, its typed companion
+and Oxfmt 0.74.0.
 
 The two private library boundaries were created with the actual published
 Foundation recipe, reviewed plans and successful applied receipts:
@@ -68,13 +91,33 @@ On 2026-11-28, [central #447](https://github.com/agent-teams-ai/.github/pull/447
 was accepted as
 [57e3f5b](https://github.com/agent-teams-ai/.github/commit/57e3f5b91a9a0699b50d3553009b13112e0b1823).
 Its bounded configuration adapter recognizes the selected Foundation 4.0.2,
-FMS 0.4.3 and Stack 0.3.1 graph. The inputless local admission caller now pins
-that exact accepted revision. The accepted main's
+FMS 0.4.3 and Stack 0.3.1 graph. At that checkpoint, the inputless local admission
+caller pinned that exact accepted revision. The accepted main's
 [Node 26 check](https://github.com/agent-teams-ai/.github/actions/runs/46194713347)
 and [Node 24 compatibility check](https://github.com/agent-teams-ai/.github/actions/runs/46194713415)
 passed. Identity's same-head hosted admission and required-check enforcement
 remain separate evidence; configuration recognition does not qualify production
 rollout or managed Docs enrollment.
+
+### Shared SDK adoption: central admission status (2026-12-05)
+
+Identity pins Engineering Foundation 4.2.2 and calls its public
+`sdk-generation` observer from the native contract check. Central
+[#559](https://github.com/agent-teams-ai/.github/pull/559) admitted the exact
+Foundation 4.2.2 / FMS 0.4.3 / Stack 0.3.1 development tuple through the
+qualified Source V23 transition, retaining rejection of partial and mixed graphs.
+The inputless `Repository admission` caller pins
+[`d0a65c6c702e1783dd5ab606371b6ce3797f850b`](https://github.com/agent-teams-ai/.github/commit/d0a65c6c702e1783dd5ab606371b6ce3797f850b),
+the qualified central revision containing that adapter and the SDK standard
+published by [#555](https://github.com/agent-teams-ai/.github/pull/555).
+
+The [accepted organization standard](https://github.com/agent-teams-ai/.github/blob/d0a65c6c702e1783dd5ab606371b6ce3797f850b/docs/universal-sdk-standard.md)
+and [delivered Foundation authoring guide](https://github.com/agent-teams-ai/engineering-foundation/blob/16832670cbbb501342bc90971961a38aaa78d00c/docs/reference/universal-sdk.md)
+provide the shared route. Identity's local Service profile retains native
+contract ownership, full source coverage and installed-artifact qualification.
+Configuration admission and shared output observation do not replace native
+semantics, consumer behavior or production-rollout evidence. Foundation remains
+a development dependency and is absent from the contracts runtime closure.
 
 The earlier implementation checkpoint checked central
 [89b5d7c](https://github.com/agent-teams-ai/.github/commit/89b5d7c512d9c4b5ae63709857a0d71cb2e6d178)
@@ -366,3 +409,39 @@ The central static result `configured_not_qualified` alone is insufficient.
 
 Tracked proposals and policy changes may inform sequencing. Only qualified public contracts and
 explicit consumer adoption become actual dependencies.
+
+## Universal SDK Service profile
+
+Identity implements the **S — service SDK** profile in the accepted
+[organization Universal SDK standard](https://github.com/agent-teams-ai/.github/blob/d0a65c6c702e1783dd5ab606371b6ce3797f850b/docs/universal-sdk-standard.md).
+This adoption record is the local owner decision and evidence map; it does not
+make Engineering Foundation a production dependency.
+
+- **Contract owner:** Identity owns `identity.proto`, versioning, compatibility,
+  authentication semantics, domain/application mapping and the TS/Go public
+  contract package.
+- **Native generation owner:** Identity retains Buf 1.75.0,
+  `protoc-gen-es` 2.17.0, `protoc-gen-go` 1.36.12 and
+  `protoc-gen-connect-go` 1.21.1. Its exact TypeScript normalization remains
+  reviewed and fail-closed in `tools/contract-generation.ts`.
+- **Shared development mechanism:** `@agent-teams/engineering-foundation`
+  is pinned exactly at 4.2.2 as a root development dependency. The read-only
+  `contracts:check` calls its public
+  `@agent-teams/engineering-foundation/sdk-generation` API to compare the
+  complete committed TS/Go output roots with independently regenerated output.
+  Foundation does not run generators, own the schema, or enter the published
+  `@agent-teams/identity-contracts` dependency closure.
+- **Native semantics remain local:** Buf lint/build, exact generator identity,
+  six Go wire/absence/unknown-value vectors, TypeScript strict compilation,
+  and actual Keycloak/PostgreSQL/Connect/Chromium consumer qualification remain
+  required. Shared output drift and Protobuf compatibility are separate claims.
+- **Existing commands:** `contracts:generate` is the explicit native
+  generation operation; `contracts:check` is the read-only SDK generation
+  and native semantic check. No second SDK task runner or empty wrapper is
+  introduced.
+
+Required validation is the existing `pnpm check` route plus
+`pnpm test:native-gettok` in the separate hosted provider/consumer job. The
+packed `@agent-teams/identity-contracts` remains an independent public
+artifact and must not import Engineering Foundation. Source adoption, installed
+consumer behavior, and production rollout remain separate evidence states.
