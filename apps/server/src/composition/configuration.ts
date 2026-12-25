@@ -90,11 +90,17 @@ function client(value: unknown): Client {
   ) {
     throw new TypeError("Unsupported human admission policy");
   }
+  const maximumAge =
+    "maximumAuthenticationAgeSeconds" in value ? value.maximumAuthenticationAgeSeconds : undefined;
+  if (maximumAge !== undefined && typeof maximumAge !== "number") {
+    throw new TypeError("Invalid maximum authentication age");
+  }
   return {
     ...base,
     kind: "human",
     providerControlPolicyId: clientString(value.providerControlPolicyId),
     policyVersion: "1",
+    ...(maximumAge === undefined ? {} : { maximumAuthenticationAgeSeconds: maximumAge }),
   };
 }
 

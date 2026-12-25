@@ -142,8 +142,9 @@ The first qualified profile is `PROVIDER_SESSION_CONTROL_V1` with
 provider session only. It grants no product role, team permission or
 independent organizational continuity. Its deadline is capped by the actual
 human access-token expiry (300-second TEST maximum), regardless of workload
-status calls. The 8-hour provider-control age limit is an additional ceiling,
-not a replacement for that token expiry.
+status calls. The provider-control age limit is an additional ceiling, not a
+replacement for that token expiry. It is 8 hours unless the human client sets
+`maximumAuthenticationAgeSeconds` (up to 400 days) in its own configuration.
 
 Until upstream refresh/native session liveness is separately qualified,
 renewal requires a newly authenticated human `ResolveSelf` admission and
