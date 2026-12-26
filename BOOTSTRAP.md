@@ -49,7 +49,14 @@ lint preset, Stack strict-preset inheritance and the resulting strict quality
 program. Review of the accepted adapter confirms that all four derive from the
 previous adapter's missing Stack 0.5.0 recognition. The consumer keeps the actual
 strict compiler and typed lint settings; no legacy fields or weaker rules are
-introduced. The native lock remains SHA-256
+introduced.
+
+The full `pnpm check` route and the existing implementation profile each run
+`foundation:check` once through `check:static`, followed by `contracts:check`
+for the shared SDK comparator and native TS/Go checks. Standalone `sdk:check`
+combines those same Foundation and contract checks. This preserves both
+standalone guarantees without repeating Foundation validation in a full run.
+The native lock remains SHA-256
 `10ce8ac759df1cbf7df831ed4b1caf6a8f6eaaa6dfd6c78b7c79b78b7060a5b4`.
 
 The current main changes through [#38](https://github.com/agent-teams-ai/identity/pull/38)
