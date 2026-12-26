@@ -59,7 +59,7 @@ export function createAccountEntry(options: AccountGroupOptions) {
   }
   return implement<AccountCapabilities>()(
     accountDeclaration,
-    scoped("identity/account-events", async (_dependencies, context) => {
+    async (_dependencies, context) => {
       const recipients: RecipientDelivery[] = [];
       for (const recipient of options.delivery ?? []) {
         const publisher = await context.resources.setup({
@@ -75,7 +75,8 @@ export function createAccountEntry(options: AccountGroupOptions) {
         });
       }
       return accountParts(options, recipients);
-    }),
+    },
+    scoped,
   );
 }
 

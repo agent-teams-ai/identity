@@ -1,0 +1,49 @@
+{
+  "kind": "cms-pin-comparison",
+  "review": "pending",
+  "repository": "agent-teams-ai/get-modular",
+  "path": "docs/architecture/common-assembly.md",
+  "anchor": "consumer-module-standard",
+  "from": {
+    "commit": "a5f41853200aed26d692e89d768185013d629a12",
+    "gitBlob": "12ccc2fa8a6f267d1008bc6fec64a055923d7f78",
+    "sha256": "ef5044eef1da7a01f3ca40323cd17d9f2597fc22b5abb905c7c77e5318b408d7",
+    "expectedSha256": "ef5044eef1da7a01f3ca40323cd17d9f2597fc22b5abb905c7c77e5318b408d7",
+    "sectionSha256": "6226224578e0f1c12932f7ee38fc005a5be9d7b8a8b55d07842dd1cc30bd4235"
+  },
+  "to": {
+    "commit": "053f0577e363ffce7dfd0375d5aefe8824ab6ec5",
+    "gitBlob": "8a0c128400f90a65dd7385b9e6153042414bb418",
+    "sha256": "10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c",
+    "expectedSha256": null,
+    "sectionSha256": "ec739208c3ef8770b200164c367b40057c42d5ea6a87d3910b958e6c6f508a34"
+  },
+  "documentChanged": true,
+  "sectionChanged": true,
+  "files": {
+    "from-document.txt": {
+      "sha256": "ef5044eef1da7a01f3ca40323cd17d9f2597fc22b5abb905c7c77e5318b408d7",
+      "bytes": 88220
+    },
+    "to-document.txt": {
+      "sha256": "10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c",
+      "bytes": 88894
+    },
+    "from-section.txt": {
+      "sha256": "6226224578e0f1c12932f7ee38fc005a5be9d7b8a8b55d07842dd1cc30bd4235",
+      "bytes": 66771
+    },
+    "to-section.txt": {
+      "sha256": "ec739208c3ef8770b200164c367b40057c42d5ea6a87d3910b958e6c6f508a34",
+      "bytes": 66888
+    },
+    "document.diff": {
+      "sha256": "4a65b0f873f37de3c4b5073c7e76816494bc9c9423734a6f6344cac74e27aede",
+      "bytes": 3597
+    },
+    "section.diff": {
+      "sha256": "e24e82a37005df69a0a770d803212049cda167b17fbbff6487bcc140625dc23a",
+      "bytes": 1785
+    }
+  }
+}

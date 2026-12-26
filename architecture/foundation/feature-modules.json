@@ -144,9 +144,12 @@
   ],
   "consumerModuleStandard": {
     "repository": "agent-teams-ai/get-modular",
-    "commit": "a5f41853200aed26d692e89d768185013d629a12",
+    "commit": "053f0577e363ffce7dfd0375d5aefe8824ab6ec5",
     "path": "docs/architecture/common-assembly.md",
-    "digest": "sha256:ef5044eef1da7a01f3ca40323cd17d9f2597fc22b5abb905c7c77e5318b408d7",
-    "gate": "pnpm architecture:check"
+    "digest": "sha256:10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c",
+    "gate": "pnpm architecture:check",
+    "anchor": "consumer-module-standard",
+    "evidenceRoot": "architecture/get-modular/cms-review-20261226",
+    "reviewPath": "docs/architecture/get-modular-resource-preflight-readiness.md"
   }
 }

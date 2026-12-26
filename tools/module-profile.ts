@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { STANDARD } from "@agent-teams/feature-module-standard";
 import type { LayerRole, SurfaceMap } from "@agent-teams/feature-module-standard/node";
+import { verifyCmsPin } from "./cms-pin.ts";
 
 function record(value: unknown): Record<string, unknown> {
   assert.ok(typeof value === "object" && value !== null && !Array.isArray(value));
@@ -77,5 +78,13 @@ export async function readModuleProfile() {
   assert.equal(standard.id, STANDARD.id);
   assert.equal(standard.version, STANDARD.version);
   assert.equal(standard.digest, STANDARD.digest);
+  const cms = record(profile.consumerModuleStandard);
+  const evidence = text(cms.evidenceRoot);
+  assert.match(evidence, /^architecture\/get-modular\/[a-z0-9-]+$/u);
+  verifyCmsPin(
+    cms,
+    await readFile(evidence + "/to-document.txt"),
+    JSON.parse(await readFile(evidence + "/comparison.json", "utf8")),
+  );
   return array(profile.modules).map(module);
 }

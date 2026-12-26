@@ -317,9 +317,11 @@ boundaries:
         - jose
         - uuid
         - "@get-modular/conformance"
+        - "@get-modular/resources"
       builtins:
         - node:assert/strict
         - node:test
+        - node:child_process
         - node:crypto
         - node:diagnostics_channel
         - node:timers/promises
@@ -361,6 +363,8 @@ boundaries:
         - identity.api
         - contracts.api
       packages:
+        - "@get-modular/assembly"
+        - "@get-modular/resources"
         - "@connectrpc/connect"
         - "@connectrpc/connect-node"
         - "@bufbuild/protobuf"

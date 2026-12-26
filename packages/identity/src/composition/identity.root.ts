@@ -8,9 +8,10 @@ import { identityEntry } from "./identity.module.js";
 export async function createIdentity(
   options: AccountGroupOptions,
   signal: AbortSignal,
-  scope?: Resources,
+  scope: Resources,
 ) {
-  if ((options.delivery?.length ?? 0) > 0 && scope === undefined) {
+  const runScope: unknown = scope; // Keep the runtime admission check for JavaScript callers.
+  if ((options.delivery?.length ?? 0) > 0 && runScope === undefined) {
     throw new TypeError("Lifecycle delivery requires its owning resource scope");
   }
   const result = await assemblyFor<IdentityCapabilities>().prepare({
@@ -21,9 +22,13 @@ export async function createIdentity(
   if (result.status !== "prepared") {
     throw new Error(`Identity composition rejected: ${result.error.code}`, { cause: result });
   }
-  const outcome = await result.prepared.run({ signal, ...(scope === undefined ? {} : { scope }) });
+  const outcome = await result.prepared.run({ signal, scope });
   if (outcome.status !== "succeeded") {
-    throw new Error(`Identity composition did not start: ${outcome.status}`, { cause: outcome });
+    const detail =
+      outcome.status === "failed"
+        ? `${outcome.code} (${outcome.implementationId ?? "run"})`
+        : outcome.status;
+    throw new Error(`Identity composition did not start: ${detail}`, { cause: outcome });
   }
   return outcome.roots.identity;
 }
