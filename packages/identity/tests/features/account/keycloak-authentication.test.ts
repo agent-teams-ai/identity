@@ -27,6 +27,8 @@ const serveKeys = async (context: TestContext, body: string): Promise<string> =>
   return `http://127.0.0.1:${address.port}/realms/fixture`;
 };
 
+const LONG_LIVED_AGE_SECONDS = 30 * 24 * 60 * 60;
+
 const signingFixture = async (context: TestContext) => {
   const { privateKey, publicKey } = await generateKeyPair("RS256");
   const publicJwk = await exportJWK(publicKey);
@@ -48,6 +50,14 @@ const signingFixture = async (context: TestContext) => {
         consumerId: "gettok",
         providerControlPolicyId: "gettok-ordinary-login",
         policyVersion: "1",
+      },
+      {
+        kind: "human",
+        clientId: "long-lived-bff",
+        consumerId: "long-lived",
+        providerControlPolicyId: "long-lived-ordinary-login",
+        policyVersion: "1",
+        maximumAuthenticationAgeSeconds: LONG_LIVED_AGE_SECONDS,
       },
       { kind: "workload", clientId: "gettok-workload", consumerId: "gettok" },
       { kind: "terminal-workload", clientId: "gettok-terminal", consumerId: "gettok" },
@@ -97,6 +107,26 @@ await test("Keycloak token boundary rejects wrong authority kind scope and age",
         (error: unknown) =>
           error instanceof AuthenticationFailure && error.reason === "UNAUTHENTICATED",
       );
+    });
+  }
+});
+
+await test("Keycloak authentication age is extended only for the client that configures it", async (context) => {
+  const { adapter, sign, nowMs, seconds } = await signingFixture(context);
+  const signal = new AbortController().signal;
+  const azp = "long-lived-bff";
+  const nineHours = seconds - 9 * 60 * 60;
+  const actor = await adapter.authenticate(await sign({ azp, auth_time: nineHours }), signal);
+  assert.ok(actor.kind === "human");
+  assert.equal(actor.signedInAtMs, nineHours * 1_000);
+  // The longer sign-in age never lengthens one proof beyond its access token.
+  assert.equal(actor.proof.validUntilMs, nowMs + 300_000);
+  for (const token of [
+    { azp, auth_time: seconds - LONG_LIVED_AGE_SECONDS },
+    { auth_time: nineHours },
+  ]) {
+    await assert.rejects(adapter.authenticate(await sign(token), signal), {
+      reason: "UNAUTHENTICATED",
     });
   }
 });

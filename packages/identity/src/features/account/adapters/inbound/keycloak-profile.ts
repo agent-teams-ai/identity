@@ -12,6 +12,8 @@ export type AdmittedKeycloakClient =
       readonly consumerId: string;
       readonly providerControlPolicyId: string;
       readonly policyVersion: string;
+      /** Longest accepted age of the interactive sign-in; eight hours when absent. */
+      readonly maximumAuthenticationAgeSeconds?: number;
     }
   | {
       readonly kind: "workload" | "terminal-workload";
@@ -29,7 +31,9 @@ export interface KeycloakAuthenticationConfig {
 
 export const CLOCK_UNCERTAINTY_SECONDS = 5;
 export const ACCESS_TOKEN_LIFETIME_SECONDS = 300;
-const PROVIDER_CONTROL_MAX_AGE_MS = 8 * 60 * 60 * 1_000;
+const DEFAULT_AUTHENTICATION_AGE_SECONDS = 8 * 60 * 60;
+// A client that keeps offline sessions may extend its own limit up to 400 days.
+const MAXIMUM_AUTHENTICATION_AGE_SECONDS = 400 * 24 * 60 * 60;
 
 const containsDisallowedAscii = (value: string): boolean => {
   for (let index = 0; index < value.length; index += 1) {
@@ -81,6 +85,21 @@ const requireClientKind = (value: unknown): void => {
   }
 };
 
+const requireHumanPolicy = (client: Extract<AdmittedKeycloakClient, { kind: "human" }>): void => {
+  requiredString(client.providerControlPolicyId);
+  if (!/^[1-9][0-9]{0,8}$/u.test(client.policyVersion)) {
+    throw new TypeError("Invalid admission policy version");
+  }
+  const maximumAge = client.maximumAuthenticationAgeSeconds ?? DEFAULT_AUTHENTICATION_AGE_SECONDS;
+  if (
+    !Number.isSafeInteger(maximumAge) ||
+    maximumAge <= 0 ||
+    maximumAge > MAXIMUM_AUTHENTICATION_AGE_SECONDS
+  ) {
+    throw new TypeError("Invalid maximum authentication age");
+  }
+};
+
 export const admittedClients = (
   configuration: KeycloakAuthenticationConfig,
 ): ReadonlyMap<string, AdmittedKeycloakClient> => {
@@ -113,10 +132,7 @@ export const admittedClients = (
       throw new TypeError("Duplicate admitted client");
     }
     if (client.kind === "human") {
-      requiredString(client.providerControlPolicyId);
-      if (!/^[1-9][0-9]{0,8}$/u.test(client.policyVersion)) {
-        throw new TypeError("Invalid admission policy version");
-      }
+      requireHumanPolicy(client);
     }
     clients.set(client.clientId, Object.freeze({ ...client }));
   }
@@ -152,10 +168,12 @@ const humanActor = (
 ): VerifiedHuman => {
   requireScope(payload, "identity.resolve:self");
   const signedInAtMs = numericDateMs(payload.auth_time);
+  const maximumAgeMs =
+    (client.maximumAuthenticationAgeSeconds ?? DEFAULT_AUTHENTICATION_AGE_SECONDS) * 1_000;
   if (
     signedInAtMs > dates.issuedAtMs + CLOCK_UNCERTAINTY_SECONDS * 1_000 ||
     signedInAtMs > observedAtMs + CLOCK_UNCERTAINTY_SECONDS * 1_000 ||
-    observedAtMs - signedInAtMs >= PROVIDER_CONTROL_MAX_AGE_MS
+    observedAtMs - signedInAtMs >= maximumAgeMs
   ) {
     throw new AuthenticationFailure("UNAUTHENTICATED");
   }
@@ -175,7 +193,7 @@ const humanActor = (
       authenticatedAtMs: signedInAtMs,
       validUntilMs: Math.min(
         dates.expiresAtMs,
-        signedInAtMs + PROVIDER_CONTROL_MAX_AGE_MS,
+        signedInAtMs + maximumAgeMs,
         observedAtMs + ACCESS_TOKEN_LIFETIME_SECONDS * 1_000,
       ),
       policyVersion: client.policyVersion,

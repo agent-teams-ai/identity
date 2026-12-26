@@ -122,6 +122,12 @@ scopes keep `identity.resolve:self` when the BFF explicitly requests
 `openid email profile`. The synthetic user's verified contact email is
 provided for GetTok's registration policy; it is not an account-linking key.
 
+A human client accepts an interactive sign-in for eight hours. A client that
+keeps Keycloak offline sessions may set `maximumAuthenticationAgeSeconds` (up to
+400 days) in its own `IDENTITY_CLIENTS_JSON` entry; other clients keep the
+default. The setting never lengthens a single proof, which still ends with its
+access token after at most 300 seconds. A disabled user cannot refresh.
+
 `sid` is the provider session, not a local product session. This initial
 ordinary profile remains bounded by the original access-token expiry, at
 most 300 seconds. Machine status does not extend that deadline or prove
