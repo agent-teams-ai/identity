@@ -12,7 +12,7 @@ maintainedRoots:
   - deploy
 rootFiles: format-or-reject
 scripts:
-  format: format:check
+  format: foundation:format:check
   required:
     - check
     - check:fast

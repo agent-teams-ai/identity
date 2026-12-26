@@ -89,6 +89,58 @@ const transition = async (
 const denied = (error: unknown): boolean =>
   error instanceof ConnectError && error.code === Code.PermissionDenied;
 
+const tokenDateObservation = (token: string) => {
+  const absent = { iat: null, exp: null, lifetimeSeconds: null };
+  try {
+    if (token.length > 8_192) {
+      return absent;
+    }
+    const parts = token.split(".");
+    const encoded = parts[1];
+    if (parts.length !== 3 || encoded === undefined || !/^[A-Za-z0-9_-]+$/u.test(encoded)) {
+      return absent;
+    }
+    const payload: unknown = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+      return absent;
+    }
+    const issuedAt = "iat" in payload ? payload.iat : undefined;
+    const expiresAt = "exp" in payload ? payload.exp : undefined;
+    const iat = typeof issuedAt === "number" && Number.isSafeInteger(issuedAt) ? issuedAt : null;
+    const exp = typeof expiresAt === "number" && Number.isSafeInteger(expiresAt) ? expiresAt : null;
+    const lifetime = iat === null || exp === null ? null : exp - iat;
+    return {
+      iat,
+      exp,
+      lifetimeSeconds: lifetime !== null && Number.isSafeInteger(lifetime) ? lifetime : null,
+    };
+  } catch {
+    return absent;
+  }
+};
+
+const observeSecondConsumerFailure = (error: unknown, token: string): never => {
+  if (error instanceof ConnectError && error.code === Code.Unauthenticated) {
+    // These unverified dates are diagnostic observations, never authentication evidence.
+    const dates = tokenDateObservation(token);
+    try {
+      process.stderr.write(
+        `IDENTITY_NATIVE_AUTHENTICATION_FAILURE=${JSON.stringify({
+          stage: "second-consumer-before-attachment",
+          reason: "unexpected-unauthenticated",
+          code: Code.Unauthenticated,
+          iat: dates.iat,
+          exp: dates.exp,
+          lifetimeSeconds: dates.lifetimeSeconds,
+        })}\n`,
+      );
+    } catch {
+      // Diagnostic output must not replace the original Connect error.
+    }
+  }
+  throw error;
+};
+
 const exerciseSecondConsumer = async (
   client: Client<typeof IdentityService>,
   account: AccountReference,
@@ -99,7 +151,9 @@ const exerciseSecondConsumer = async (
   const machine = { headers: { authorization: `Bearer ${tokens.workload}` } };
   await assert.rejects(client.getAccountStatus({ account }, machine), denied);
   await assert.rejects(
-    client.getSelfStatus({}, human),
+    client.getSelfStatus({}, human).catch((error: unknown) => {
+      observeSecondConsumerFailure(error, tokens.human);
+    }),
     rejection(IdentityErrorReason.REATTACHMENT_REQUIRED),
   );
   const second = await client.resolveSelf(command, human);

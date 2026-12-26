@@ -28,6 +28,18 @@ a completed service rollout or claim that later recovery, independent-factor,
 durable delivery and operational phases have shipped. The Keycloak ordinary
 login profile cannot be used as independent continuity evidence.
 
+## Universal SDK
+
+Identity adopts the organization **S — Service SDK** profile. Identity owns
+the service contract and native Buf/TypeScript/Go generators; the shared,
+development-only Engineering Foundation API owns generated-output observation.
+Read the [organization standard](https://github.com/agent-teams-ai/.github/blob/d0a65c6c702e1783dd5ab606371b6ce3797f850b/docs/universal-sdk-standard.md),
+the [Foundation authoring guide](https://github.com/agent-teams-ai/engineering-foundation/blob/16832670cbbb501342bc90971961a38aaa78d00c/docs/reference/universal-sdk.md)
+and the [Identity adoption record](BOOTSTRAP.md#universal-sdk-service-profile).
+Run `pnpm sdk:check` for shared and native checks, and `pnpm sdk:generate`
+only for explicit generation. The published Identity contracts package has no
+Foundation runtime dependency.
+
 ## Architecture and implementation
 
 - [Architecture and phased implementation plan](docs/plans/identity-service-implementation-plan.md)
@@ -36,6 +48,7 @@ login profile cannot be used as independent continuity evidence.
 - [Module adoption and native contract ownership](docs/architecture/module-adoption.md)
 - [Single FMS/CMS source profile](architecture/foundation/feature-modules.json)
 - [Versioned public contract](packages/contracts/README.md)
+- [Universal SDK Service profile adoption](BOOTSTRAP.md#universal-sdk-service-profile)
 - [Source audit: module contracts and Discord HTTP boundary](docs/research/modules-and-http-source-audit-2026-11-26.md)
 - [Plan source refresh](docs/research/modules-source-freshness-2026-11-26.md)
 - [Plan review record and its limits](docs/reviews/identity-plan-review-2026-11-26.md)

@@ -29,7 +29,10 @@
       "apps",
       "tools",
       "scripts",
-      "deploy"
+      "deploy",
+      "!LICENSE.md",
+      "!packages/contracts/LICENSE",
+      "!architecture/scaffolding/**"
     ]
   }
 }
