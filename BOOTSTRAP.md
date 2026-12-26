@@ -32,12 +32,31 @@ minimatch 11.0.10 and cross-spawn 7.1.2, with Stack's exact ESLint peer satisfie
 These observations do not replace a real frozen installation or native checks
 on the updated commit.
 
-The matching central adapter is prepared in
-[#566](https://github.com/agent-teams-ai/.github/pull/566). Its Source V24
-transition and the resulting qualified central admission revision remain
-pending. The local admission caller retains the previous qualified revision
-until that transition completes; the new consumer graph is not yet admitted.
-Published package evidence does not replace these consumer gates.
+The matching central adapter was accepted in
+[#566](https://github.com/agent-teams-ai/.github/pull/566), at immutable revision
+[`86e96ac9be4f02a72bc6d0008e80aca8713f5710`](https://github.com/agent-teams-ai/.github/commit/86e96ac9be4f02a72bc6d0008e80aca8713f5710).
+Its actual-main [CI](https://github.com/agent-teams-ai/.github/actions/runs/47658974194)
+and [Node 24 compatibility](https://github.com/agent-teams-ai/.github/actions/runs/47658974270)
+checks passed. On 2026-12-26 the inputless admission caller explicitly adopts
+that revision; it does not follow the moving central main or the Renovate pilot.
+Fresh Identity admission, native SDK, GetTok and candidate qualification on the
+resulting source remain required before merge. Published package evidence does
+not replace these consumer gates.
+
+The earlier admission run [47652536495](https://github.com/agent-teams-ai/identity/actions/runs/47652536495)
+reported four configuration refusals: the coverage v5 dependency tuple, the typed
+lint preset, Stack strict-preset inheritance and the resulting strict quality
+program. Review of the accepted adapter confirms that all four derive from the
+previous adapter's missing Stack 0.5.0 recognition. The consumer keeps the actual
+strict compiler and typed lint settings; no legacy fields or weaker rules are
+introduced. The native lock remains SHA-256
+`10ce8ac759df1cbf7df831ed4b1caf6a8f6eaaa6dfd6c78b7c79b78b7060a5b4`.
+
+The current main changes through [#38](https://github.com/agent-teams-ai/identity/pull/38)
+are integrated without rewriting their history. The second consumer's human
+self-status assertion remains `FailedPrecondition / REATTACHMENT_REQUIRED`;
+`UNAUTHENTICATED` is still an unexpected failure. No session lifetime, login
+policy or diagnostic data scope changes accompany this admission upgrade.
 
 Node 26.11.1 and pnpm 11.20.0 remain the exact consumer runtime pins. The
 published Foundation engine requires pnpm below 12; a different product's
@@ -99,7 +118,7 @@ passed. Identity's same-head hosted admission and required-check enforcement
 remain separate evidence; configuration recognition does not qualify production
 rollout or managed Docs enrollment.
 
-### Shared SDK adoption: central admission status (2026-12-05)
+### Historical shared SDK adoption: central admission status (2026-12-05)
 
 Identity pins Engineering Foundation 4.2.2 and calls its public
 `sdk-generation` observer from the native contract check. Central
