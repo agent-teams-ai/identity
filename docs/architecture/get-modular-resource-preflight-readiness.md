@@ -1,0 +1,132 @@
+# Get Modular resource preflight readiness
+
+This is an isolated preparation checkpoint from Identity main
+`9e180fff936440bd12915de2cba0fe4de1cfbfc7`. Production remains on Assembly/Core
+0.8.0, Resources 0.2.2 and development-only Conformance 0.5.2. Get Modular
+[#290](https://github.com/agent-teams-ai/get-modular/pull/290) is a separate
+candidate; no candidate package, deployment or production admission is selected
+by this change. The delivery guard in `createIdentity` stays until the successor
+is delivered and independently adopted here.
+
+## Reviewed standard pin
+
+The current profile reviews CMS commit
+`053f0577e363ffce7dfd0375d5aefe8824ab6ec5`, complete-document SHA-256
+`10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c`, against
+the original ADR-0001 pin `a5f41853200aed26d692e89d768185013d629a12`.
+ADR-0001 and its historical bytes are unchanged. The retained
+[comparison](../../architecture/get-modular/cms-review-20261226/comparison.json)
+was produced by the Get Modular comparison tool from exact Git objects; its
+generated `review: pending` marks tool output, not an automatic acceptance.
+This document records the human-readable applicability review.
+
+The complete-document delta contains four hunks. The dynamic lifecycle section
+now distinguishes public package release from G1 and product adoption. Identity
+does not select that package or a dynamic profile. The Assembly section adds a
+262144-provider-reference diagnostic allocation ceiling and bounded unresolved
+binding diagnostics. Identity's fixed Account/Identity and HTTP/server groups
+remain far below that ceiling; their selections, contracts, behavior and package
+pins do not change. No migration to Effect, Observation or LMU is claimed.
+
+`pnpm architecture:check` now authenticates the actual retained complete document
+and its comparison target against the current profile before checking layouts.
+Rejecting tests cover changed commit, hash, anchor, document bytes and absent
+comparison evidence. A comparison does not prove whole-consumer conformance.
+The original adoption's full lifetime, smoke/oracle and current-source acceptance
+obligations remain with Identity; this narrow checkpoint does not certify them.
+
+## Owning entries and diagnostic migration
+
+Both owning entries use the supported 0.8 form
+`implement(declaration, factory, scoped)`. This lets the declared adapter carry
+its scope requirement through grouped preparation in the proposed successor.
+The Host supplies its current `scope.resources` and construction `signal`.
+`createIdentity(options, signal, scope)` now requires `Resources` in TypeScript;
+the existing server caller already passes it. The runtime guard still refuses a
+JavaScript delivery caller without a scope before acquisition.
+Failed construction now includes its stable Assembly code and implementation ID
+in the outer error message, while retaining the original outcome as its cause;
+cancellation remains distinct. Raw provider causes are not added to that message.
+
+The module, implementation and capability IDs remain unchanged. The Account
+implementation stays `identity/account-postgres-keycloak`. Its old prewrapped
+scope label `identity/account-events` was not its implementation identity.
+Assembly now gives its module scope the existing implementation ID. With server
+root `identity-server` and recipient `gettok`, the affected cleanup debt array
+changes deliberately:
+
+```text
+before: ["identity-server", "identity/account-events", "jetstream-gettok"]
+after:  ["identity-server", "identity/account-postgres-keycloak", "jetstream-gettok"]
+```
+
+The HTTP label is already `identity/http-fastify-connect` and remains unchanged.
+No ID alias, compatibility shim, second graph node, storage migration or cleanup
+policy change is introduced. The no-delivery Account branch remains borrow-only;
+its PostgreSQL pool stays Host-owned. Publisher release still retries a failed
+callback and reports its own debt until it succeeds.
+
+The source audit found one in-repository debt reader: `apps/server/src/main.ts`
+emits `identity.cleanup-incomplete` with each raw `path` array and `state`. It has
+no label-specific filter. No in-repository suppression, alert rule or persisted
+path matcher for the old label was found. External operational configuration was
+not available and is not qualified by this source audit.
+
+**Operational marker before activation:** the deployment owner must update any
+external alert/suppression/path matcher to the new Account label and keep a
+dual-read query for historical logs containing either label. Preserve array
+segment boundaries; a slash inside an implementation ID is not a path separator.
+No runtime dual-write or alias is added. Keep activation pending until that
+external configuration review is recorded.
+
+## Mechanism, Effect and qualification boundary
+
+The shared owner is Get Modular's existing Assembly adapter and Resources scope
+mechanism. Identity only changes its outer wiring, standard evidence and tests;
+domain, application, persistence and publication policy stay in Identity. A
+consumer-local validator or lifecycle wrapper would duplicate the shared owner
+and would not have the successor's authenticated scope semantics.
+
+Effect is absent from this consumer's selected dependency graph. Native Effect
+construction has a different execution/error/finalization contract; adding it
+would not be a syntax migration and is outside this checkpoint. Static entry
+adaptation does not create a live-replacement claim. Identity's separate update
+and production-admission work retains its existing owner and pending evidence.
+
+The Account fixture runs the actual entry and real Assembly/Resources while
+replacing only the JetStream publisher with a typed TEST port. It never contacts
+NATS, Keycloak or PostgreSQL. It checks missing ownership, cancellation, closed
+scope refusal, the exact failed-cleanup path and retry, and borrowed-pool custody.
+Its native Node subprocess is needed only for the test runner's startup-only ESM
+mock flag; it is not another product process executor. The ordinary test runner
+and strict aggregate program include this fixture and its wrapper.
+
+Executed 0.8 checks, successor TEST-copy evidence and remaining gates are recorded
+below after execution. Full native database/provider qualification and external
+operational review remain separate; this preparation does not run production.
+
+## Executed checkpoint, 2026-12-26
+
+On Node 26.11.1 / pnpm 11.20.0 / Stack TypeScript 7.0.2, the registry 0.8
+checkpoint passed build, strict typecheck, typed lint, actual FMS/CMS graph,
+source coverage, Foundation's complete static check and format scope admission.
+The focused runner passed its four entries (including four Account child cases);
+the earlier unchanged TCP regression checkpoint passed all ten outer cases.
+The retained comparison files use the existing native-input hash authority;
+formatting must not rewrite their exact bytes.
+
+The isolated `identity-TEST-290` copy installed all four matched TEST archives
+from Get Modular `8dfb670b6a10d5960d14c21e752fa1a052287cda`. Build and strict
+positive/negative grouped-scope probes passed. Six runtime cases passed, including
+missing/foreign scope refusal as `assembly.run.invalid-context`, phase `context`,
+Account implementation ID, empty created journal and zero calls to an earlier
+pure sentinel. This cohort's archive version labels are not registry releases.
+The pending successor combining #290 and #299 needs its own exact versioned
+archive qualification; these observations must not be relabeled as that result.
+
+Full native `check` / `check:fast`, native provider qualification and actual format
+execution remain pending. This host has Go 1.27.2 rather than required 1.27.4,
+and no `protoc-gen-connect-go`; no fresh disposable `identity_test` database was
+provisioned for this task. No database/provider/production run, push or PR was
+performed. The external diagnostic-reader review remains the activation marker
+above. This checkpoint is preparation, not a complete consumer-admission claim.

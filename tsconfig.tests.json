@@ -14,6 +14,7 @@
     "apps/*/tests/**/*.ts",
     "tools/provision-keycloak-brokers.test.ts",
     "tools/keycloak-account-console-profile.test.ts",
+    "tools/cms-pin.test.ts",
     "tools/provision-keycloak-brokers.native.ts"
   ]
 }

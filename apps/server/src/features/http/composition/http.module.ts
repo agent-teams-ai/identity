@@ -7,13 +7,14 @@ import { httpDeclaration } from "./http.declaration.js";
 export function createHttpEntry(options: HttpHostOptions) {
   return implement<HttpCapabilities>()(
     httpDeclaration,
-    scoped("identity/http-fastify-connect", async (_dependencies, context) => {
+    async (_dependencies, context) => {
       const http = await context.resources.setup({
         name: "fastify-connect",
         setup: async () => createFastifyHost(options),
         cleanup: async (value) => value.close(),
       });
       return { instance: http, capabilities: { [HttpHostContract.id]: http } };
-    }),
+    },
+    scoped,
   );
 }

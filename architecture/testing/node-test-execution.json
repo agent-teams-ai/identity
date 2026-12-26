@@ -200,6 +200,28 @@
         "delivery readiness retains uncertainty through empty polls until an acknowledged delivery"
       ],
       "kind": "test"
+    },
+    {
+      "file": ".test-build/packages/identity/tests/features/account/composition.test.js",
+      "names": ["owning module adapters retain scope cancellation and cleanup diagnostics"],
+      "kind": "test"
+    },
+    {
+      "file": ".test-build/tools/cms-pin.test.js",
+      "names": ["the CMS gate accepts the reviewed complete document"],
+      "kind": "test"
+    },
+    {
+      "file": ".test-build/tools/cms-pin.test.js",
+      "names": ["the CMS gate rejects drifted pins and retained evidence"],
+      "kind": "test"
+    },
+    {
+      "file": ".test-build/apps/server/tests/features/http/resource-composition.test.js",
+      "names": [
+        "HTTP entry retains its existing cleanup path and closes the real listener on retry"
+      ],
+      "kind": "test"
     }
   ],
   "exceptions": []
