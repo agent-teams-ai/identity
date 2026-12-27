@@ -222,6 +222,13 @@
         "HTTP entry retains its existing cleanup path and closes the real listener on retry"
       ],
       "kind": "test"
+    },
+    {
+      "file": ".test-build/tools/get-modular-public-preflight.test.js",
+      "names": [
+        "public scope preflight rejects missing malformed whole foreign and closed owners before any factory"
+      ],
+      "kind": "test"
     }
   ],
   "exceptions": []

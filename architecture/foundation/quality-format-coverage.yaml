@@ -99,4 +99,11 @@ routes:
       - architecture/get-modular/cms-review-20261226/section.diff
       - architecture/get-modular/cms-review-20261226/to-document.txt
       - architecture/get-modular/cms-review-20261226/to-section.txt
+      - architecture/get-modular/cms-review-public-09-a891/comparison.json
+      - architecture/get-modular/cms-review-public-09-a891/document.diff
+      - architecture/get-modular/cms-review-public-09-a891/from-document.txt
+      - architecture/get-modular/cms-review-public-09-a891/from-section.txt
+      - architecture/get-modular/cms-review-public-09-a891/section.diff
+      - architecture/get-modular/cms-review-public-09-a891/to-document.txt
+      - architecture/get-modular/cms-review-public-09-a891/to-section.txt
     trees: []

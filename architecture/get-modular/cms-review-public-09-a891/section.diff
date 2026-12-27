@@ -1,0 +1,18 @@
+diff --git a/from-section.txt b/to-section.txt
+index 622255e5a7609ecdca6626364e2f8d3e16f6898e..6cfbbd4b492a84e778f91fd83aaa54a903840044 100644
+--- a/from-section.txt
++++ b/to-section.txt
+@@ -274,7 +274,12 @@ Host rules:
+   type, so review enforces the rule. Pass one scope per run: `run({ signal, scope: attempt.resources })`,
+   never the `Scope` itself. Never capture a scope when creating entries. Close the attempt only
+   after `run()` settles. Load exactly one copy of `@get-modular/resources` per
+-  Host.
++  Host. Under [ADR-0047](../decisions/0047-validate-declared-resource-scope-before-promise-construction.md),
++  selected resource-owning entries make the run scope required in its type.
++  After initial cancellation and borrowed-input admission, Assembly validates
++  that scope before invoking any selected factory. An invalid, foreign or
++  closing scope returns `assembly.run.invalid-context` with no created product.
++  Validation is not a lease: each acquisition still authenticates the scope.
+ - Pass construction cancellation to `run({ signal })`. `scoped()` stops a
+   module's setups when it aborts, until the factory settles.
+ - Keep singletons shared across attempts in the Host scope.
