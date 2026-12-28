@@ -1,9 +1,4 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { dirname, join, basename } from "node:path";
-import { tmpdir } from "node:os";
-import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { assemblyFor, declareModule, implement } from "@get-modular/assembly";
 import { createScope } from "@get-modular/resources";
@@ -11,27 +6,10 @@ import { Pool } from "pg";
 import {
   createAccountEntry,
   type AccountGroupOptions,
-} from "../packages/identity/src/features/account/composition/account.module.js";
-import type { AccountCapabilities } from "../packages/identity/src/features/account/composition/account.contracts.js";
+} from "../../../src/features/account/composition/account.module.js";
+import type { AccountCapabilities } from "../../../src/features/account/composition/account.contracts.js";
 
-await test("public scope preflight rejects missing malformed whole foreign and closed owners before any factory", async () => {
-  const ownEntry = createRequire(import.meta.url).resolve("@get-modular/resources");
-  const foreignDirectory = await mkdtemp(join(tmpdir(), "identity-public-resource-copy-"));
-  await cp(dirname(ownEntry), join(foreignDirectory, "dist"), { recursive: true });
-  await writeFile(join(foreignDirectory, "package.json"), '{"type":"module"}');
-  const foreignEntry = join(foreignDirectory, "dist", basename(ownEntry));
-  assert.notEqual(foreignEntry, ownEntry);
-  const foreignNamespace: unknown = await import(pathToFileURL(foreignEntry).href);
-  assert.ok(
-    typeof foreignNamespace === "object" &&
-      foreignNamespace !== null &&
-      "createScope" in foreignNamespace,
-  );
-  assert.equal(typeof foreignNamespace.createScope, "function");
-  // Exact installed source bytes and the known export authenticate this TEST loader boundary.
-  const foreignCreateScope = foreignNamespace.createScope as typeof createScope;
-  // Both copies contain the exact installed public runtime bytes, but own different custody.
-  assert.deepEqual(await readFile(foreignEntry), await readFile(ownEntry));
+await test("public scope preflight rejects missing malformed whole and closed owners before any factory", async () => {
   let calls = 0;
   const pool = new Pool({ host: "127.0.0.1", port: 1 });
   const options: AccountGroupOptions = {
@@ -79,7 +57,6 @@ await test("public scope preflight rejects missing malformed whole foreign and c
     roots: { sentinel, account },
   });
   assert.equal(result.status, "prepared");
-  const foreignScope = foreignCreateScope({ name: "TEST-foreign" });
   const cancelled = createScope({ name: "TEST-cancelled" });
   const closed = createScope({ name: "TEST-closed" });
   assert.equal((await closed.control.close()).complete, true);
@@ -88,7 +65,6 @@ await test("public scope preflight rejects missing malformed whole foreign and c
       { signal: new AbortController().signal },
       { signal: new AbortController().signal, scope: {} },
       { signal: new AbortController().signal, scope: cancelled },
-      { signal: new AbortController().signal, scope: foreignScope.resources },
       { signal: new AbortController().signal, scope: closed.resources },
     ]) {
       // Hostile JS input intentionally bypasses the static required-scope witness.
@@ -106,15 +82,13 @@ await test("public scope preflight rejects missing malformed whole foreign and c
     }
     const outcome = await result.prepared.run({
       signal: AbortSignal.abort("TEST"),
-      scope: foreignScope.resources,
+      scope: closed.resources,
     });
     assert.equal(outcome.status, "cancelled");
     assert.equal(calls, 0);
   } finally {
-    assert.equal((await foreignScope.control.close()).complete, true);
     assert.equal((await cancelled.control.close()).complete, true);
     assert.equal((await closed.control.close()).complete, true);
     await pool.end();
-    await rm(foreignDirectory, { recursive: true, force: true });
   }
 });

@@ -16,6 +16,7 @@ governedRoots:
   - apps/server/tests
   - tools
   - scripts
+  - tests/qualification
 boundaries:
   - id: identity.domain
     roots:
@@ -295,9 +296,75 @@ boundaries:
         - node:process
         - node:timers/promises
       runtimeReferences: []
+  - id: identity.public-resource-preflight-types
+    roots:
+      - packages/identity/tests/features/account/public-resource-preflight.types.ts
+    entrypoints: []
+    dependencyMode: development
+    allow:
+      boundaries:
+        - identity.api
+        - identity.feature-composition
+      packages:
+        - "@get-modular/assembly"
+        - "@get-modular/resources"
+      builtins: []
+      runtimeReferences: []
+  - id: identity.public-resource-preflight-test
+    roots:
+      - packages/identity/tests/features/account/public-resource-preflight.test.ts
+    entrypoints: []
+    dependencyMode: development
+    allow:
+      boundaries:
+        - identity.feature-composition
+      packages:
+        - "@get-modular/assembly"
+        - "@get-modular/resources"
+        - pg
+      builtins:
+        - node:assert/strict
+        - node:test
+      runtimeReferences: []
+  - id: identity.external-resource-qualification
+    roots:
+      - tests/qualification/get-modular-foreign-resources.test.ts
+    entrypoints: []
+    dependencyMode: development
+    allow:
+      boundaries:
+        - identity.api
+      packages:
+        - "@agent-teams/identity-core"
+        - "@get-modular/resources"
+        - pg
+      builtins:
+        - node:assert/strict
+        - node:fs/promises
+        - node:module
+        - node:os
+        - node:path
+        - node:test
+        - node:url
+      # This external fixture loads a byte-verified second physical Resources copy.
+      runtimeReferences:
+        - dynamic
   - id: identity.tests
     roots:
-      - packages/identity/tests
+      - packages/identity/tests/features/account/account-lifecycle.native.ts
+      - packages/identity/tests/features/account/admission-specification.ts
+      - packages/identity/tests/features/account/composition.fixture.ts
+      - packages/identity/tests/features/account/composition.test.ts
+      - packages/identity/tests/features/account/domain-admission.test.ts
+      - packages/identity/tests/features/account/keycloak-authentication.test.ts
+      - packages/identity/tests/features/account/keycloak-browser-fixture.ts
+      - packages/identity/tests/features/account/keycloak-credentials.native.ts
+      - packages/identity/tests/features/account/keycloak-profile.native.ts
+      - packages/identity/tests/features/account/keycloak-rotation.native.ts
+      - packages/identity/tests/features/account/postgres-account.test.ts
+      - packages/identity/tests/features/account/postgres-closure-api.tests.ts
+      - packages/identity/tests/features/account/postgres-outbox.tests.ts
+      - packages/identity/tests/features/account/postgres-recovery.native.ts
     entrypoints:
       - packages/identity/tests/features/account/keycloak-authentication.test.ts
       - packages/identity/tests/features/account/keycloak-browser-fixture.ts

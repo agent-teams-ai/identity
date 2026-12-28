@@ -59,15 +59,13 @@ Get Modular source `f9b4a0e679505540c019cfe4a518c3af19698269`, release run
 52073825903. Assembly depends on exact Core 0.9.0; Account and HTTP resolve the
 same physical Resources 0.3.0. The lock contains only these four GM versions.
 
-The initial clean native build passed. Moving the external installed-copy
-qualification into `tools/get-modular-public-preflight.test.ts` then required
-only the native test-project compilation; the production implementation did
-not change. Its static imports use the actual Account implementation. The
-tooling root explicitly declares its existing Assembly, Resources and pg
-fixture dependencies as development-only catalog entries. The required Node
-test roster and test compiler register the control; the existing strict quality
-program and typed lint cover it. No source root, dynamic-import rule or
-suppression was weakened.
+The static ownership and pre-factory controls live with the Identity core
+package. An independent qualification loads a copied, byte-verified Resources
+installation and invokes the exported Identity entry. It checks the real
+Account refusal, an empty created set and initial cancellation. The dedicated
+development-only loader boundary declares its exact dependency edges. Both
+controls are included in the required Node roster, strict compiler and typed
+lint. The compile-time rejections use type relationships without suppressions.
 
 The final `pnpm build && pnpm format:support:check` route authenticates
 the complete built corpus after all metadata and test registration changes;

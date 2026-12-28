@@ -15,10 +15,12 @@ export async function probe(options: AccountGroupOptions, signal: AbortSignal, s
     return;
   }
   void result.prepared.run({ signal, scope });
-  // @ts-expect-error The conditional owning entry still requires authenticated Resources.
-  void result.prepared.run({ signal });
-  // @ts-expect-error The whole controller is not a Resources facet.
-  void result.prepared.run({ signal, scope: createScope({ name: "TEST-types" }) });
-  // @ts-expect-error A plain object cannot satisfy the retained resource requirement.
-  void result.prepared.run({ signal, scope: {} });
+  type RunInput = Parameters<typeof result.prepared.run>[0];
+  type Refused<Input> = Input extends RunInput ? false : true;
+  const rejectsInvalidScope: [
+    Refused<{ signal: AbortSignal }>,
+    Refused<{ signal: AbortSignal; scope: ReturnType<typeof createScope> }>,
+    Refused<{ signal: AbortSignal; scope: object }>,
+  ] = [true, true, true];
+  return rejectsInvalidScope;
 }

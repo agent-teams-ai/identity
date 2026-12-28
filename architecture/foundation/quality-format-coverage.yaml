@@ -9,6 +9,7 @@ maintainedRoots:
   - apps
   - tools
   - scripts
+  - tests/qualification
   - deploy
 rootFiles: format-or-reject
 scripts:

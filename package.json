@@ -43,9 +43,9 @@
   "devDependencies": {
     "@agent-teams/engineering-foundation": "4.2.2",
     "@agent-teams/feature-module-standard": "0.4.3",
+    "@agent-teams/identity-core": "workspace:*",
     "@bufbuild/buf": "catalog:",
     "@bufbuild/protoc-gen-es": "catalog:",
-    "@get-modular/assembly": "catalog:",
     "@get-modular/conformance": "catalog:",
     "@get-modular/resources": "catalog:",
     "@types/node": "catalog:",
