@@ -9,6 +9,7 @@ governedRoots:
   - apps/server/tests
   - tools
   - scripts
+  - tests/qualification
 nonWaivableRulePrefixes:
   - architecture.
   - quality.

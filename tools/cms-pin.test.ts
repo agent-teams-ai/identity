@@ -3,15 +3,15 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { verifyCmsPin } from "./cms-pin.ts";
 
-const evidence = "architecture/get-modular/cms-review-20261226/";
+const evidence = "architecture/get-modular/cms-review-public-09-a891/";
 const document = await readFile(evidence + "to-document.txt");
 const comparison: unknown = JSON.parse(await readFile(evidence + "comparison.json", "utf8"));
 const pin = {
   repository: "agent-teams-ai/get-modular",
   path: "docs/architecture/common-assembly.md",
   anchor: "consumer-module-standard",
-  commit: "053f0577e363ffce7dfd0375d5aefe8824ab6ec5",
-  digest: "sha256:10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c",
+  commit: "a89136533ee2fbb3072dcb116efcf25f920ebe2e",
+  digest: "sha256:2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317",
 };
 
 await test("the CMS gate accepts the reviewed complete document", () => {

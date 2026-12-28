@@ -13,6 +13,19 @@ reviewed alongside the Identity architecture and implementation plan before
 changing source. A planning PR or a successful local gate is not a production
 bootstrap pass.
 
+## Current Get Modular adoption preparation
+
+The isolated patch from main `5fecc5b952136bb7d5860101a5c35e51f2fe722b` selects
+public Assembly/Core 0.9.0, Resources 0.3.0 and development-only Conformance 0.7.0.
+The [reviewed CMS delta and focused proof](docs/architecture/get-modular-resource-preflight-readiness.md)
+bind `a89136533ee2fbb3072dcb116efcf25f920ebe2e` to the complete document hash.
+Exact public installation, native Account/HTTP/preflight controls, strict
+compilation, typed lint and FMS/CMS passed in the isolated Linux TEST. The
+production patch retains the original minimum-release-age exclusion list; an
+ordinary immediate install remains blocked by its 24-hour fresh-release policy.
+This does not select native Effect or claim production admission. The original
+bootstrap and accepted ADR bytes below retain their historical identities.
+
 ## Current implementation record
 
 Identity selects Foundation 4.2.2, FMS 0.4.3, the Get Modular packages in
@@ -56,7 +69,7 @@ The full `pnpm check` route and the existing implementation profile each run
 for the shared SDK comparator and native TS/Go checks. Standalone `sdk:check`
 combines those same Foundation and contract checks. This preserves both
 standalone guarantees without repeating Foundation validation in a full run.
-The native lock remains SHA-256
+The earlier native lock had SHA-256
 `10ce8ac759df1cbf7df831ed4b1caf6a8f6eaaa6dfd6c78b7c79b78b7060a5b4`.
 
 The current main changes through [#38](https://github.com/agent-teams-ai/identity/pull/38)

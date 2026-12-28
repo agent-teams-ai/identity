@@ -222,6 +222,20 @@
         "HTTP entry retains its existing cleanup path and closes the real listener on retry"
       ],
       "kind": "test"
+    },
+    {
+      "file": ".test-build/packages/identity/tests/features/account/public-resource-preflight.test.js",
+      "names": [
+        "public scope preflight rejects missing malformed whole and closed owners before any factory"
+      ],
+      "kind": "test"
+    },
+    {
+      "file": ".test-build/tests/qualification/get-modular-foreign-resources.test.js",
+      "names": [
+        "the installed Identity entry rejects Resources from a byte-identical foreign copy"
+      ],
+      "kind": "test"
     }
   ],
   "exceptions": []

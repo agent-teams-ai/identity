@@ -1,5 +1,99 @@
 # Get Modular resource preflight readiness
 
+## Public 0.9 isolated qualification
+
+The isolated adoption patch starts at Identity main
+`5fecc5b952136bb7d5860101a5c35e51f2fe722b`. It selects public Assembly/Core
+0.9.0, Resources 0.3.0 and development-only Conformance 0.7.0 through the native
+catalog, with strict peer dependencies and the ordinary npm registry. The isolated
+public installation and focused checks passed after the release owner's exact
+public-version signal. Final release evidence also confirms all stable tags;
+archived TEST results are retained separately and are not the public proof.
+No production activation, hosted CI or external alert change is authorized.
+
+The current CMS pin is `a89136533ee2fbb3072dcb116efcf25f920ebe2e`, complete
+SHA-256 `2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317`.
+The canonical [comparison](../../architecture/get-modular/cms-review-public-09-a891/comparison.json)
+retains exact Git objects from the previously adopted `053f057` revision.
+Its generated `review: pending` is preserved; this section records applicability.
+Accepted ADR-0001 and historical evidence remain unchanged.
+
+ADR-0047 now requires the declared owning adapter's synchronous scope validator
+through groups and preparation, rejects prewrapped factories, and validates all
+owning contexts before any factory runs. Initial cancellation takes precedence.
+Resources reauthenticates at acquisition; a preflight is not an ownership lease.
+Identity already uses raw factories with the third `scoped` argument and passes
+the Host's construction signal and authentic `scope.resources`. No additional
+production wiring or validator is needed. The existing JavaScript missing-scope
+guard remains, including its earlier stable error for delivery callers.
+
+Rejecting runtime probes cover missing, malformed, whole-controller, different
+physical same-version and closed scopes, zero earlier pure-factory calls,
+`assembly.run.invalid-context`, the owning implementation ID and empty `created`.
+Compile-only probes preserve the required Resources witness through the real
+Account group and Identity root. Native Account and HTTP controls separately
+exercise actual cleanup, retry, unchanged HTTP labels and borrowed pool custody.
+The different physical copy uses byte-identical installed public Resources code;
+it does not introduce another production lifetime owner.
+
+The selected model stays Promise plus Resources. This static Host does not need
+Layer, typed Effect failure or structured fiber interruption at this seam; adding
+native `@get-modular/effect` would change execution and finalization contracts.
+The existing shared Assembly/Resources mechanism owns validation and cleanup;
+no consumer-local kernel, shim or speculative abstraction is added.
+
+The Account debt-label migration below already landed in the 0.8-compatible
+wiring at `757a7df5d17c10d9ca229a73f2f84ad7388d1994`; upgrading to 0.9 does
+not rename it again. Source audit found the generic `identity.cleanup-incomplete`
+logger, with no in-repository label-specific reader. External suppression and
+historical-log configuration remain unavailable. The deployment owner must
+record the preactivation review and dual-read old/new labels described below.
+This qualification cannot certify those external systems or production rollout.
+
+## Executed public package controls
+
+The isolated Linux execution used Node 26.11.1 and pnpm 11.20.0. Ordinary and
+frozen installations passed with strict peers, no overrides and the public npm
+registry. All four selected lock integrities equal the official published
+Get Modular source `f9b4a0e679505540c019cfe4a518c3af19698269`, release run
+52073825903. Assembly depends on exact Core 0.9.0; Account and HTTP resolve the
+same physical Resources 0.3.0. The lock contains only these four GM versions.
+
+The static ownership and pre-factory controls live with the Identity core
+package. An independent qualification loads a copied, byte-verified Resources
+installation and invokes the exported Identity entry. It checks the real
+Account refusal, an empty created set and initial cancellation. The dedicated
+development-only loader boundary declares its exact dependency edges. Both
+controls are included in the required Node roster, strict compiler and typed
+lint. The compile-time rejections use type relationships without suppressions.
+
+The final `pnpm build && pnpm format:support:check` route authenticates
+the complete built corpus after all metadata and test registration changes;
+previous build-custody records must not be rewritten.
+
+Final native runtime controls passed 6/6 with no skips; CMS pin positive and
+rejecting controls passed 2/2. Strict compilation, typed lint and the actual
+FMS/CMS graph passed (40 Account/core, 3 contract and 18 HTTP/server source
+files). Failure evidence from the earlier misplaced dynamic import and lint
+diagnostics remains in the external qualification receipt. This is focused
+qualification, not a full `pnpm check`, provider/database run, hosted CI,
+central admission or production rollout claim.
+
+Ordinary pnpm installation automatically added four exact fresh-version
+`minimumReleaseAgeExclude` entries in the isolated TEST manifest. They are
+preserved as a separate TEST delta and are not part of the production patch.
+A single frozen installation with the original exclusion list and a warm
+verified store failed with the exact
+`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION` for those four versions, while both
+workspace and lock bytes remained unchanged. No age/peer policy was relaxed.
+For an ordinary production installation, wait until after
+2026-12-28T07:26:23Z (the last selected publication plus the current 24-hour
+window), or obtain an explicit reviewed decision for only those four exact
+versions using the retained official-byte and provenance evidence. The source
+patch and public lock alone do not waive that policy.
+
+## Historical 0.8 preparation checkpoint
+
 This is an isolated preparation checkpoint from Identity main
 `9e180fff936440bd12915de2cba0fe4de1cfbfc7`. Production remains on Assembly/Core
 0.8.0, Resources 0.2.2 and development-only Conformance 0.5.2. Get Modular
@@ -8,9 +102,9 @@ candidate; no candidate package, deployment or production admission is selected
 by this change. The delivery guard in `createIdentity` stays until the successor
 is delivered and independently adopted here.
 
-## Reviewed standard pin
+## Historical 0.8 reviewed standard pin
 
-The current profile reviews CMS commit
+The 0.8 preparation profile reviewed CMS commit
 `053f0577e363ffce7dfd0375d5aefe8824ab6ec5`, complete-document SHA-256
 `10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c`, against
 the original ADR-0001 pin `a5f41853200aed26d692e89d768185013d629a12`.

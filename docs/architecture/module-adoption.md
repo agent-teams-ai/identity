@@ -2,8 +2,12 @@
 
 The [resource preflight preparation](get-modular-resource-preflight-readiness.md)
 records the reviewed current CMS pin, compatible owning-entry wiring and the
-explicit cleanup-path migration. Packages remain on the accepted 0.8 cohort;
-the proposed successor and product activation retain separate qualification.
+explicit cleanup-path migration. This isolated adoption patch selects public
+Assembly/Core 0.9.0, Resources 0.3.0 and development-only Conformance 0.7.0.
+Exact public installation and focused qualification passed in the isolated
+Linux TEST. Fresh-release age policy, complete product activation and external
+alert review remain separate obligations; the production patch preserves the
+original age exclusion list.
 
 The accepted [module decision](../decisions/0001-identity-modules-and-tooling.md)
 and [one FMS profile](../../architecture/foundation/feature-modules.json) bind the

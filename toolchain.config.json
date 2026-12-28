@@ -13,6 +13,7 @@
       "packages/contracts/tests",
       "apps/server/src",
       "apps/server/tests",
+      "tests/qualification",
       "tools",
       "scripts"
     ]
@@ -27,6 +28,7 @@
       "docs",
       "packages",
       "apps",
+      "tests/qualification",
       "tools",
       "scripts",
       "deploy",

@@ -100,7 +100,7 @@
     },
     {
       "path": "pnpm-lock.yaml",
-      "sha256": "10ce8ac759df1cbf7df831ed4b1caf6a8f6eaaa6dfd6c78b7c79b78b7060a5b4"
+      "sha256": "ffbf6706084e2f9f55ab6457f03bec69b9540a7ee51fe7476342457c0accd3b0"
     },
     {
       "path": "architecture/get-modular/cms-review-20261226/comparison.json",
@@ -129,6 +129,34 @@
     {
       "path": "architecture/get-modular/cms-review-20261226/to-section.txt",
       "sha256": "ec739208c3ef8770b200164c367b40057c42d5ea6a87d3910b958e6c6f508a34"
+    },
+    {
+      "path": "architecture/get-modular/cms-review-public-09-a891/comparison.json",
+      "sha256": "49cff482f12e78af40dd8e034dd1cac17f5b11716929471c8b26d71e1d5fce13"
+    },
+    {
+      "path": "architecture/get-modular/cms-review-public-09-a891/document.diff",
+      "sha256": "aca45fdcff3985163437106af416d14a1e8a5703407179da454e61a077220969"
+    },
+    {
+      "path": "architecture/get-modular/cms-review-public-09-a891/from-document.txt",
+      "sha256": "10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c"
+    },
+    {
+      "path": "architecture/get-modular/cms-review-public-09-a891/from-section.txt",
+      "sha256": "ec739208c3ef8770b200164c367b40057c42d5ea6a87d3910b958e6c6f508a34"
+    },
+    {
+      "path": "architecture/get-modular/cms-review-public-09-a891/section.diff",
+      "sha256": "15f08883c268d5232ba5beaacc8a9e538719036b1f08cb2104665451977b67a4"
+    },
+    {
+      "path": "architecture/get-modular/cms-review-public-09-a891/to-document.txt",
+      "sha256": "2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317"
+    },
+    {
+      "path": "architecture/get-modular/cms-review-public-09-a891/to-section.txt",
+      "sha256": "8b848d80569e6e3c850587207b83dd4efdaf3b03fc648c6ae5253c613360ecc6"
     }
   ]
 }

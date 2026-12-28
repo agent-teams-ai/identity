@@ -12,6 +12,7 @@
     "apps/*/src/**/*.ts",
     "apps/*/tests/**/*.ts",
     "tools/**/*.ts",
-    "scripts/**/*.ts"
+    "scripts/**/*.ts",
+    "tests/qualification/**/*.ts"
   ]
 }
