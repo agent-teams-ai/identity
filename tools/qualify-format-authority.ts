@@ -44,6 +44,12 @@ const witnesses: readonly Witness[] = [
     diagnostic: "Native build inputs or complete outputs changed.",
   },
   {
+    id: "external-qualification-input-bytes",
+    path: "tests/qualification/get-modular-foreign-resources.test.ts",
+    after: "export const forged = true;\n",
+    diagnostic: "Native build inputs or complete outputs changed.",
+  },
+  {
     id: "compiler-output-bytes",
     path: ".test-build/packages/identity/src/features/account/domain/model.js",
     after: "export const forged = true;\n",
@@ -149,5 +155,5 @@ try {
   await rm(temporary, { recursive: true, force: true });
 }
 console.log(
-  "Read-only positive control, seven bad-input witnesses, build-drift and no-op controls passed.",
+  `Read-only positive control, ${witnesses.length} bad-input witnesses, build-drift and no-op controls passed.`,
 );

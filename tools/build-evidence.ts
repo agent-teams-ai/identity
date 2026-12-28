@@ -51,6 +51,7 @@ export async function captureBuildInputs() {
     "tsconfig.quality.json",
     "tools/build-evidence.ts",
     "tools/clean-build.ts",
+    "tests/qualification/get-modular-foreign-resources.test.ts",
     "tools/record-build-evidence.ts",
   ];
   for (const module of modules) {
